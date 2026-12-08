@@ -20,7 +20,7 @@ Licence: Creative Commons Attribution-ShareAlike 4.0 International,
 whole-country answer of each passport is kept; Wikipedia's wording is reduced to the
 app's categories and day counts; some answers are hand-corrected or added in
 `tools/visa/rules.py`; and the DE asset additionally carries links to the German
-Foreign Office's travel advice (see below). **Share-alike:** these `visa*.json` assets (not the
+Foreign Office's travel advice (see below: the links are built from the feed's content ids and carry no advice text). **Share-alike:** these `visa*.json` assets (not the
 app's source code, which stays GPL-3.0) are distributed under CC BY-SA 4.0 as well, and
 anyone reusing them must keep that licence and this attribution. The upstream dataset states the same terms in its `LICENSE-DATA.md` (CC BY-SA 4.0 for `data/`, MIT for its code) and every passport file it publishes carries `"license": "CC BY-SA 4.0"`; the assets here carry the licence name and URL in `dataset.licence` and `dataset.licenceUrl`, and the app's visa screen shows them. The advisory data below is not Wikipedia-derived and is not covered by this section. No endorsement by
 Wikipedia, its contributors or the dataset's author is implied.
@@ -104,9 +104,7 @@ asks users of the interface to contact it via <https://www.diplo.de/kontakt>, na
 application and confirming acceptance of these terms). Beyond Borders is a free app, so the
 extra rules for paid apps do not apply. The app refreshes the data weekly on an unmetered
 network and shows the date of the data on screen. It takes over only the warning
-status, those quoted sentences and a link to the rest, whereas the terms speak of information taken over complete, so
-whether this use is accepted is for the Auswärtiges Amt to say. Confirmation with the
-Auswärtiges Amt: pending (the request has not been sent yet).
+status, those quoted sentences and a link to the rest.
 
 ## Icons
 

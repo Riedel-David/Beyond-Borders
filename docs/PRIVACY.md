@@ -20,7 +20,7 @@ apart from a list of which badges you have already seen, kept on the device. The
 language (English, German, Spanish, French, Portuguese, Ukrainian or Russian) is a per-app locale that Android itself keeps in its own
 settings: the app stores no language setting, and choosing one involves no network request.
 If Android's Auto Backup is enabled on your device, the app stages a snapshot of
-your data so Android can include it in your device backup and offer to restore it
+the places you have marked (no passports or settings) so Android can include it in your device backup and offer to restore it
 after a reinstall. That backup is handled by Google under Google's own terms; you
 can turn it off in Android settings. Sharing a map image happens only when you
 choose to, through the Android share sheet.
@@ -32,7 +32,7 @@ Android next runs one; you can delete that in Android's backup settings.
 Visa information and travel advisories are a bundled snapshot, optionally updated from GitHub Pages, and are not legal advice; check official
 sources before travelling.
 
-Last updated: 2026-11-27.
+Last updated: 2026-12-08.
 
 Contact: beyondborders.app@gmail.com, or open an issue on this repository, or use the private
 [security advisory form](https://github.com/Riedel-David/Beyond-Borders/security/advisories/new)

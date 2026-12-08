@@ -5,6 +5,7 @@ It exists because of one annoyance. Most travel trackers select more than you as
 TRAVEL MAP
 • Country tracker for 252 places on a world map, tap to select
 • Mark each as Been, Lived or Want, so it doubles as a bucket list
+• Swipe a country card up for its status, the full visa answer and the government advisories
 • Quick add: tick off the 15 most visited countries in one go
 • Region-completion heatmap shows where you have the most left to see
 • Works in airplane mode: the map is bundled, no tile server
@@ -12,7 +13,7 @@ TRAVEL MAP
 VISA LENS
 • See where your passport goes, from almost 200 passports
 • Colour the map by entry requirement: visa-free, travel authorisation, visa on arrival, e-visa, visa required, check requirements
-• Countries your own government advises against travelling to are labelled as such instead of showing a visa answer
+• Where your own government bans travel, the map shows "Check requirements" with that note instead of a visa rule
 • Hold two passports and the easier of the two answers wins
 • Add a travel partner's passport and see where you can both go: the stricter answer wins, and the row says who sets the limit
 • Travel advisories of the US State Department, the UK FCDO and the German Auswärtiges Amt side by side, bundled for offline use and refreshed weekly with the visa data
@@ -29,7 +30,7 @@ SOURCES OF VISA AND TRAVEL INFORMATION
 PASSPORT LIST AND STATS
 • Searchable list with filters, a wishlist toggle and an A-Z rail
 • Per-continent progress, your least-covered continent and the next milestone
-• Badges, including landlocked countries and island nations, three levels each
+• Badges for counts, continents, regions, territories, landlocked countries and island nations
 
 SHARE
 • Export your map as an image, captioned with your numbers, in one of three styles

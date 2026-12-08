@@ -5,6 +5,7 @@ Es gibt sie wegen eines Ärgernisses: Die meisten Reisetracker wählen mehr aus,
 REISEKARTE
 • Länder-Tracker mit 252 Orten auf einer Weltkarte, zum Auswählen antippen
 • Jeden Ort als Besucht, Gelebt oder Wunsch markieren, auch als Wunschliste nutzbar
+• Länderkarte nach oben wischen: Status, komplette Visa-Antwort und Reisehinweise
 • Schnell eintragen: Hake die 15 meistbesuchten Länder auf einmal ab
 • Die Regionen-Heatmap zeigt, wo du noch am meisten vor dir hast
 • Funktioniert im Flugmodus: Die Karte ist eingebaut
@@ -12,7 +13,7 @@ REISEKARTE
 VISA-LENS
 • Sieh, wohin dein Reisepass dich bringt, aus fast 200 Reisepässen
 • Die Karte nach Einreisebestimmung einfärben: visumfrei, Reisegenehmigung, Visum bei Ankunft, eVisum, Visum erforderlich, Bestimmungen prüfen
-• Länder, von denen deine eigene Regierung abrät, werden als solche gekennzeichnet, statt eine Visa-Antwort zu zeigen
+• Wo deine eigene Regierung die Reise verbietet, zeigt die Karte „Bestimmungen prüfen“ mit diesem Hinweis statt einer Visa-Regel
 • Mit zwei Reisepässen gilt jeweils die einfachere Antwort
 • Füge den Reisepass einer Reisebegleitung hinzu und sieh, wohin ihr beide reisen könnt: Es gilt die strengere Antwort
 • Reisehinweise des US-Außenministeriums, des britischen FCDO und des Auswärtigen Amts nebeneinander, offline gebündelt und wöchentlich mit den Visa-Daten aktualisiert
@@ -29,7 +30,7 @@ QUELLEN FÜR VISA- UND REISEINFORMATIONEN
 REISEPASSLISTE UND STATISTIK
 • Durchsuchbare Liste mit Filtern, Wunschlisten-Schalter und A-Z-Leiste
 • Fortschritt je Kontinent, dein am wenigsten bereister Kontinent und der nächste Meilenstein
-• Abzeichen, unter anderem für Binnenländer und Inselstaaten, jeweils in drei Stufen
+• Abzeichen für Anzahl, Kontinente, Regionen, Gebiete, Binnenländer und Inselstaaten
 
 TEILEN
 • Exportiere deine Karte als Bild mit deinen Zahlen, in drei Stilen

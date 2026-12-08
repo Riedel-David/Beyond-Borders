@@ -71,7 +71,7 @@ skipped and named rather than stored. The rules are in
 as a pure function.
 
 **Moving to a new phone needs no file.** Android's Auto Backup carries your places, not
-the app's database: the app writes a small JSON snapshot of the history to its own
+the app's database: the app writes a small JSON snapshot of the places you marked to its own
 storage whenever it goes to the background, and the system copies that file to your own
 Google account. After a reinstall, Settings shows **Restore from Android's backup**; it
 opens the same preview an imported file gets, and nothing is applied until you confirm.
@@ -118,7 +118,7 @@ without restarting the app.
 
 The passport card's headline number opens a stats screen: a bar per continent, the
 least-covered continent and the next milestone, and a grid of achievement badges
-(counts, continents, regions, named groupings, territories, tiny places, landlocked countries and island nations). Badges are
+(counts, continents, regions, named groupings, territories, tiny places, landlocked countries, island nations and more). Badges are
 derived from the current map, so unticking a place can take one away again; they ignore
 the Denominator setting and store nothing of their own. Each badge group has an icon and
 colour, and Regions and named groupings have their own headers ("Regions · 3 of 28") that
@@ -172,10 +172,16 @@ map background is chosen, for black; it is a display setting, so *Delete everyth
 
 ## The selected place
 
-Tapping a place on the map shows it in a banner: its flag as a thumbnail beside the
+Tapping a place on the map shows it in a card: its flag as a thumbnail beside the
 name, on a background tinted in the flag's own colours. The flags are bundled, so this
 works offline; the two places without one (Northern Cyprus, Somaliland) get a plain
-dark banner. The Share button steps aside while a place is selected.
+dark card. The Share button steps aside while a place is selected.
+
+Swipe the card up, or tap its handle, and it expands into a country sheet: the status
+chips (Been, Lived, Want to), the full visa answer with its note and partner rows, and
+the advisories of the US, the UK and Germany, each with a link to the country page
+(for Germany, the Auswärtiges Amt). The card's height follows the finger; swipe down
+or tap the handle again to collapse it.
 
 ## Quick add
 
@@ -202,7 +208,7 @@ only: residence permits and EU/Schengen family-member rules are not taken into a
 
 ## Travel advisories
 
-The expanded country row in the Visa tab shows what the US State Department, the UK Foreign,
+The expanded country row in the Visa tab, and the map's country sheet, show what the US State Department, the UK Foreign,
 Commonwealth & Development Office and the German Auswärtiges Amt currently advise for that
 country, side by side: each government's own rating (the US wording as published; the UK and
 German ones are short summaries of the flags those governments publish, shown in the app's language with the German official terms kept in brackets), the date of that

@@ -5,9 +5,7 @@ Sources and checksums are recorded in [ASSET_SOURCES.md](../ASSET_SOURCES.md).
 
 ## Regenerating the visa asset
 
-There is
-deliberately no in-app refresh: a new publication has to be re-reviewed against the
-curated territory answers, which is a review rather than a download.
+The bundled copy is the fallback; the app's own updater fetches newer publications (see below).
 
 The source is the Visa-requirements dataset
 (<https://riedel-david.github.io/Visa-requirements/>, CC BY-SA 4.0, derived from
@@ -180,7 +178,10 @@ python3 tools/geo/build_geo.py
 This writes `app/src/main/assets/places.geojson` (polygons, ~2.6 MB),
 `places_labels.geojson` (label points, ~40 kB) and `places.json` (the registry, ~70 kB; besides names and areas it carries curated `landlocked` and `island` flags, which the achievement badges read). It fails loudly rather than shipping a
 regression: the territory splits, the reverse merges and the continent buckets are
-all asserted before anything is written.
+all asserted before anything is written. The polygons of a merged place are dissolved into one
+outline (the internal borders go) and a junction shared by neighbours is rounded once, so no
+seams or needle spikes appear; `tools/geo/test_dissolve.py` covers both
+(`python3 -m unittest discover -s tools/geo -p 'test_*.py'`).
 
 The curation rules — what gets merged, dropped, renamed or given a private code,
 and why — live in [`tools/geo/rules.py`](../tools/geo/rules.py). Read that file
@@ -226,7 +227,7 @@ supplies link, tags and notes and the label names every rating. If the ratings d
 ```sh
 python3 tools/advisory/build_advisory.py                        # downloads all three feeds (~430 small calls)
 python3 tools/advisory/build_advisory.py --source tools/advisory/cache   # offline, from the last download
-python3 -m unittest tools/advisory/test_build_advisory.py tools/advisory/test_make_site.py
+python3 -m unittest discover -s tools/advisory -p 'test_*.py'   # CI runs the same for tools/visa and tools/geo
 ```
 
 Every `url` must be on `https`-hosts `travel.state.gov`, `www.gov.uk` or `www.auswaertiges-amt.de` (`URL_HOSTS` in `build_advisory.py`, `ADVISORY_URL_HOSTS` in `Advisory.kt`; keep them equal): the build fails on any other host and the app drops such an entry. `--previous FILE` names the file "unchanged" is judged against (the weekly job passes the live published copy, so `generatedAt` only moves when an advisory does).

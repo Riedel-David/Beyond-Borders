@@ -8,7 +8,11 @@ and byte size were computed directly from the files currently in the repo
 built from, not a guess.
 
 The `glyphs/` directory is covered in its own section below; the full third-party
-licence texts are in `THIRD_PARTY_NOTICES.md`.
+licence texts are in `THIRD_PARTY_NOTICES.md`. `licenses/` holds three files: `Inter-OFL.txt`
+(see the app font section), `maplibre-gl-android-LICENSE.txt` (provenance in its own header) and
+`THIRD_PARTY_NOTICES.txt`, a verbatim copy of `THIRD_PARTY_NOTICES.md` (7031 bytes, sha256
+`2dcfd776edcfda136b9032ad50ebfc9815423e9d83fb5fcbdc3e9616a6b591ec`); regenerate it with `cp` whenever the
+`.md` changes. Nothing in the app code reads it.
 
 ## Map geometry — `tools/geo/build_geo.py`
 
@@ -22,7 +26,9 @@ curl -sL -o tools/geo/cache/ne_10m_admin_0_map_units.geojson \
 
 Natural Earth data is public domain. The raw layer is then curated by
 `tools/geo/rules.py` (merges, splits, and hand-written overrides — see that file
-for why) before `build_geo.py` writes the three outputs below. The script
+for why) before `build_geo.py` writes the three outputs below. It also dissolves the polygons of a
+merged place into one outline and rounds shared junctions once (`dissolve_touching`,
+`union_outline`; tests in `tools/geo/test_dissolve.py`). The script
 downloads from the `master` branch and the exact `natural-earth-vector` commit used
 for the currently-committed assets is not recorded anywhere, so the source is
 unpinned; only the upstream URL and the curation step are traceable.
@@ -109,7 +115,7 @@ terms: [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 rasterised with resvg at a fixed height of 120 px (the width follows each flag's own
 aspect ratio, so none is stretched to 4:3) and encoded with `cwebp -q 85`, alpha kept.
 The code list is read from `places.json`; `xn` and `xs` have no upstream flag and the app
-falls back to a plain dark banner.
+falls back to a plain dark card.
 Licence: upstream ships no LICENSE file; its README states the flags come from Wikimedia
 Commons and are public domain. No licence text is bundled.
 
