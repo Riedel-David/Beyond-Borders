@@ -29,9 +29,9 @@ unpinned; only the upstream URL and the curation step are traceable.
 
 | filename | sha256 | bytes | source |
 |---|---|---|---|
-| places.geojson | 70c649bdefd0f6e3db6d8143e17fa708351ae0000a7923084e110836bb376a47 | 2647629 | Natural Earth `ne_10m_admin_0_map_units`, curated by `tools/geo/rules.py`, built by `tools/geo/build_geo.py` |
-| places.json | 86db954005e6a032623cccd46ec3490606890d5fbfa833f4022af0cf65098aaa | 61861 | same |
-| places_labels.geojson | c1185582b7fad64f36b91cf303c617e5adcec52b402b5194258ea1d678fc9c86 | 39798 | same |
+| places.geojson | 7c671cbc95b7562cc14c75f493fa63102d84dbc018d1f144a7909bf8e440c1a2 | 2647183 | Natural Earth `ne_10m_admin_0_map_units`, curated by `tools/geo/rules.py`, built by `tools/geo/build_geo.py` |
+| places.json | f24da3d43b84c130e23b479b71f471311fc7ec6b697a03005c8fd9b0bd88c4be | 70361 | same |
+| places_labels.geojson | 5f70d9405e2fee152eb5c71dc8125e305a5c29b5688748ff66dfbfe7a7b36fb2 | 39801 | same |
 
 ## Visa requirements — `tools/visa/build_visa.py`
 

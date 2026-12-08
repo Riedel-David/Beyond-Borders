@@ -678,11 +678,14 @@ def simplify(ring, eps):
     return [ring[i] for i in range(n) if keep[i]]
 
 
-def quantize_open(pts, decimals):
+def quantize_open(pts, decimals, end_decimals=None):
     """Like quantize(), but for an open arc between two junctions - forcing
     first == last here would draw a false edge closing the arc into a loop."""
     out = []
-    for x, y in ((round(p[0], decimals), round(p[1], decimals)) for p in pts):
+    last = len(pts) - 1
+    for i, p in enumerate(pts):
+        d = end_decimals[0 if i == 0 else 1] if end_decimals and i in (0, last) else decimals
+        x, y = round(p[0], d), round(p[1], d)
         if not out or out[-1][0] != x or out[-1][1] != y:
             out.append([x, y])
     return out
@@ -770,9 +773,24 @@ def simplify_shared_borders(ring_infos):
 
     # Simplify each arc exactly once, at the finer of its owners' budgets, so
     # both sides of a border end up with identical points.
+    #
+    # An arc's two end points are junctions, shared with the neighbouring arcs
+    # of both rings, and each of those arcs may carry a different precision
+    # (a seam inside Georgia takes Adjara's 4 decimals, the mainland coast next
+    # to it 3). Rounded per arc, the junction came out as 41.7739 on one side
+    # and 41.774 on the other, leaving a 40 m wide, 13 km long needle in the
+    # ring that drew as a line in the fill. So a junction is rounded once, to
+    # the coarsest precision of any arc that meets there.
+    junction_dec: dict[tuple, int] = {}
+    for key, arc in arcs.items():
+        for end in (key[0], key[-1]):
+            junction_dec[end] = max(junction_dec.get(end, arc["dec"]), arc["dec"])
     simplified = {}
     for key, arc in arcs.items():
-        simplified[key] = quantize_open(simplify(arc["pts"], arc["eps"]), arc["dec"])
+        simplified[key] = quantize_open(
+            simplify(arc["pts"], arc["eps"]), arc["dec"],
+            (junction_dec[key[0]], junction_dec[key[-1]]),
+        )
 
     # Reassemble each ring from its arcs in order, dropping the duplicate
     # junction point between consecutive arcs and re-closing at the end.

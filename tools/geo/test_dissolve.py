@@ -78,6 +78,20 @@ class DissolveTest(unittest.TestCase):
         self.assertEqual(dropped, [])
         self.assertEqual(len(out[0]), 2)
 
+    def test_a_junction_is_rounded_the_same_on_every_arc_that_meets_there(self):
+        # Georgia's Adjara seam (4 decimals) met the mainland coast (3 decimals)
+        # at one vertex that came out as 41.7739 on one side and 41.774 on the
+        # other: a 13 km needle in the fill. Squares of very different size
+        # share the edge x=1; the junction (1, 0.12345) must match on both.
+        big = {"pts": [(0, 0), (1, 0), (1, 0.12345), (1, 9), (0, 9)], "eps": 1e-9, "dec": 3}
+        small = {"pts": [(1, 0.12345), (1, 0), (2, 0), (2, 0.5), (1, 0.5)], "eps": 1e-9, "dec": 4}
+        rings = bg.simplify_shared_borders([big, small])
+        shared = {tuple(p) for p in rings[0]} & {tuple(p) for p in rings[1]}
+        self.assertIn((1, 0.1235), shared)
+        for ring in rings:
+            self.assertFalse(any(abs(p[1] - 0.1234) < 1e-9 or abs(p[1] - 0.12345) < 1e-9
+                                 for p in ring))
+
 
 if __name__ == "__main__":
     unittest.main()
