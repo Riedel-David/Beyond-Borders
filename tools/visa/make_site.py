@@ -63,6 +63,17 @@ def collect(assets: Path) -> dict:
     return out
 
 
+def validate_generated_at(value: str) -> datetime:
+    """ISO-8601 with a UTC offset, the only form the app accepts; raises ValueError otherwise."""
+    try:
+        parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    except ValueError:
+        raise ValueError(f"generatedAt {value!r} is not an ISO-8601 timestamp") from None
+    if parsed.tzinfo is None or parsed.utcoffset() is None:
+        raise ValueError(f"generatedAt {value!r} has no timezone offset (use e.g. 2026-01-01T00:00:00+00:00)")
+    return parsed
+
+
 def manifest(files: dict, generated_at: str) -> dict:
     return {
         "manifestVersion": MANIFEST_VERSION,
@@ -86,6 +97,11 @@ def main() -> int:
     ap.add_argument("out", type=Path)
     ap.add_argument("--generated-at", default=datetime.now(timezone.utc).isoformat(timespec="seconds"))
     args = ap.parse_args()
+    try:
+        validate_generated_at(args.generated_at)
+    except ValueError as e:
+        print(f"refusing to publish: {e}", file=sys.stderr)
+        return 1
     if args.out.exists() and any(args.out.iterdir()):
         print(f"refusing to publish: {args.out} is not empty", file=sys.stderr)
         return 1

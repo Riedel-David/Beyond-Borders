@@ -334,6 +334,17 @@ class VisaUpdateTest {
     }
 
     @Test
+    fun `a manifest dated tomorrow is accepted but records nothing and a normal one follows`() {
+        val seen = Seen("2026-11-10T07:00:00Z")
+        val r1 = runWith(signedSite("2026-11-16T07:00:00Z", "FR" to "2026-11-11"), FakeStore(), seen)
+        assertTrue(r1.manifestSeen)
+        assertEquals(0, seen.writes)
+        val r2 = runWith(signedSite("2026-11-15T07:00:00Z", "FR" to "2026-11-11"), FakeStore(), seen)
+        assertTrue(r2.manifestSeen)
+        assertEquals("2026-11-15T07:00:00Z", seen.value)
+    }
+
+    @Test
     fun `an equal generatedAt is accepted`() {
         val seen = Seen("2026-11-15T07:00:00Z")
         val r = runWith(signedSite("2026-11-15T07:00:00Z", "FR" to "2026-11-11"), FakeStore(), seen)

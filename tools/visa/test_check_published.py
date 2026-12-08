@@ -30,6 +30,16 @@ class CheckPublishedTest(unittest.TestCase):
         old = (NOW - timedelta(days=11)).isoformat()
         self.assertEqual(len(check(manifest(generatedAt=old), NOW)), 1)
 
+    def test_a_naive_or_bare_date_generated_at_is_a_problem(self):
+        self.assertEqual(len(check(manifest(generatedAt="2026-11-15T07:00:00"), NOW)), 1)
+        self.assertEqual(len(check(manifest(generatedAt="2026-11-15"), NOW)), 1)
+
+    def test_a_generated_at_more_than_a_day_ahead_is_a_problem(self):
+        ahead = (NOW + timedelta(days=2)).isoformat(timespec="seconds")
+        self.assertEqual(len(check(manifest(generatedAt=ahead), NOW)), 1)
+        near = (NOW + timedelta(hours=12)).isoformat(timespec="seconds")
+        self.assertEqual(check(manifest(generatedAt=near), NOW), [])
+
     def test_too_few_passports_is_a_problem(self):
         self.assertEqual(len(check(manifest(passports={"DE": {}}), NOW)), 1)
 

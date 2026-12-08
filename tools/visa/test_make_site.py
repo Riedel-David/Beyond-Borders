@@ -97,6 +97,13 @@ class MakeSite(unittest.TestCase):
         with self.assertRaises(json.JSONDecodeError):
             make_site.collect(self.assets)
 
+    def test_generated_at_needs_an_iso_timestamp_with_an_offset(self):
+        for ok in ("2026-11-15T07:00:00+00:00", "2026-11-15T07:00:00Z", "2026-11-15T08:00:00+01:00"):
+            make_site.validate_generated_at(ok)
+        for bad in ("2026-11-15T07:00:00", "2026-11-15", "yesterday", ""):
+            with self.assertRaises(ValueError):
+                make_site.validate_generated_at(bad)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -143,7 +143,7 @@ class SettingsStore(context: Context) {
      * is true again from a blank slate. Only [deviceId] survives, in its own file —
      * it is an install id, not something the user entered. The three review keys also
      * survive, deliberately: the user has already answered the rating prompt, and wiping
-     * their data is not a reason to ask again. So do the two visa-update keys: they
+     * their data is not a reason to ask again. So do the three visa-update keys: they
      * describe reference data, not the user's data. */
     fun resetAll() {
         _themeMode.value = ThemeMode.SYSTEM
@@ -211,13 +211,19 @@ class SettingsStore(context: Context) {
 
     /**
      * Newest visa manifest `generatedAt` ever accepted (ISO instant); null = none yet. Survives
-     * [resetAll] so a reset cannot reopen the replay window. Only runUpdate writes it, through
+     * [resetAll] so a reset cannot reopen the replay window. Clearing app data or reinstalling
+     * loses it, and replay protection then falls back to the 90-day bound alone. Only runUpdate writes it, through
      * [performVisaUpdate].
      */
     fun visaHighestGeneratedAt(): String? = prefs.getString(KEY_VISA_HIGHEST_GENERATED_AT, null)
 
+    @Synchronized
     fun setVisaHighestGeneratedAt(value: String) {
-        prefs.edit { putString(KEY_VISA_HIGHEST_GENERATED_AT, value) }
+        // Keeps the max: the worker and "Check now" can race, and the mark must never move back.
+        val current = prefs.getString(KEY_VISA_HIGHEST_GENERATED_AT, null)
+            ?.let { runCatching { java.time.Instant.parse(it) }.getOrNull() }
+        val new = runCatching { java.time.Instant.parse(value) }.getOrNull() ?: return
+        if (current == null || new.isAfter(current)) prefs.edit { putString(KEY_VISA_HIGHEST_GENERATED_AT, value) }
     }
 
     /**

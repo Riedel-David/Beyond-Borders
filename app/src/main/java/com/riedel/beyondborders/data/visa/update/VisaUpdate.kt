@@ -30,7 +30,10 @@ data class ManifestEntry(val file: String, val sha256: String, val bytes: Int, v
  * present in the manifest, usable or not: only a code missing from [listed] counts as
  * dropped, so a malformed entry means "no fetch", never "delete".
  */
-data class Manifest(val passports: Map<String, ManifestEntry>, val listed: Set<String> = passports.keys)
+data class Manifest(val passports: Map<String, ManifestEntry>, val listed: Set<String> = passports.keys,
+    /** The validated `generatedAt`; null only for a Manifest built by hand (tests). */
+    val generatedAt: Instant? = null,
+)
 
 /** What to do about the passports we know of, given a manifest that was fetched and understood. */
 data class FetchPlan(val fetch: List<String>, val delete: List<String>)
@@ -99,13 +102,18 @@ internal fun runUpdate(
         val signature = fetcher.fetch(SIGNATURE_FILE, MAX_SIGNATURE_BYTES).toString(Charsets.UTF_8)
         if (!verifyManifestSignature(raw, signature, publicKeys)) return UpdateResult(ioFailure = true)
         val text = raw.toString(Charsets.UTF_8)
-        parseManifest(text, now)?.also {
-            // parseManifest already vetted generatedAt, so it parses here. Recorded before any
-            // download, so a later network failure cannot lose it, and never moved backwards.
-            val at = generatedAtInstant(JSONObject(text).optString("generatedAt"))!!
-            val seen = highestSeen()?.let { v -> runCatching { Instant.parse(v) }.getOrNull() }
-            if (seen != null && at.isBefore(seen)) return UpdateResult()
-            if (seen == null || at.isAfter(seen)) runCatching { recordHighest(at.toString()) }
+        parseManifest(text, now)?.also { m ->
+            // Recorded before any download, so a later network failure cannot lose it, and never
+            // moved backwards. A manifest dated after today (publisher ahead in time zone, up to
+            // 2 days tolerated) is accepted but not recorded: it would otherwise lock out every
+            // normal manifest after it.
+            val at = m.generatedAt
+            if (at != null) {
+                val seen = highestSeen()?.let { v -> runCatching { Instant.parse(v) }.getOrNull() }
+                if (seen != null && at.isBefore(seen)) return UpdateResult()
+                val notAhead = !at.atOffset(ZoneOffset.UTC).toLocalDate().isAfter(LocalDate.parse(now))
+                if (notAhead && (seen == null || at.isAfter(seen))) runCatching { recordHighest(at.toString()) }
+            }
         }
     } catch (e: IOException) {
         return UpdateResult(ioFailure = true)
@@ -182,6 +190,7 @@ internal fun parseManifest(json: String, today: String): Manifest? = try {
     } else if (!generatedAtAcceptable(root.optString("generatedAt"), today)) {
         null
     } else {
+        val generatedAt = generatedAtInstant(root.optString("generatedAt"))
         val passports = root.getJSONObject("passports")
         val out = LinkedHashMap<String, ManifestEntry>()
         val listed = HashSet<String>()
@@ -199,7 +208,7 @@ internal fun parseManifest(json: String, today: String): Manifest? = try {
             if (bytes < 0 || sha.isEmpty() || !DATE_REGEX.matches(asOf) || asOf > latest) continue
             out[code] = ManifestEntry(file, sha, bytes, asOf)
         }
-        Manifest(out, listed)
+        Manifest(out, listed, generatedAt)
     }
 } catch (e: Exception) {
     null
