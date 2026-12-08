@@ -124,10 +124,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.riedel.beyondborders.data.place.Bounds
 import com.riedel.beyondborders.data.place.Place
 import com.riedel.beyondborders.data.place.PlaceStatus
-import com.riedel.beyondborders.data.place.Visit
 import com.riedel.beyondborders.data.place.foldForSearch
-import com.riedel.beyondborders.data.place.monthOf
-import com.riedel.beyondborders.data.place.yearOf
 import com.riedel.beyondborders.data.visa.VisaBand
 import com.riedel.beyondborders.data.visa.VisaConfidence
 import com.riedel.beyondborders.data.visa.VisaRegistry
@@ -146,9 +143,6 @@ import com.riedel.beyondborders.ui.places.RegionBand
 import com.riedel.beyondborders.ui.places.RegionMode
 import com.riedel.beyondborders.ui.places.RegionStyleKey
 import com.riedel.beyondborders.ui.places.TravelStats
-import com.riedel.beyondborders.ui.places.VisitTimeline
-import com.riedel.beyondborders.ui.places.VisitsDialog
-import com.riedel.beyondborders.ui.places.VisitsRow
 import com.riedel.beyondborders.ui.places.combinedBandCounts
 import com.riedel.beyondborders.ui.places.geoNameText
 import com.riedel.beyondborders.ui.places.nextRegionMode
@@ -161,6 +155,42 @@ import com.riedel.beyondborders.ui.theme.RegionRamp
 import com.riedel.beyondborders.ui.theme.RegionSlots
 import com.riedel.beyondborders.ui.theme.VisaRamp
 import com.riedel.beyondborders.ui.passport.FlagThumb
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.semantics.collapse
+import androidx.compose.ui.semantics.expand
+import androidx.compose.ui.unit.Velocity
+import com.riedel.beyondborders.ui.MAX_CONTENT_WIDTH_DP
+import com.riedel.beyondborders.ui.passport.AdvisorySection
+import com.riedel.beyondborders.ui.passport.VisaDetail
+import com.riedel.beyondborders.ui.passport.ownPassportCodes
+import com.riedel.beyondborders.ui.passport.showsAdvisory
+import com.riedel.beyondborders.ui.places.PartnerSources
+import com.riedel.beyondborders.ui.places.VisaRow
+import com.riedel.beyondborders.ui.places.cardMaxHeightFraction
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.spring
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.ui.layout.SubcomposeLayout
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.Constraints
+import com.riedel.beyondborders.ui.places.sheetBodyAlpha
+import com.riedel.beyondborders.ui.places.sheetFractionAfterDrag
+import com.riedel.beyondborders.ui.places.sheetNestedFraction
+import com.riedel.beyondborders.ui.places.sheetSettleExpanded
+import com.riedel.beyondborders.ui.places.sheetTravelPx
+import kotlinx.coroutines.Job
+import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
+import com.riedel.beyondborders.ui.places.countryCardSections
+import com.riedel.beyondborders.ui.places.lacksVisaAnswer
 import com.riedel.beyondborders.ui.visa.PartnerRows
 import com.riedel.beyondborders.ui.visa.asOfNoticeText
 import com.riedel.beyondborders.ui.visa.partnerAsOfNoticeText
@@ -244,13 +274,13 @@ fun MapScreen(
     var showQuickAdd by rememberSaveable { mutableStateOf(false) }
     val selectedCode by viewModel.selectedCode.collectAsStateWithLifecycle()
     val stats by viewModel.stats.collectAsStateWithLifecycle()
-    val allVisits by viewModel.visits.collectAsStateWithLifecycle()
     val visa by viewModel.visa.collectAsStateWithLifecycle()
     val secondVisa by viewModel.secondVisa.collectAsStateWithLifecycle()
     val visaBands by viewModel.visaBands.collectAsStateWithLifecycle()
     val visaNoData by viewModel.visaNoData.collectAsStateWithLifecycle()
     val lens by viewModel.visaLens.collectAsStateWithLifecycle()
     val partnerMode by viewModel.partnerMode.collectAsStateWithLifecycle()
+    val partnerSources by viewModel.partnerSources.collectAsStateWithLifecycle()
     val partnerAvailable by viewModel.partnerAvailable.collectAsStateWithLifecycle()
     val partnerPassport by viewModel.partnerPassport.collectAsStateWithLifecycle()
     val regionMode by viewModel.regionMode.collectAsStateWithLifecycle()
@@ -781,36 +811,26 @@ fun MapScreen(
                 // one. Goes through the same combined lookup the map's own paint
                 // uses (bandCodes unions both passports), so the card can never
                 // show an answer that contradicts the colour the place is drawn in.
-                val combined = if (lens) viewModel.combinedRequirementOf(place.code) else null
-                val attributeTo = if (combined?.secondWon == true) secondVisa?.passport else null
-                var showVisits by remember(place.code) { mutableStateOf(false) }
-                val placeVisits = allVisits[place.code].orEmpty()
-                if (showVisits) {
-                    VisitsDialog(
-                        placeName = place.name,
-                        visits = placeVisits,
-                        currentYear = remember { yearOf(System.currentTimeMillis()) },
-                        currentMonth = remember { monthOf(System.currentTimeMillis()) },
-                        onAdd = { year, month -> viewModel.addVisit(place.code, year, month) },
-                        onDelete = viewModel::deleteVisit,
-                        onDismiss = { showVisits = false },
-                    )
+                // Looked up whichever lens is on: the collapsed card hides it again (see
+                // countryCardSections), the expanded sheet shows it regardless.
+                // Keyed on the collected registries so a passport switch with the card open recomputes it.
+                val combined = remember(place.code, visa, secondVisa, partnerSources) {
+                    viewModel.combinedRequirementOf(place.code)
                 }
+                val attributeTo = if (combined?.secondWon == true) secondVisa?.passport else null
                 SelectedPlaceCard(
                     place = place,
-                    visits = placeVisits,
-                    onVisits = { showVisits = true },
                     status = statuses[place.code] ?: PlaceStatus.NONE,
                     requirement = combined?.winner,
                     attributeTo = attributeTo,
-                    noVisaData = lens && place.code in visaNoData,
+                    noVisaData = lacksVisaAnswer(place.code, visa, secondVisa),
+                    visa = visa,
+                    secondVisa = secondVisa,
+                    partnerSources = partnerSources,
+                    lens = lens,
                     hasSecondPassport = secondVisa != null,
                     partnerComparison = combined?.partner,
                     partnerActive = partnerMode,
-                    // The visa lens is answering "can I go", not "have I been" — the
-                    // travel-status chips are the other lens's question, and showing
-                    // both on the same tap reads as if they're related.
-                    showStatusToggle = !lens,
                     onShowInList = {
                         onShowInList(place.code, if (lens) PassportMode.VISA else PassportMode.TRAVEL)
                     },
@@ -1810,25 +1830,105 @@ private fun RegionInfoCard(info: RegionTapInfo, modifier: Modifier = Modifier) {
 @Composable
 private fun SelectedPlaceCard(
     place: Place,
-    visits: List<Visit>,
-    onVisits: () -> Unit,
     status: PlaceStatus,
     requirement: VisaRequirement?,
     attributeTo: String?,
     noVisaData: Boolean,
+    visa: VisaRegistry?,
+    secondVisa: VisaRegistry?,
+    partnerSources: PartnerSources?,
+    lens: Boolean,
     hasSecondPassport: Boolean,
     partnerComparison: PartnerComparison?,
     partnerActive: Boolean,
-    showStatusToggle: Boolean,
     onToggle: (PlaceStatus) -> Unit,
     onShowInList: () -> Unit,
     showInListLabel: String,
     modifier: Modifier = Modifier,
 ) {
     val flag = rememberPlaceFlag(place.code)
-    // Derived from the configuration, not measured: a gate on a measured height
-    // can only open after the thing it gates has been composed.
-    val maxCardHeight = (LocalConfiguration.current.screenHeightDp * 0.6f).dp
+    // Heights come from the configuration, never from a measured size: a gate on a measured
+    // height can only open after the thing it gates has been composed.
+    val screenHeightDp = LocalConfiguration.current.screenHeightDp
+    val collapsedMax = (screenHeightDp * cardMaxHeightFraction(false)).dp
+    val expandedMax = (screenHeightDp * cardMaxHeightFraction(true)).dp
+    // How far the sheet is open, 0 (the card as it always was) to 1 (the full sheet). This is
+    // the live position: a drag writes it on every move, a release animates it to 0 or 1.
+    // Collapsed by default, and again for every place: swapping countries should not leave a
+    // sheet covering the map the user is tapping on.
+    val fractionState = rememberSaveable(place.code) { mutableStateOf(0f) }
+    // Keyed on the state object: it is a new one per place, and the card itself is not keyed on the place.
+    val expanded by remember(fractionState) { derivedStateOf { fractionState.value >= 0.5f } }
+    // The distance the card's top edge travels between the two ends, as measured by the sheet's
+    // layout. Only converts finger movement to a fraction, so it gates nothing; until the first
+    // layout has reported, a dp-derived guess stands in, and a minimum keeps a tiny height
+    // difference from turning a pixel of drag into a full open. One holder for the card's life,
+    // updated in place, so no closure can keep a copy that a rotation has replaced.
+    val density = LocalDensity.current
+    val travelHolder = remember { floatArrayOf(0f, 0f, 0f) }
+    travelHolder[1] = with(density) { (screenHeightDp * (cardMaxHeightFraction(true) - cardMaxHeightFraction(false))).dp.toPx() }
+    travelHolder[2] = with(density) { SHEET_MIN_TRAVEL.toPx() }
+    fun travel(): Float = sheetTravelPx(travelHolder[0], travelHolder[1], travelHolder[2])
+    // One scroll position for both bodies, so a drag that started on the collapsed one and runs on
+    // after the card has opened scrolls what is now on show.
+    val bodyScroll = rememberScrollState()
+    val scope = rememberCoroutineScope()
+    val settleJob = remember { arrayOfNulls<Job>(1) }
+    // A settle belongs to the place it started on: never let one write the next place's state.
+    DisposableEffect(place.code) { onDispose { settleJob[0]?.cancel() } }
+    fun settleTo(target: Float, velocityPxPerSec: Float) {
+        settleJob[0]?.cancel()
+        // A spring that does not overshoot, started with the finger's own speed so a fling
+        // carries on in the direction it was going.
+        settleJob[0] = scope.launch {
+            animate(
+                initialValue = fractionState.value,
+                targetValue = target,
+                initialVelocity = -velocityPxPerSec / travel(),
+                animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow),
+            ) { v, _ -> fractionState.value = v }
+        }
+    }
+    fun settleAfter(velocityPxPerSec: Float) {
+        val open = sheetSettleExpanded(fractionState.value, velocityPxPerSec)
+        settleTo(if (open) 1f else 0f, velocityPxPerSec)
+    }
+    // Whose own country this is decides whether the advisory applies (advice about going home is not for you).
+    val advisoryApplies = showsAdvisory(
+        place.code,
+        if (visa == null) emptyList()
+        else ownPassportCodes(visa.passport, secondVisa?.passport, partnerSources?.own?.map { it.passport }),
+    )
+    // The body scrolls, so it takes a drag before the card's own draggable sees one. This moves the
+    // card first while it is not fully open (upward) or not fully closed (the overshoot at the top
+    // of the body, downward), from a finger only: a fling is for settling, not for moving.
+    val nested = remember(fractionState) {
+        object : NestedScrollConnection {
+            fun move(dy: Float, source: NestedScrollSource, pre: Boolean): Offset {
+                val before = fractionState.value
+                val after = sheetNestedFraction(before, dy, source == NestedScrollSource.UserInput, pre, travel())
+                if (after == before) return Offset.Zero
+                settleJob[0]?.cancel()
+                fractionState.value = after
+                return Offset(0f, (before - after) * travel())
+            }
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset =
+                move(available.y, source, pre = true)
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset =
+                move(available.y, source, pre = false)
+            // The finger lifted (or the gesture was cancelled) with the card part-way: settle it.
+            override suspend fun onPreFling(available: Velocity): Velocity {
+                val f = fractionState.value
+                if (f <= 0f || f >= 1f) return Velocity.Zero
+                settleAfter(available.y)
+                return Velocity(0f, available.y)
+            }
+        }
+    }
+    val expandLabel = stringResource(R.string.sheet_expand)
+    val collapseLabel = stringResource(R.string.sheet_collapse)
+    val stateText = stringResource(if (expanded) R.string.sheet_state_expanded else R.string.sheet_state_collapsed)
+    val handleDescription = stringResource(R.string.sheet_handle)
     // The colours are always darkened for light text, so the content is themed dark
     // (the app's own dark scheme, which the contrast maths is sized for) whatever the
     // app theme is: chips and secondary text would otherwise be near-invisible over a
@@ -1839,182 +1939,314 @@ private fun SelectedPlaceCard(
     val colors = flag?.colors.orEmpty().map { Color(it) }
     Box(
         modifier = modifier
+            .widthIn(max = MAX_CONTENT_WIDTH_DP.dp)
             .fillMaxWidth()
             .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
             // A plain Box, unlike the Card it replaced, does not consume touches: without
             // this, taps on its empty areas fall through to the map beneath.
             .pointerInput(Unit) {}
+            .nestedScroll(nested)
+            // The header and handle, which do not scroll: the card follows the finger here too.
+            .draggable(
+                orientation = Orientation.Vertical,
+                state = rememberDraggableState { dy ->
+                    fractionState.value = sheetFractionAfterDrag(fractionState.value, dy, travel())
+                },
+                onDragStarted = { settleJob[0]?.cancel() },
+                onDragStopped = { velocity -> settleAfter(velocity) },
+            )
             .then(
                 if (colors.size >= 2) Modifier.background(Brush.linearGradient(colors))
                 else Modifier.background(colors.firstOrNull() ?: BANNER_FALLBACK_COLOR)
             ),
     ) {
-        Column(Modifier.heightIn(max = maxCardHeight).padding(horizontal = 16.dp, vertical = 12.dp)) {
-            // The live region is the header's text only (below): announcing the whole card
-            // re-read every chip and visit on each status change.
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                // The slot is always there, so the jump to the list has a tap target even for a place
-                // with no flag asset or one that has not decoded yet; a neutral box stands in for the
-                // flag. With a flag the slot is a fixed width so the text does not shift between a wide
-                // and a square flag.
-                val shape = RoundedCornerShape(4.dp)
-                // The tap target is the slot itself, 64 dp wide and at least 48 dp tall:
-                // the flag inside is at most 40 dp, so the height is padded by layout
-                // size alone and the header row keeps its look.
-                Box(
-                    Modifier
-                        .width(64.dp)
-                        .heightIn(min = 48.dp)
-                        .clip(shape)
-                        .semantics { contentDescription = showInListLabel }
-                        .clickable(role = Role.Button, onClick = onShowInList),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if (flag != null) {
-                        val (w, h) = flagThumbSize(flag.bitmap.width, flag.bitmap.height, 64f, 40f)
-                        Image(
-                            bitmap = flag.bitmap,
-                            contentDescription = null,
-                            contentScale = ContentScale.Fit,
-                            modifier = Modifier
-                                .size(w.dp, h.dp)
-                                .clip(shape)
-                                .border(1.dp, Color.White.copy(alpha = 0.25f), shape),
+
+        // Declared ahead of the bodies so the sheet can lead with them while the collapsed
+        // card keeps them last, as it always did. The visa lens is answering "can I go", not
+        // "have I been", so the collapsed card shows one question or the other; the expanded
+        // sheet is where everything about the country lives and shows both.
+        @Composable
+        fun StatusChips() {
+            FlowRow(
+                Modifier.padding(top = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                // Short labels, matching the passport rows. Three chips reading
+                // "Been here / Lived here / Want to go" overflow a 360 dp phone
+                // once the card's padding is taken off, and a wrapped or
+                // scrolling row of three would hide one of the three answers
+                // behind a gesture.
+                //
+                // Own colours rather than the theme's: the theme's grey outline
+                // vanishes into a saturated flag red. A dark wash with a light rim
+                // reads on any flag colour, and the selected chip inverts to white.
+                val chipColors = FilterChipDefaults.filterChipColors(
+                    containerColor = Color.Black.copy(alpha = 0.3f),
+                    labelColor = Color.White,
+                    selectedContainerColor = Color.White,
+                    selectedLabelColor = BANNER_FALLBACK_COLOR,
+                )
+                @Composable
+                fun StatusChip(target: PlaceStatus, label: String) = BounceFilterChip(
+                    selected = status == target,
+                    label = label,
+                    onClick = { onToggle(target) },
+                    colors = chipColors,
+                    border = if (status == target) null
+                        else BorderStroke(1.dp, Color.White.copy(alpha = 0.6f)),
+                )
+                StatusChip(PlaceStatus.VISITED, stringResource(R.string.map_chip_been))
+                StatusChip(PlaceStatus.LIVED, stringResource(R.string.map_chip_lived))
+                StatusChip(PlaceStatus.WISHLIST, stringResource(R.string.map_chip_want))
+            }
+        }
+        // One body per end of the sheet, both always composed: the layout measures both, so the
+        // card's height can be interpolated between them while a finger is on it, and shows the
+        // one the sheet is nearer to. The other is hidden from TalkBack and from touch.
+        @Composable
+        fun Body(open: Boolean, active: Boolean) {
+            val sections = countryCardSections(lens, open, requirement != null, advisoryApplies)
+            Column(
+                Modifier
+                    .then(if (active) Modifier else Modifier.clearAndSetSemantics {})
+                    .padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
+                    .verticalScroll(bodyScroll),
+            ) {
+                    if (open && sections.statusChips) StatusChips()
+                    if (sections.visaSummary && requirement != null) {
+                        Text(
+                            requirementSummaryText(requirement, attributeTo).asString(),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(top = 8.dp),
                         )
-                    } else {
-                        Box(
-                            Modifier
-                                .size(40.dp, 28.dp)
-                                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f), shape),
+                        if (sections.visaDetail && visa != null) {
+                            // The passport screen's own detail, reused whole: the note, both partners'
+                            // answers, the confidence line, the "corrected here" note, the as-of dates
+                            // and the government advisories.
+                            VisaDetail(
+                                row = VisaRow(place, requirement, status),
+                                visa = visa,
+                                secondVisa = secondVisa,
+                                partner = partnerComparison,
+                                partnerSources = partnerSources,
+                            )
+                        } else {
+                            // The curated note is the answer for exactly the places this app was
+                            // built for — Greenland, French Guiana, Sint Maarten — so it is shown
+                            // here in full rather than being reserved for a detail screen.
+                            requirement.note?.let { note ->
+                                Text(
+                                    note,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            partnerComparison?.let {
+                                PartnerRows(it, Modifier.padding(top = 4.dp))
+                            }
+                            if (requirement.confidence == VisaConfidence.LOW) {
+                                Text(
+                                    stringResource(VisaConfidence.LOW.labelRes),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.error,
+                                )
+                            }
+                        }
+                    } else if (sections.visaSummary && noVisaData) {
+                        // The generic-tier honest gap: this passport's dataset has no rule
+                        // covering this place at all, so there is nothing to summarise —
+                        // only a nudge to look it up, rather than the silent blank this
+                        // used to leave on both the map and the card.
+                        Text(
+                            stringResource(
+                                when {
+                                    partnerActive -> R.string.map_no_data_partner
+                                    hasSecondPassport -> R.string.map_no_data_either
+                                    else -> R.string.map_no_data_this
+                                }
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 8.dp),
                         )
                     }
-                }
-                Spacer(Modifier.width(12.dp))
-                // The live region is scoped to the text, not the whole header row: the flag
-                // button's long label would otherwise be announced on every selection.
-                Column(Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }) {
-                Text(
-                    place.name,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    buildString {
-                        append(place.code)
-                        append(" · ")
-                        append(geoNameText(place.continent).asString())
-                        // Shown only where it says something new: "Greenland (Denmark)"
-                        // is the point of this app, "France (France)" is noise.
-                        if (place.sovereign != place.name) {
-                            append(" · ")
-                            append(place.sovereign)
-                        }
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    // Two lines, fixed: one line ellipsises the sovereign away, and
-                    // the sovereign is the fact this app exists to surface — Sint
-                    // Maarten being Dutch is the point, not decoration. minLines
-                    // alongside maxLines pins the card's height at two lines
-                    // regardless of which place is selected.
-                    minLines = 2,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                }
+                    if (sections.advisory) AdvisorySection(place.code)
+                    if (!open && sections.statusChips) StatusChips()
             }
-            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
-            if (requirement != null) {
-                Text(
-                    requirementSummaryText(requirement, attributeTo).asString(),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(top = 8.dp),
-                )
-                // The curated note is the answer for exactly the places this app was
-                // built for — Greenland, French Guiana, Sint Maarten — so it is shown
-                // here in full rather than being reserved for a detail screen.
-                requirement.note?.let { note ->
+        }
+        SheetLayout(
+            fraction = { fractionState.value },
+            collapsedMax = collapsedMax,
+            expandedMax = expandedMax,
+            onTravel = { travelHolder[0] = it },
+            header = {
+                Box(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    // The slot is always there, so the jump to the list has a tap target even for a place
+                    // with no flag asset or one that has not decoded yet; a neutral box stands in for the
+                    // flag. With a flag the slot is a fixed width so the text does not shift between a wide
+                    // and a square flag.
+                    val shape = RoundedCornerShape(4.dp)
+                    // The tap target is the slot itself, 64 dp wide and at least 48 dp tall:
+                    // the flag inside is at most 40 dp, so the height is padded by layout
+                    // size alone and the header row keeps its look.
+                    Box(
+                        Modifier
+                            .width(64.dp)
+                            .heightIn(min = 48.dp)
+                            .clip(shape)
+                            .semantics { contentDescription = showInListLabel }
+                            .clickable(role = Role.Button, onClick = onShowInList),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (flag != null) {
+                            val (w, h) = flagThumbSize(flag.bitmap.width, flag.bitmap.height, 64f, 40f)
+                            Image(
+                                bitmap = flag.bitmap,
+                                contentDescription = null,
+                                contentScale = ContentScale.Fit,
+                                modifier = Modifier
+                                    .size(w.dp, h.dp)
+                                    .clip(shape)
+                                    .border(1.dp, Color.White.copy(alpha = 0.25f), shape),
+                            )
+                        } else {
+                            Box(
+                                Modifier
+                                    .size(40.dp, 28.dp)
+                                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f), shape),
+                            )
+                        }
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    // The live region is scoped to the text, not the whole header row: the flag
+                    // button's long label would otherwise be announced on every selection.
+                    Column(Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }) {
                     Text(
-                        note,
+                        place.name,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        buildString {
+                            append(place.code)
+                            append(" · ")
+                            append(geoNameText(place.continent).asString())
+                            // Shown only where it says something new: "Greenland (Denmark)"
+                            // is the point of this app, "France (France)" is noise.
+                            if (place.sovereign != place.name) {
+                                append(" · ")
+                                append(place.sovereign)
+                            }
+                        },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        // Two lines, fixed: one line ellipsises the sovereign away, and
+                        // the sovereign is the fact this app exists to surface — Sint
+                        // Maarten being Dutch is the point, not decoration. minLines
+                        // alongside maxLines pins the card's height at two lines
+                        // regardless of which place is selected.
+                        minLines = 2,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
                     )
+                    }
                 }
-                partnerComparison?.let {
-                    PartnerRows(it, Modifier.padding(top = 4.dp))
                 }
-                if (requirement.confidence == VisaConfidence.LOW) {
-                    Text(
-                        stringResource(VisaConfidence.LOW.labelRes),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.error,
-                    )
+            },
+            collapsed = { Body(open = false, active = !expanded) },
+            expanded = { Body(open = true, active = expanded) },
+        )
+        // Drawn over the card's own top padding, so the collapsed card keeps its height and
+        // layout. Its size is a constant, never measured. The click and the expand/collapse
+        // actions are the non-gesture way in; the state is read out as well.
+        Box(
+            Modifier
+                .align(Alignment.TopCenter)
+                // A 48 dp touch target as the guidelines ask; the pill inside stays where it was. It
+                // overlays the title's top edge, which is not clickable, and is too narrow to reach
+                // the flag slot on any phone.
+                .size(width = 64.dp, height = 48.dp)
+                .semantics {
+                    contentDescription = handleDescription
+                    stateDescription = stateText
+                    if (expanded) collapse { settleTo(0f, 0f); true }
+                    else expand { settleTo(1f, 0f); true }
                 }
-            } else if (noVisaData) {
-                // The generic-tier honest gap: this passport's dataset has no rule
-                // covering this place at all, so there is nothing to summarise —
-                // only a nudge to look it up, rather than the silent blank this
-                // used to leave on both the map and the card.
-                Text(
-                    stringResource(
-                        when {
-                            partnerActive -> R.string.map_no_data_partner
-                            hasSecondPassport -> R.string.map_no_data_either
-                            else -> R.string.map_no_data_this
-                        }
-                    ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 8.dp),
-                )
-            }
-            if (showStatusToggle) {
-                FlowRow(
-                    Modifier.padding(top = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    // Short labels, matching the passport rows. Three chips reading
-                    // "Been here / Lived here / Want to go" overflow a 360 dp phone
-                    // once the card's padding is taken off, and a wrapped or
-                    // scrolling row of three would hide one of the three answers
-                    // behind a gesture.
-                    //
-                    // Own colours rather than the theme's: the theme's grey outline
-                    // vanishes into a saturated flag red. A dark wash with a light rim
-                    // reads on any flag colour, and the selected chip inverts to white.
-                    val chipColors = FilterChipDefaults.filterChipColors(
-                        containerColor = Color.Black.copy(alpha = 0.3f),
-                        labelColor = Color.White,
-                        selectedContainerColor = Color.White,
-                        selectedLabelColor = BANNER_FALLBACK_COLOR,
-                    )
-                    @Composable
-                    fun StatusChip(target: PlaceStatus, label: String) = BounceFilterChip(
-                        selected = status == target,
-                        label = label,
-                        onClick = { onToggle(target) },
-                        colors = chipColors,
-                        border = if (status == target) null
-                            else BorderStroke(1.dp, Color.White.copy(alpha = 0.6f)),
-                    )
-                    StatusChip(PlaceStatus.VISITED, stringResource(R.string.map_chip_been))
-                    StatusChip(PlaceStatus.LIVED, stringResource(R.string.map_chip_lived))
-                    StatusChip(PlaceStatus.WISHLIST, stringResource(R.string.map_chip_want))
-                }
-                // Been/Lived only; the visits of a cleared place stay stored but unseen.
-                if (status.isBeen) VisitsRow(visits, onClick = onVisits)
-                if (status.isBeen && visits.isNotEmpty()) {
-                    VisitTimeline(visits, onClick = onVisits, modifier = Modifier.padding(top = 4.dp))
-                }
-            }
-            }
+                .clickable(
+                    onClickLabel = if (expanded) collapseLabel else expandLabel,
+                    role = Role.Button,
+                ) { settleTo(if (expanded) 0f else 1f, 0f) },
+            contentAlignment = Alignment.TopCenter,
+        ) {
+            Spacer(
+                Modifier
+                    .padding(top = 4.dp)
+                    .size(width = 32.dp, height = 4.dp)
+                    .background(Color.White.copy(alpha = 0.55f), CircleShape),
+            )
         }
     }
     }
+    }
+}
+
+/** The smallest distance a full open is spread over, so a near-zero height difference cannot make a 1 px drag open it. */
+private val SHEET_MIN_TRAVEL = 48.dp
+
+private enum class SheetSlot { Header, Collapsed, Expanded }
+
+/**
+ * The card's body: a header, then a body that is either the collapsed or the expanded one. The
+ * height is the header's plus a blend of the two bodies' own heights, so it follows [fraction]
+ * continuously; the parent clips to it, which is what keeps content from being cut or swapped
+ * mid-drag. The bodies cross-fade over the first quarter of the travel (see [sheetBodyAlpha]),
+ * and a body with no opacity is not placed, so a touch cannot reach it. Measuring here is layout,
+ * not a gate on composition: both bodies are always composed.
+ */
+@Composable
+private fun SheetLayout(
+    fraction: () -> Float,
+    collapsedMax: Dp,
+    expandedMax: Dp,
+    onTravel: (Float) -> Unit,
+    header: @Composable () -> Unit,
+    collapsed: @Composable () -> Unit,
+    expanded: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    SubcomposeLayout(modifier) { constraints ->
+        val loose = constraints.copy(minWidth = constraints.maxWidth, minHeight = 0, maxHeight = Constraints.Infinity)
+        val head = subcompose(SheetSlot.Header, header).map { it.measure(loose) }
+        val headH = head.maxOfOrNull { it.height } ?: 0
+        fun body(slot: SheetSlot, max: Dp, content: @Composable () -> Unit) =
+            subcompose(slot, content).map {
+                it.measure(loose.copy(maxHeight = (max.roundToPx() - headH).coerceAtLeast(0)))
+            }
+        val bodyC = body(SheetSlot.Collapsed, collapsedMax, collapsed)
+        val bodyE = body(SheetSlot.Expanded, expandedMax, expanded)
+        val hC = bodyC.maxOfOrNull { it.height } ?: 0
+        val hE = bodyE.maxOfOrNull { it.height } ?: 0
+        onTravel((hE - hC).toFloat())
+        val f = fraction().coerceIn(0f, 1f)
+        val total = headH + (hC + (hE - hC) * f).roundToInt()
+        layout(constraints.maxWidth, total) {
+            head.forEach { it.place(0, 0) }
+            // A body is placed whenever it has any opacity, never by "which half are we in":
+            // placing only the nearer one left the stretch between the collapsed body's fade
+            // and the halfway mark with nothing drawn at all. A fully faded body is not placed,
+            // so a touch cannot reach it; the expanded one is placed last and sits on top.
+            if (sheetBodyAlpha(f, expandedBody = false) > 0f) {
+                bodyC.forEach { it.placeWithLayer(0, headH) { alpha = sheetBodyAlpha(f, expandedBody = false) } }
+            }
+            if (sheetBodyAlpha(f, expandedBody = true) > 0f) {
+                bodyE.forEach { it.placeWithLayer(0, headH) { alpha = sheetBodyAlpha(f, expandedBody = true) } }
+            }
+        }
     }
 }
 

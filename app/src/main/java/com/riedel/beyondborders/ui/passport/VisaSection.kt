@@ -565,7 +565,7 @@ private fun VisaListRow(
  * that has scrolled off the top of the screen is not a disclaimer.
  */
 @Composable
-private fun VisaDetail(
+internal fun VisaDetail(
     row: VisaRow,
     visa: VisaRegistry,
     secondVisa: VisaRegistry?,

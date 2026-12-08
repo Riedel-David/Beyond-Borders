@@ -209,7 +209,9 @@ fun InfoDialog(title: String, body: String, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
-        text = { Text(body) },
+        // Scrolls so a longer body (the data disclaimer in a verbose language, or a large
+        // font scale) is never clipped by the dialog's height.
+        text = { Text(body, Modifier.verticalScroll(rememberScrollState())) },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.info_button_ok)) } },
     )
 }

@@ -17,7 +17,6 @@ import com.riedel.beyondborders.data.place.Bounds
 import com.riedel.beyondborders.data.place.Place
 import com.riedel.beyondborders.data.place.PlaceRepository
 import com.riedel.beyondborders.data.place.PlaceStatus
-import com.riedel.beyondborders.data.place.Visit
 import com.riedel.beyondborders.data.place.foldForSearch
 import com.riedel.beyondborders.data.place.foldForSort
 import com.riedel.beyondborders.data.place.sortInitial
@@ -410,32 +409,6 @@ class PlacesViewModel(
     val stats: StateFlow<TravelStats> =
         combine(allPlaces, statuses, settings.denominator) { places, statuses, denom -> computeStats(places, statuses, denom) }
             .stateIn(viewModelScope, SharingStarted.Eagerly, TravelStats.EMPTY)
-
-    /**
-     * Code -> active visits, newest first. Includes places that are not Been/Lived
-     * (hidden, not deleted); readers filter with [visibleVisits] or [computeVisitStats].
-     */
-    val visits: StateFlow<Map<String, List<Visit>>> =
-        repo.visits.stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
-
-    val visitStats: StateFlow<VisitStats> =
-        combine(visits, statuses) { visits, statuses -> computeVisitStats(visits, statuses) }
-            .stateIn(viewModelScope, SharingStarted.Eagerly, VisitStats.EMPTY)
-
-    /** An out-of-range year is rejected by the repository; the dialog only offers valid ones. */
-    fun addVisit(code: String, year: Int?, month: Int? = null) {
-        viewModelScope.launch {
-            try {
-                repo.addVisit(code, year, month)
-            } catch (_: IllegalArgumentException) {
-                // Rejected input only; other failures and cancellation propagate.
-            }
-        }
-    }
-
-    fun deleteVisit(id: String) {
-        viewModelScope.launch { repo.deleteVisit(id) }
-    }
 
     /** The rows the passport list should render, already filtered and ordered, together with the
      * filters they were built under in one value, so a reader can tell which filters a list reflects
@@ -1042,12 +1015,16 @@ internal fun noDataCodes(
     lens: Boolean,
 ): Set<String> {
     if (visa == null || !lens) return emptySet()
-    val primaryCovered = visa.requirements.mapTo(mutableSetOf()) { it.code }
-    val secondCovered = secondVisa?.requirements?.mapTo(mutableSetOf()) { it.code } ?: emptySet()
-    // The union: at least one passport has an answer
-    val covered = if (secondVisa != null) primaryCovered.union(secondCovered) else primaryCovered
-    return places.mapNotNullTo(mutableSetOf()) { it.code.takeUnless { code -> code in covered } }
+    return places.mapNotNullTo(mutableSetOf()) { it.code.takeUnless { code -> hasVisaAnswer(code, visa, secondVisa) } }
 }
+
+/** Whether at least one passport has an answer for [code]: the union that [noDataCodes] and the map card share. */
+internal fun hasVisaAnswer(code: String, visa: VisaRegistry?, secondVisa: VisaRegistry?): Boolean =
+    visa?.get(code) != null || secondVisa?.get(code) != null
+
+/** The honest-gap case for one place, for surfaces that must not depend on the lens: a registry is loaded and neither passport answers. */
+internal fun lacksVisaAnswer(code: String, visa: VisaRegistry?, secondVisa: VisaRegistry?): Boolean =
+    visa != null && !hasVisaAnswer(code, visa, secondVisa)
 
 /**
  * Bucket every region (or, in [RegionMode.INFORMAL], every named grouping) by its
@@ -1521,106 +1498,6 @@ internal fun quickAddTarget(current: PlaceStatus): PlaceStatus? = when {
 /** Whether the checkbox shows ticked: Lived counts as been, Want does not. */
 internal fun quickAddChecked(status: PlaceStatus): Boolean = status.isBeen
 
-/**
- * Visits of places that are currently Been/Lived. A cleared place keeps its visits in
- * the database but they stop existing as far as any screen is concerned.
- */
-internal fun visibleVisits(
-    visits: Map<String, List<Visit>>,
-    statuses: Map<String, PlaceStatus>,
-): Map<String, List<Visit>> =
-    visits.filterKeys { statuses[it]?.isBeen == true }.filterValues { it.isNotEmpty() }
-
-/**
- * Dated visits of Been/Lived places only. Undated visits and places without visits are
- * deliberately not counted anywhere in the stats.
- *
- * @property byYear (year, visits) ascending by year.
- * @property hasVisits whether any dated visit exists; the stats section is hidden
- *   while this is false so existing users see no empty chart.
- * @property first earliest year.
- * @property mostRecent latest year.
- */
-data class VisitStats(
-    val byYear: List<Pair<Int, Int>>,
-    val first: Int?,
-    val mostRecent: Int?,
-    /** The chart's data; see [computeCountriesByYear]. */
-    val yearPoints: List<YearPoint> = emptyList(),
-    /** Been places without a dated visit; see [countUndatedBeenPlaces]. */
-    val undatedPlaces: Int = 0,
-) {
-    val hasVisits: Boolean get() = byYear.isNotEmpty()
-
-    companion object {
-        val EMPTY = VisitStats(emptyList(), null, null)
-    }
-}
-
-internal fun computeVisitStats(
-    visits: Map<String, List<Visit>>,
-    statuses: Map<String, PlaceStatus>,
-): VisitStats {
-    val perYear = sortedMapOf<Int, Int>()
-    for (list in visibleVisits(visits, statuses).values) {
-        for (visit in list) visit.year?.let { perYear.merge(it, 1, Int::plus) }
-    }
-    return VisitStats(
-        byYear = perYear.map { it.key to it.value },
-        first = if (perYear.isEmpty()) null else perYear.firstKey(),
-        mostRecent = if (perYear.isEmpty()) null else perYear.lastKey(),
-        yearPoints = computeCountriesByYear(visits, statuses),
-        undatedPlaces = countUndatedBeenPlaces(visits, statuses),
-    )
-}
-
-/**
- * One year of the visits chart.
- *
- * @property countries distinct places visited that year.
- * @property newCountries places whose first dated visit falls in that year.
- * @property cumulative running sum of [newCountries] up to and including this year.
- */
-data class YearPoint(val year: Int, val countries: Int, val newCountries: Int, val cumulative: Int)
-
-internal const val MAX_CHART_YEARS = 100
-
-/**
- * Per-year places for the chart, ascending, gaps between the first and last dated year
- * filled with zero visits and the running total carried forward. Only places currently
- * Been count (see [visibleVisits]); undated visits appear nowhere. Capped to the most
- * recent [MAX_CHART_YEARS] years, with the cumulative still including everything earlier.
- */
-internal fun computeCountriesByYear(
-    visits: Map<String, List<Visit>>,
-    statuses: Map<String, PlaceStatus>,
-): List<YearPoint> {
-    val yearsByPlace = visibleVisits(visits, statuses).values
-        .map { list -> list.mapNotNull { it.year }.toSet() }
-        .filter { it.isNotEmpty() }
-    if (yearsByPlace.isEmpty()) return emptyList()
-    val countries = HashMap<Int, Int>()
-    val firsts = HashMap<Int, Int>()
-    for (years in yearsByPlace) {
-        for (y in years) countries.merge(y, 1, Int::plus)
-        firsts.merge(years.min(), 1, Int::plus)
-    }
-    val last = countries.keys.max()
-    val start = maxOf(countries.keys.min(), last - (MAX_CHART_YEARS - 1))
-    var running = firsts.entries.filter { it.key < start }.sumOf { it.value }
-    return (start..last).map { y ->
-        val fresh = firsts[y] ?: 0
-        running += fresh
-        YearPoint(y, countries[y] ?: 0, fresh, running)
-    }
-}
-
-/** Been/Lived places with no dated visit: the chart's "N places have no year" footnote. */
-internal fun countUndatedBeenPlaces(
-    visits: Map<String, List<Visit>>,
-    statuses: Map<String, PlaceStatus>,
-): Int = statuses.count { (code, status) -> status.isBeen && visits[code].orEmpty().none { it.year != null } }
-
 internal const val REVIEW_MIN_BEEN = 5
 internal const val REVIEW_MIN_INSTALL_DAYS = 7
 internal const val REVIEW_MAX_ASKS = 2
@@ -1744,3 +1621,73 @@ internal fun showInListPlan(
     mode == PassportMode.VISA -> ShowInListPlan(true, false, true, null)
     else -> ShowInListPlan(true, true, false, collapseKey?.takeIf { it in collapsed })
 }
+
+/**
+ * Which parts of the map's selected-country card are on screen. Collapsed, the card is what it
+ * always was: the visa answer under the visa lens, the status chips otherwise. Expanded into the
+ * sheet it carries everything about the country whichever lens is on. [advisory] is only for a
+ * place with no requirement to hang it on; with one, the shared visa detail brings its own.
+ */
+internal data class CountryCardSections(
+    val statusChips: Boolean,
+    val visaSummary: Boolean,
+    val visaDetail: Boolean,
+    val advisory: Boolean,
+)
+
+internal fun countryCardSections(
+    lens: Boolean,
+    expanded: Boolean,
+    hasRequirement: Boolean,
+    advisoryApplies: Boolean,
+): CountryCardSections = CountryCardSections(
+    statusChips = expanded || !lens,
+    visaSummary = expanded || lens,
+    visaDetail = expanded && hasRequirement,
+    advisory = expanded && !hasRequirement && advisoryApplies,
+)
+
+/** Fraction of the screen height the card may take: more when expanded, the old cap when not. */
+internal fun cardMaxHeightFraction(expanded: Boolean): Float = if (expanded) 0.8f else 0.6f
+
+/** The sheet's openness (0 collapsed, 1 expanded) after the finger moved [dyPx] down; the travel is the card's full range in px. */
+internal fun sheetFractionAfterDrag(fraction: Float, dyPx: Float, travelPx: Float): Float =
+    (fraction - dyPx / travelPx.coerceAtLeast(1f)).coerceIn(0f, 1f)
+
+/** The distance one full open is spread over: the measured height difference once reported, else [fallbackPx], never under [minPx]. */
+internal fun sheetTravelPx(measuredPx: Float, fallbackPx: Float, minPx: Float): Float =
+    (if (measuredPx > 0f) measuredPx else fallbackPx).coerceAtLeast(minPx)
+
+/** Release speed (px/s) at which a flick decides the direction regardless of where the card is. */
+internal const val SHEET_FLING_PX_PER_SEC = 700f
+
+/** Where the sheet settles on release: a flick wins, otherwise the nearer end. [velocityPxPerSec] is positive downward. */
+internal fun sheetSettleExpanded(fraction: Float, velocityPxPerSec: Float): Boolean = when {
+    velocityPxPerSec <= -SHEET_FLING_PX_PER_SEC -> true
+    velocityPxPerSec >= SHEET_FLING_PX_PER_SEC -> false
+    else -> fraction >= 0.5f
+}
+
+/**
+ * The sheet's openness after the nested-scroll connection saw [dy] pixels of drag, or [fraction]
+ * unchanged when it takes none. Only a finger counts ([userInput]): a fling is for settling. In
+ * the pre-scroll phase the card moves first while it is not fully open (upward) or part-way
+ * (downward, so a reversal mid-drag shrinks it before the body scrolls). In the post phase it
+ * takes the downward overshoot left when an expanded body is already at its top.
+ */
+internal fun sheetNestedFraction(fraction: Float, dy: Float, userInput: Boolean, pre: Boolean, travelPx: Float): Float {
+    if (!userInput || dy == 0f) return fraction
+    val takes = if (pre) (dy < 0f && fraction < 1f) || (dy > 0f && fraction > 0f && fraction < 1f)
+    else dy > 0f && fraction > 0f
+    return if (takes) sheetFractionAfterDrag(fraction, dy, travelPx) else fraction
+}
+
+/**
+ * Opacity of the collapsed or expanded body. The expanded text starts to show as soon as the
+ * finger moves and is solid by a quarter of the travel, and on the way back it stays solid until the
+ * card is nearly small, so the card is never empty mid-drag. The collapsed body cross-fades in
+ * the same first quarter, so the total opacity never drops below one.
+ */
+internal fun sheetBodyAlpha(fraction: Float, expandedBody: Boolean): Float =
+    if (expandedBody) (fraction / 0.25f).coerceIn(0f, 1f)
+    else ((0.25f - fraction) / 0.25f).coerceIn(0f, 1f)

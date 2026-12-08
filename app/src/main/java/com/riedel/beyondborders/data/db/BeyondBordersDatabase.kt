@@ -12,9 +12,8 @@ import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 @Database(
     entities = [
         PlaceStatusEntity::class,
-        VisitEntity::class,
     ],
-    version = 12,
+    version = 13,
     // Schemas are committed under app/schemas so migrations can be tested against
     // the real previous version instead of a reconstruction of it.
     exportSchema = true,
@@ -22,8 +21,6 @@ import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 abstract class BeyondBordersDatabase : RoomDatabase() {
 
     abstract fun placeStatusDao(): PlaceStatusDao
-
-    abstract fun visitDao(): VisitDao
 
     companion object {
         const val NAME = "beyondborders.db"
@@ -113,6 +110,17 @@ abstract class BeyondBordersDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * Visit dates were removed: the app records whether a place was visited, not when.
+         * The table is dropped with its indices; old backup files may still carry a
+         * `visits` array, which the importer now ignores.
+         */
+        private val MIGRATION_12_13 = object : Migration(12, 13) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("DROP TABLE IF EXISTS `visit`")
+            }
+        }
+
         /** [name] is only ever overridden by tests, which must not open the real file. */
         fun open(context: Context, name: String = NAME): BeyondBordersDatabase =
             Room.databaseBuilder(context, BeyondBordersDatabase::class.java, name)
@@ -120,7 +128,7 @@ abstract class BeyondBordersDatabase : RoomDatabase() {
                 // thing in the app that cannot be re-fetched from anywhere. A
                 // missing migration must fail the build's tests, not quietly wipe
                 // a decade of travel history on upgrade.
-                .addMigrations(MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12)
+                .addMigrations(MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13)
                 .openHelperFactory(KeepOnCorruptionFactory(FrameworkSQLiteOpenHelperFactory()))
                 .build()
     }
