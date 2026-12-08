@@ -5,7 +5,6 @@ Es gibt sie wegen eines Ärgernisses: Die meisten Reisetracker wählen mehr aus,
 REISEKARTE
 • Länder-Tracker mit 252 Orten auf einer Weltkarte, zum Auswählen antippen
 • Jeden Ort als Besucht, Gelebt oder Wunsch markieren, auch als Wunschliste nutzbar
-• Beliebig viele Besuche pro Ort, mit Jahr und optionalem Monat, als Zeitleiste auf der Ortskarte
 • Schnell eintragen: Hake die 15 meistbesuchten Länder auf einmal ab
 • Die Regionen-Heatmap zeigt, wo du noch am meisten vor dir hast
 • Funktioniert im Flugmodus: Die Karte ist eingebaut
@@ -17,7 +16,7 @@ VISA-LENS
 • Mit zwei Reisepässen gilt jeweils die einfachere Antwort
 • Füge den Reisepass einer Reisebegleitung hinzu und sieh, wohin ihr beide reisen könnt: Es gilt die strengere Antwort
 • Reisehinweise des US-Außenministeriums, des britischen FCDO und des Auswärtigen Amts nebeneinander, offline gebündelt und wöchentlich mit den Visa-Daten aktualisiert
-• Die Visa-Daten sind eine Momentaufnahme, optional wöchentlich aktualisiert, keine Rechtsberatung und können veraltet sein. Prüfe die Einreisebestimmungen vor der Reise bei der offiziellen Stelle des Landes.
+• Visa-Antworten gelten pro Reisepass, nur für Staatsangehörige (ohne Aufenthaltstitel und EU/Schengen-Familienregeln). Sie sind eine Momentaufnahme, keine Rechtsberatung: Regeln bei der offiziellen Stelle prüfen.
 
 KEINE REGIERUNGS-APP
 Beyond Borders ist eine unabhängige App. Sie ist mit keiner Regierung oder Behörde verbunden, wird von keiner unterstützt und stellt keine Visa aus.
@@ -30,7 +29,6 @@ QUELLEN FÜR VISA- UND REISEINFORMATIONEN
 REISEPASSLISTE UND STATISTIK
 • Durchsuchbare Liste mit Filtern, Wunschlisten-Schalter und A-Z-Leiste
 • Fortschritt je Kontinent, dein am wenigsten bereister Kontinent und der nächste Meilenstein
-• Statistik-Bildschirm mit einklappbarem Diagramm der Besuche pro Jahr
 • Abzeichen, unter anderem für Binnenländer und Inselstaaten, jeweils in drei Stufen
 
 TEILEN
@@ -42,7 +40,7 @@ HOMESCREEN-WIDGET
 
 DEINE DATEN BLEIBEN DEINE
 • Alles wird auf deinem Gerät gespeichert
-• Verlauf samt Besuchsdaten als JSON exportieren und importieren
+• Verlauf als JSON exportieren und importieren
 • "Alles löschen" setzt mit einem Fingertipp zurück
 • Bei aktivem Android-Auto-Backup ist eine Momentaufnahme deiner Daten im Geräte-Backup enthalten und wird nach einer Neuinstallation angeboten. In den Android-Einstellungen abschaltbar.
 

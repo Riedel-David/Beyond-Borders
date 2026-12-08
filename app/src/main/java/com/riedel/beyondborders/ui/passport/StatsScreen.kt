@@ -65,7 +65,6 @@ import com.riedel.beyondborders.data.place.PlaceStatus
 import com.riedel.beyondborders.ui.InfoButton
 import com.riedel.beyondborders.ui.asString
 import com.riedel.beyondborders.ui.places.TravelStats
-import com.riedel.beyondborders.ui.places.VisitStats
 import com.riedel.beyondborders.ui.places.geoNameText
 import com.riedel.beyondborders.ui.places.leastCoveredContinentText
 
@@ -87,7 +86,6 @@ fun StatsScreen(
     stats: TravelStats,
     places: List<Place>,
     statuses: Map<String, PlaceStatus>,
-    visitStats: VisitStats,
     seenAchievements: Set<String>?,
     onSeenAchievements: (Set<String>) -> Unit,
     onBack: () -> Unit,
@@ -231,8 +229,6 @@ fun StatsScreen(
                     onHold = { detail = it },
                 )
             }
-
-            if (visitStats.hasVisits) VisitsByYearChart(visitStats, Modifier.padding(top = 16.dp))
 
             AchievementsSection(
                 achievements,

@@ -129,4 +129,9 @@
     <string name="map_no_data_partner">No answer for at least one of the two passports — check official sources before travelling.</string>
     <string name="map_show_in_list">Show %1$s in the list</string>
     <string name="map_show_in_visa_list">Show %1$s in Where I can go</string>
+    <string name="sheet_handle">Country details</string>
+    <string name="sheet_expand">Show all details</string>
+    <string name="sheet_collapse">Show fewer details</string>
+    <string name="sheet_state_expanded">Expanded</string>
+    <string name="sheet_state_collapsed">Collapsed</string>
 </resources>
