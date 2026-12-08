@@ -5,9 +5,7 @@ Sources and checksums are recorded in [ASSET_SOURCES.md](../ASSET_SOURCES.md).
 
 ## Regenerating the visa asset
 
-There is
-deliberately no in-app refresh: a new publication has to be re-reviewed against the
-curated territory answers, which is a review rather than a download.
+The bundled copy is the fallback; the app's own updater fetches newer publications (see below).
 
 The source is the Visa-requirements dataset
 (<https://riedel-david.github.io/Visa-requirements/>, CC BY-SA 4.0, derived from

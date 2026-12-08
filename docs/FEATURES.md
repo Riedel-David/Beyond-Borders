@@ -118,7 +118,7 @@ without restarting the app.
 
 The passport card's headline number opens a stats screen: a bar per continent, the
 least-covered continent and the next milestone, and a grid of achievement badges
-(counts, continents, regions, named groupings, territories, tiny places, landlocked countries and island nations). Badges are
+(counts, continents, regions, named groupings, territories, tiny places, landlocked countries, island nations and more). Badges are
 derived from the current map, so unticking a place can take one away again; they ignore
 the Denominator setting and store nothing of their own. Each badge group has an icon and
 colour, and Regions and named groupings have their own headers ("Regions · 3 of 28") that

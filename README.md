@@ -101,7 +101,7 @@ images will not run it.
 export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
 
 ./gradlew :app:testDebugUnitTest        # host tests, no device needed
-./gradlew :app:connectedDebugAndroidTest # needs a device: DB migrations, deviceId storage
+./gradlew :app:connectedDebugAndroidTest # needs a device: Room (migrations, DAO, recovery) and settings storage
 ./gradlew :app:installDebug              # build + install
 ```
 

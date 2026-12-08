@@ -10,8 +10,8 @@ built from, not a guess.
 The `glyphs/` directory is covered in its own section below; the full third-party
 licence texts are in `THIRD_PARTY_NOTICES.md`. `licenses/` holds three files: `Inter-OFL.txt`
 (see the app font section), `maplibre-gl-android-LICENSE.txt` (provenance in its own header) and
-`THIRD_PARTY_NOTICES.txt`, a verbatim copy of `THIRD_PARTY_NOTICES.md` (7170 bytes, sha256
-`fba743bda4dba87ac547f818e765477e93dc377a42990a3c8f8a167746712b1d`); regenerate it with `cp` whenever the
+`THIRD_PARTY_NOTICES.txt`, a verbatim copy of `THIRD_PARTY_NOTICES.md` (7031 bytes, sha256
+`2dcfd776edcfda136b9032ad50ebfc9815423e9d83fb5fcbdc3e9616a6b591ec`); regenerate it with `cp` whenever the
 `.md` changes. Nothing in the app code reads it.
 
 ## Map geometry — `tools/geo/build_geo.py`
@@ -115,7 +115,7 @@ terms: [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 rasterised with resvg at a fixed height of 120 px (the width follows each flag's own
 aspect ratio, so none is stretched to 4:3) and encoded with `cwebp -q 85`, alpha kept.
 The code list is read from `places.json`; `xn` and `xs` have no upstream flag and the app
-falls back to a plain dark banner.
+falls back to a plain dark card.
 Licence: upstream ships no LICENSE file; its README states the flags come from Wikimedia
 Commons and are public domain. No licence text is bundled.
 
