@@ -153,6 +153,10 @@ class UkTest(unittest.TestCase):
         rows = b.parse_uk({"x": uk("Cook Islands, Tokelau and Niue", [])}, INDEX)
         self.assertEqual(set(rows), {"CK", "TK", "NU"})
 
+    def test_the_feeds_current_names_for_bonaire_and_nauru_map(self):
+        rows = b.parse_uk({"a": uk("Bonaire/Sint Eustatius/Saba", []), "b": uk("Naoero", [])}, INDEX)
+        self.assertEqual(set(rows), {"BQ", "NR"})
+
     def test_an_unmappable_country_is_named_in_the_error(self):
         with self.assertRaises(b.BuildError) as cm:
             b.parse_uk({"n": uk("Narnia", [])}, INDEX)
