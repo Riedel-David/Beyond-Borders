@@ -201,12 +201,42 @@ class BeyondBordersDatabaseMigrationTest {
     }
 
     /**
-     * `MIGRATION_10_11` only adds the `visit` table. What can go wrong is the existing
-     * statuses being touched, the new table being unusable (its SQL must match the
-     * exported schema, which Room validates on open), or the indices going missing.
+     * `MIGRATION_12_13` drops the `visit` table, dated rows and tombstones with it. What
+     * can go wrong is the drop being skipped (the schema validator then rejects the
+     * leftover table), the indices outliving it, or the statuses being touched.
      */
     @Test
-    fun `adding visits keeps every status and creates an empty usable visit table`() {
+    fun `dropping visit dates keeps every status and removes the visit table`() {
+        createLegacyDatabase(12) {
+            execSQL(
+                "INSERT INTO place_status (id, code, status, updatedAt, deletedAt, deviceId) VALUES (?, ?, ?, ?, ?, ?)",
+                arrayOf("id-dk", "DK", "visited", 1_700_000_000_000, null, "device-a"),
+            )
+            execSQL(
+                "INSERT INTO visit (id, code, year, updatedAt, deletedAt, deviceId, month) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                arrayOf("v1", "DK", 2023, 1_700_000_001_000, null, "device-a", 3),
+            )
+            execSQL(
+                "INSERT INTO visit (id, code, year, updatedAt, deletedAt, deviceId, month) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                arrayOf("v2", "DK", null, 1_700_000_002_000, 1_700_000_002_000, "device-a", null),
+            )
+        }
+
+        val db = BeyondBordersDatabase.open(context)
+        try {
+            val row = runBlocking { db.placeStatusDao().findByCode("DK") }
+            assertEquals("visited", row?.status)
+            assertEquals(1_700_000_000_000, row?.updatedAt)
+            assertFalse("visit table survived: ${db.tableNames()}", "visit" in db.tableNames())
+            assertTrue("visit indices survived: ${db.indexNames("visit")}", db.indexNames("visit").isEmpty())
+        } finally {
+            db.close()
+        }
+    }
+
+    /** The whole chain a phone on the first visit-dates build takes: 10 -> 11 -> 12 -> 13. */
+    @Test
+    fun `a version 10 database upgrades through the visit table to its removal`() {
         createLegacyDatabase(10) {
             execSQL(
                 "INSERT INTO place_status (id, code, status, updatedAt, deletedAt, deviceId) VALUES (?, ?, ?, ?, ?, ?)",
@@ -217,55 +247,15 @@ class BeyondBordersDatabaseMigrationTest {
         val db = BeyondBordersDatabase.open(context)
         try {
             assertEquals("visited", runBlocking { db.placeStatusDao().findByCode("DK") }?.status)
-            assertTrue(runBlocking { db.visitDao().allRows() }.isEmpty())
-            assertEquals(
-                setOf("id", "code", "year", "updatedAt", "deletedAt", "deviceId", "month"),
-                db.columnNames("visit"),
-            )
-            assertTrue(
-                "indices missing: ${db.indexNames("visit")}",
-                db.indexNames("visit").containsAll(listOf("index_visit_code", "index_visit_updatedAt")),
-            )
-            runBlocking {
-                db.visitDao().insert(VisitEntity("v1", "DK", null, 1_700_000_001_000, null, "device-a"))
-                db.visitDao().insert(VisitEntity("v2", "DK", 2019, 1_700_000_002_000, null, "device-a"))
-            }
-            assertEquals(2, runBlocking { db.visitDao().observeActive().first() }.size)
+            assertFalse("visit table survived: ${db.tableNames()}", "visit" in db.tableNames())
         } finally {
             db.close()
         }
     }
 
     /**
-     * `MIGRATION_11_12` adds the nullable `month` column. Existing visits must keep
-     * every other column and read back with month null; a new visit can carry one.
-     */
-    @Test
-    fun `adding the month column keeps existing visits and leaves them whole year`() {
-        createLegacyDatabase(11) {
-            execSQL(
-                "INSERT INTO visit (id, code, year, updatedAt, deletedAt, deviceId) VALUES (?, ?, ?, ?, ?, ?)",
-                arrayOf("v1", "DK", 2019, 1_700_000_000_000, null, "device-a"),
-            )
-        }
-
-        val db = BeyondBordersDatabase.open(context)
-        try {
-            val rows = runBlocking { db.visitDao().allRows() }
-            assertEquals(listOf("v1"), rows.map { it.id })
-            assertEquals(2019, rows.single().year)
-            assertNull(rows.single().month)
-            assertTrue("month column missing", "month" in db.columnNames("visit"))
-            runBlocking { db.visitDao().insert(VisitEntity("v2", "DK", 2023, 1_700_000_001_000, null, "device-a", 3)) }
-            assertEquals(3, runBlocking { db.visitDao().allRows() }.first { it.id == "v2" }.month)
-        } finally {
-            db.close()
-        }
-    }
-
-    /**
-     * A known gap, pinned rather than fixed: `open` registers 8 -> 9 through 11 -> 12 only,
-     * so anything still on 1..7 has no path to 12 and Room refuses to open it.
+     * A known gap, pinned rather than fixed: `open` registers 8 -> 9 through 12 -> 13 only,
+     * so anything still on 1..7 has no path to 13 and Room refuses to open it.
      *
      * That is the honest behaviour to assert — better a crash than the wipe
      * `fallbackToDestructiveMigration` would do — but it is a gap, and one this project

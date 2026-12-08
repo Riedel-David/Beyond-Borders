@@ -5,7 +5,6 @@ Es gibt sie wegen eines Ärgernisses: Die meisten Reisetracker wählen mehr aus,
 REISEKARTE
 • Länder-Tracker mit 252 Orten auf einer Weltkarte, zum Auswählen antippen
 • Jeden Ort als Besucht, Gelebt oder Wunsch markieren, auch als Wunschliste nutzbar
-• Beliebig viele Besuche pro Ort, mit Jahr und optionalem Monat, als Zeitleiste auf der Ortskarte
 • Schnell eintragen: Hake die 15 meistbesuchten Länder auf einmal ab
 • Die Regionen-Heatmap zeigt, wo du noch am meisten vor dir hast
 • Funktioniert im Flugmodus: Die Karte ist eingebaut
@@ -30,7 +29,6 @@ QUELLEN FÜR VISA- UND REISEINFORMATIONEN
 REISEPASSLISTE UND STATISTIK
 • Durchsuchbare Liste mit Filtern, Wunschlisten-Schalter und A-Z-Leiste
 • Fortschritt je Kontinent, dein am wenigsten bereister Kontinent und der nächste Meilenstein
-• Statistik-Bildschirm mit einklappbarem Diagramm der Besuche pro Jahr
 • Abzeichen, unter anderem für Binnenländer und Inselstaaten, jeweils in drei Stufen
 
 TEILEN
@@ -42,7 +40,7 @@ HOMESCREEN-WIDGET
 
 DEINE DATEN BLEIBEN DEINE
 • Alles wird auf deinem Gerät gespeichert
-• Verlauf samt Besuchsdaten als JSON exportieren und importieren
+• Verlauf als JSON exportieren und importieren
 • "Alles löschen" setzt mit einem Fingertipp zurück
 • Bei aktivem Android-Auto-Backup ist eine Momentaufnahme deiner Daten im Geräte-Backup enthalten und wird nach einer Neuinstallation angeboten. In den Android-Einstellungen abschaltbar.
 

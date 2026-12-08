@@ -17,7 +17,6 @@ import com.riedel.beyondborders.data.place.Bounds
 import com.riedel.beyondborders.data.place.Place
 import com.riedel.beyondborders.data.place.PlaceRepository
 import com.riedel.beyondborders.data.place.PlaceStatus
-import com.riedel.beyondborders.data.place.Visit
 import com.riedel.beyondborders.data.place.foldForSearch
 import com.riedel.beyondborders.data.place.foldForSort
 import com.riedel.beyondborders.data.place.sortInitial
@@ -410,32 +409,6 @@ class PlacesViewModel(
     val stats: StateFlow<TravelStats> =
         combine(allPlaces, statuses, settings.denominator) { places, statuses, denom -> computeStats(places, statuses, denom) }
             .stateIn(viewModelScope, SharingStarted.Eagerly, TravelStats.EMPTY)
-
-    /**
-     * Code -> active visits, newest first. Includes places that are not Been/Lived
-     * (hidden, not deleted); readers filter with [visibleVisits] or [computeVisitStats].
-     */
-    val visits: StateFlow<Map<String, List<Visit>>> =
-        repo.visits.stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
-
-    val visitStats: StateFlow<VisitStats> =
-        combine(visits, statuses) { visits, statuses -> computeVisitStats(visits, statuses) }
-            .stateIn(viewModelScope, SharingStarted.Eagerly, VisitStats.EMPTY)
-
-    /** An out-of-range year is rejected by the repository; the dialog only offers valid ones. */
-    fun addVisit(code: String, year: Int?, month: Int? = null) {
-        viewModelScope.launch {
-            try {
-                repo.addVisit(code, year, month)
-            } catch (_: IllegalArgumentException) {
-                // Rejected input only; other failures and cancellation propagate.
-            }
-        }
-    }
-
-    fun deleteVisit(id: String) {
-        viewModelScope.launch { repo.deleteVisit(id) }
-    }
 
     /** The rows the passport list should render, already filtered and ordered, together with the
      * filters they were built under in one value, so a reader can tell which filters a list reflects
@@ -1520,106 +1493,6 @@ internal fun quickAddTarget(current: PlaceStatus): PlaceStatus? = when {
 
 /** Whether the checkbox shows ticked: Lived counts as been, Want does not. */
 internal fun quickAddChecked(status: PlaceStatus): Boolean = status.isBeen
-
-/**
- * Visits of places that are currently Been/Lived. A cleared place keeps its visits in
- * the database but they stop existing as far as any screen is concerned.
- */
-internal fun visibleVisits(
-    visits: Map<String, List<Visit>>,
-    statuses: Map<String, PlaceStatus>,
-): Map<String, List<Visit>> =
-    visits.filterKeys { statuses[it]?.isBeen == true }.filterValues { it.isNotEmpty() }
-
-/**
- * Dated visits of Been/Lived places only. Undated visits and places without visits are
- * deliberately not counted anywhere in the stats.
- *
- * @property byYear (year, visits) ascending by year.
- * @property hasVisits whether any dated visit exists; the stats section is hidden
- *   while this is false so existing users see no empty chart.
- * @property first earliest year.
- * @property mostRecent latest year.
- */
-data class VisitStats(
-    val byYear: List<Pair<Int, Int>>,
-    val first: Int?,
-    val mostRecent: Int?,
-    /** The chart's data; see [computeCountriesByYear]. */
-    val yearPoints: List<YearPoint> = emptyList(),
-    /** Been places without a dated visit; see [countUndatedBeenPlaces]. */
-    val undatedPlaces: Int = 0,
-) {
-    val hasVisits: Boolean get() = byYear.isNotEmpty()
-
-    companion object {
-        val EMPTY = VisitStats(emptyList(), null, null)
-    }
-}
-
-internal fun computeVisitStats(
-    visits: Map<String, List<Visit>>,
-    statuses: Map<String, PlaceStatus>,
-): VisitStats {
-    val perYear = sortedMapOf<Int, Int>()
-    for (list in visibleVisits(visits, statuses).values) {
-        for (visit in list) visit.year?.let { perYear.merge(it, 1, Int::plus) }
-    }
-    return VisitStats(
-        byYear = perYear.map { it.key to it.value },
-        first = if (perYear.isEmpty()) null else perYear.firstKey(),
-        mostRecent = if (perYear.isEmpty()) null else perYear.lastKey(),
-        yearPoints = computeCountriesByYear(visits, statuses),
-        undatedPlaces = countUndatedBeenPlaces(visits, statuses),
-    )
-}
-
-/**
- * One year of the visits chart.
- *
- * @property countries distinct places visited that year.
- * @property newCountries places whose first dated visit falls in that year.
- * @property cumulative running sum of [newCountries] up to and including this year.
- */
-data class YearPoint(val year: Int, val countries: Int, val newCountries: Int, val cumulative: Int)
-
-internal const val MAX_CHART_YEARS = 100
-
-/**
- * Per-year places for the chart, ascending, gaps between the first and last dated year
- * filled with zero visits and the running total carried forward. Only places currently
- * Been count (see [visibleVisits]); undated visits appear nowhere. Capped to the most
- * recent [MAX_CHART_YEARS] years, with the cumulative still including everything earlier.
- */
-internal fun computeCountriesByYear(
-    visits: Map<String, List<Visit>>,
-    statuses: Map<String, PlaceStatus>,
-): List<YearPoint> {
-    val yearsByPlace = visibleVisits(visits, statuses).values
-        .map { list -> list.mapNotNull { it.year }.toSet() }
-        .filter { it.isNotEmpty() }
-    if (yearsByPlace.isEmpty()) return emptyList()
-    val countries = HashMap<Int, Int>()
-    val firsts = HashMap<Int, Int>()
-    for (years in yearsByPlace) {
-        for (y in years) countries.merge(y, 1, Int::plus)
-        firsts.merge(years.min(), 1, Int::plus)
-    }
-    val last = countries.keys.max()
-    val start = maxOf(countries.keys.min(), last - (MAX_CHART_YEARS - 1))
-    var running = firsts.entries.filter { it.key < start }.sumOf { it.value }
-    return (start..last).map { y ->
-        val fresh = firsts[y] ?: 0
-        running += fresh
-        YearPoint(y, countries[y] ?: 0, fresh, running)
-    }
-}
-
-/** Been/Lived places with no dated visit: the chart's "N places have no year" footnote. */
-internal fun countUndatedBeenPlaces(
-    visits: Map<String, List<Visit>>,
-    statuses: Map<String, PlaceStatus>,
-): Int = statuses.count { (code, status) -> status.isBeen && visits[code].orEmpty().none { it.year != null } }
 
 internal const val REVIEW_MIN_BEEN = 5
 internal const val REVIEW_MIN_INSTALL_DAYS = 7
