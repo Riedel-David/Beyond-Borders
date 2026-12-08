@@ -6,9 +6,9 @@ plugins {
 
 android {
     namespace = "com.riedel.beyondborders"
-    // 37 is required by androidx.lifecycle 2.11 and the Compose BOM 2026.06.
+    // 37 is required by androidx.lifecycle 2.11 and the Compose BOM 2026.06; 37.1 by BOM 2026.11.
     compileSdk {
-        version = release(37)
+        version = release(37) { minorApiLevel = 1 }
     }
 
     // Only the languages the app ships: keeps appcompat/Material/MapLibre's other
