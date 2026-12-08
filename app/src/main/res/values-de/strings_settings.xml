@@ -143,7 +143,7 @@
     <string name="settings_about_version">BeyondBorders %1$s</string>
     <string name="settings_about_open_source">Open Source (GPL-3.0)</string>
     <string name="settings_about_data_title">Über die Daten</string>
-    <string name="settings_about_disclaimer">Eine unabhängige App, weder mit einer Regierung verbunden noch in deren Auftrag. Die Visumdaten sind eine Momentaufnahme und können veraltet sein: Einreisebestimmungen vor der Reise bei der offiziellen Regierungsquelle bestätigen.</string>
+    <string name="settings_about_disclaimer">Eine unabhängige App, weder mit einer Regierung verbunden noch in deren Auftrag. Die Visumantworten gelten pro Reisepass, nur für Staatsangehörige: Aufenthaltstitel und Familienangehörigen-Regeln der EU/des Schengen-Raums sind nicht abgedeckt. Die Daten sind eine Momentaufnahme und können veraltet sein: Einreisebestimmungen vor der Reise bei der offiziellen Regierungsquelle bestätigen.</string>
     <string name="settings_about_map_title">Kartendaten</string>
     <string name="settings_about_map">Grenzen von Natural Earth (gemeinfrei), gezeichnet mit MapLibre. Die gesamte Karte steckt in der App und funktioniert daher ohne Netzwerk und ohne Konto.</string>
     <string name="settings_about_backup_title">Sicherungen</string>

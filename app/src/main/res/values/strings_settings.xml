@@ -141,7 +141,7 @@
     <string name="settings_about_version">BeyondBorders %1$s</string>
     <string name="settings_about_open_source">Open source (GPL-3.0)</string>
     <string name="settings_about_data_title">About the data</string>
-    <string name="settings_about_disclaimer">An independent app, not affiliated with or representing any government. Visa data is a snapshot and can be out of date: confirm entry rules with the official government source before you travel.</string>
+    <string name="settings_about_disclaimer">An independent app, not affiliated with or representing any government. Visa answers are per passport, for citizens only: residence permits and EU/Schengen family-member rules are not covered. The data is a snapshot and can be out of date: confirm entry rules with the official government source before you travel.</string>
     <string name="settings_about_map_title">Map data</string>
     <string name="settings_about_map">Borders from Natural Earth (public domain), drawn with MapLibre. The whole map is bundled in the app, so it works with no network and no account.</string>
     <string name="settings_about_backup_title">Backups</string>

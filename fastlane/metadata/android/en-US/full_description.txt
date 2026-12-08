@@ -16,7 +16,7 @@ VISA LENS
 • Hold two passports and the easier of the two answers wins
 • Add a travel partner's passport and see where you can both go: the stricter answer wins, and the row says who sets the limit
 • Travel advisories of the US State Department, the UK FCDO and the German Auswärtiges Amt side by side, bundled for offline use and refreshed weekly with the visa data
-• Visa data is a bundled snapshot, optionally refreshed weekly, not legal advice, and it can be out of date. Always confirm entry rules with the official government source before you travel.
+• Visa answers are per passport, for citizens only (no residence permits or EU/Schengen family rules). Data is a snapshot, not legal advice, and can be outdated: check the official source.
 
 NOT A GOVERNMENT APP
 Beyond Borders is an independent app. It is not affiliated with, endorsed by or representing any government or government agency, and it does not issue or process visas.

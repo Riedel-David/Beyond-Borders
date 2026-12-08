@@ -146,7 +146,7 @@
     <string name="settings_about_version">BeyondBorders %1$s</string>
     <string name="settings_about_open_source">Código aberto (GPL-3.0)</string>
     <string name="settings_about_data_title">Sobre os dados</string>
-    <string name="settings_about_disclaimer">Um app independente, sem vínculo com nenhum governo e sem representá-lo. Os dados de visto são uma cópia e podem estar desatualizados: confirme as regras de entrada na fonte oficial do governo antes de viajar.</string>
+    <string name="settings_about_disclaimer">Um app independente, sem vínculo com nenhum governo e sem representá-lo. As respostas de visto valem por passaporte, só para cidadãos: autorizações de residência e regras da UE/Schengen para familiares não são cobertas. Os dados são uma cópia e podem estar desatualizados: confirme as regras de entrada na fonte oficial do governo antes de viajar.</string>
     <string name="settings_about_map_title">Dados do mapa</string>
     <string name="settings_about_map">Fronteiras do Natural Earth (domínio público), desenhadas com o MapLibre. O mapa inteiro vem no app, então funciona sem rede e sem conta.</string>
     <string name="settings_about_backup_title">Backups</string>

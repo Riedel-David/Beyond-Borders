@@ -149,7 +149,7 @@
     <string name="settings_about_version">BeyondBorders %1$s</string>
     <string name="settings_about_open_source">Відкритий код (GPL-3.0)</string>
     <string name="settings_about_data_title">Про дані</string>
-    <string name="settings_about_disclaimer">Незалежний застосунок: не повʼязаний із жодним урядом і не представляє жодного з них. Візові дані — це знімок, і вони можуть застаріти: перед поїздкою підтверди правила вʼїзду в офіційному урядовому джерелі.</string>
+    <string name="settings_about_disclaimer">Незалежний застосунок: не повʼязаний із жодним урядом і не представляє жодного з них. Візові відповіді діють за паспортом і лише для громадян: посвідки на проживання та правила ЄС/Шенгену для членів родини не враховуються. Дані — це знімок, і вони можуть застаріти: перед поїздкою підтверди правила вʼїзду в офіційному урядовому джерелі.</string>
     <string name="settings_about_map_title">Дані карти</string>
     <string name="settings_about_map">Кордони з Natural Earth (суспільне надбання), відображені за допомогою MapLibre. Уся карта вбудована в застосунок, тож працює без мережі й облікового запису.</string>
     <string name="settings_about_backup_title">Резервні копії</string>
