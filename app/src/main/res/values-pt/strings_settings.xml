@@ -91,7 +91,7 @@
     <string name="settings_last_backup">Último backup: %1$s</string>
     <string name="settings_last_backup_never">Último backup: nunca</string>
     <string name="settings_restore_button">Restaurar do backup do Android</string>
-    <string name="settings_restore_detail">O backup do Android deixou neste celular uma cópia do seu histórico. Restaurar mescla esses dados, exatamente como importar um arquivo.</string>
+    <string name="settings_restore_detail">O backup do Android deixou neste celular uma cópia dos lugares que você marcou. Restaurar mescla esses dados, exatamente como importar um arquivo.</string>
     <string name="settings_visa_title">Dados de visto</string>
     <string name="settings_visa_detail">Baixa pequenos arquivos do GitHub, sem enviar dados pessoais. O interruptor controla apenas a verificação automática semanal dos dados de visto e dos avisos de viagem, que só ocorre em Wi-Fi ou outra rede sem limite de dados. Verificar agora atualiza os dois e funciona nos dois casos. Os dados novos são usados de imediato.</string>
     <string name="settings_visa_checking">A verificar…</string>
@@ -146,11 +146,11 @@
     <string name="settings_about_version">BeyondBorders %1$s</string>
     <string name="settings_about_open_source">Código aberto (GPL-3.0)</string>
     <string name="settings_about_data_title">Sobre os dados</string>
-    <string name="settings_about_disclaimer">Um app independente, sem vínculo com nenhum governo e sem representá-lo. As respostas de visto valem por passaporte, só para cidadãos: autorizações de residência e regras da UE/Schengen para familiares não são cobertas. Os dados são uma cópia e podem estar desatualizados: confirme as regras de entrada na fonte oficial do governo antes de viajar.</string>
+    <string name="settings_about_disclaimer">Um app independente, sem vínculo com nenhum governo e sem representá-lo. As respostas de visto valem por passaporte, só para cidadãos: autorizações de residência e regras da UE/Schengen para familiares não são cobertas. Os dados de visto são adaptados da Wikipédia (CC BY-SA 4.0); os avisos de viagem vêm dos governos dos EUA, do Reino Unido e da Alemanha. Ambos vêm incluídos no app e, a menos que você desative, são atualizados toda semana pelo GitHub Pages em uma rede sem limite de dados; os arquivos de visto são verificados por assinatura e os avisos apenas por formato e data. Os dados são uma cópia e podem estar desatualizados: confirme as regras de entrada na fonte oficial do governo antes de viajar.</string>
     <string name="settings_about_map_title">Dados do mapa</string>
     <string name="settings_about_map">Fronteiras do Natural Earth (domínio público), desenhadas com o MapLibre. O mapa inteiro vem no app, então funciona sem rede e sem conta.</string>
     <string name="settings_about_backup_title">Backups</string>
-    <string name="settings_about_backup">O Backup Automático do próprio Android leva uma cópia do seu histórico para a sua conta Google — quem faz essa cópia é o sistema, o app nunca envia nada por conta própria. Um celular reinstalado ou novo começa vazio: nada volta até você tocar em Restaurar. O banco de dados, as configurações e um identificador por instalação ficam totalmente fora do backup. Desative-o nas configurações de backup do Android se preferir.</string>
+    <string name="settings_about_backup">O Backup Automático do próprio Android leva uma cópia dos lugares que você marcou para a sua conta Google — quem faz essa cópia é o sistema, o app nunca envia nada por conta própria. Um celular reinstalado ou novo começa vazio: nada volta até você tocar em Restaurar. O banco de dados, os passaportes, as configurações e um identificador por instalação ficam totalmente fora do backup. Desative-o nas configurações de backup do Android se preferir.</string>
     <string name="settings_licences_button">Fontes de dados e licenças</string>
 
     <!-- Licences dialog -->

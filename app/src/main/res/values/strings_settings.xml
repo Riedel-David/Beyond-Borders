@@ -89,7 +89,7 @@
     <string name="settings_last_backup">Last backup: %1$s</string>
     <string name="settings_last_backup_never">Last backup: never</string>
     <string name="settings_restore_button">Restore from Android\'s backup</string>
-    <string name="settings_restore_detail">Android\'s backup left a snapshot of your history on this phone. Restoring merges it in, exactly like importing a file.</string>
+    <string name="settings_restore_detail">Android\'s backup left a snapshot of your places on this phone. Restoring merges it in, exactly like importing a file.</string>
     <string name="settings_visa_title">Visa data</string>
     <string name="settings_visa_detail">Downloads small files from GitHub - no personal data is sent. The switch controls only the weekly automatic check for visa data and travel advisories, which runs on Wi-Fi or another unmetered network. Check now updates both, and works either way. New data is used straight away.</string>
     <string name="settings_visa_checking">Checking…</string>
@@ -141,11 +141,11 @@
     <string name="settings_about_version">BeyondBorders %1$s</string>
     <string name="settings_about_open_source">Open source (GPL-3.0)</string>
     <string name="settings_about_data_title">About the data</string>
-    <string name="settings_about_disclaimer">An independent app, not affiliated with or representing any government. Visa answers are per passport, for citizens only: residence permits and EU/Schengen family-member rules are not covered. The data is a snapshot and can be out of date: confirm entry rules with the official government source before you travel.</string>
+    <string name="settings_about_disclaimer">An independent app, not affiliated with or representing any government. Visa answers are per passport, for citizens only: residence permits and EU/Schengen family-member rules are not covered. Visa data is adapted from Wikipedia (CC BY-SA 4.0); travel advisories come from the US, UK and German governments. Both are bundled and, unless you switch it off, refreshed weekly from GitHub Pages on an unmetered connection; visa files are signature-checked, advisories only checked for format and date. The data is a snapshot and can be out of date: confirm entry rules with the official government source before you travel.</string>
     <string name="settings_about_map_title">Map data</string>
     <string name="settings_about_map">Borders from Natural Earth (public domain), drawn with MapLibre. The whole map is bundled in the app, so it works with no network and no account.</string>
     <string name="settings_about_backup_title">Backups</string>
-    <string name="settings_about_backup">Android\'s own Auto Backup carries a snapshot of your history to your Google account — the system makes that copy, the app never uploads anything itself. A reinstalled or new phone starts empty: nothing is put back until you tap Restore. The database, your settings and a per-install id stay out of the backup entirely. Switch it off in Android\'s backup settings if you would rather it did not.</string>
+    <string name="settings_about_backup">Android\'s own Auto Backup carries a snapshot of the places you\'ve marked to your Google account — the system makes that copy, the app never uploads anything itself. A reinstalled or new phone starts empty: nothing is put back until you tap Restore. The database, your passports, settings and a per-install id stay out of the backup entirely. Switch it off in Android\'s backup settings if you would rather it did not.</string>
     <string name="settings_licences_button">Data sources and licences</string>
 
     <!-- Licences dialog -->
