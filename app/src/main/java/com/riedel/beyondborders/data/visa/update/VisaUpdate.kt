@@ -4,7 +4,9 @@ import com.riedel.beyondborders.data.visa.VisaRegistry
 import java.io.IOException
 import java.security.MessageDigest
 import java.time.LocalDate
+import java.time.OffsetDateTime
 import java.time.ZoneOffset
+import java.time.temporal.ChronoUnit
 import org.json.JSONObject
 
 /** Where the published files live. https only; [isHttps] is checked again at fetch time. */
@@ -152,7 +154,8 @@ internal fun outcomeOf(result: UpdateResult): VisaCheckOutcome = when {
 
 /**
  * Null for anything the build should ignore: malformed JSON, a different manifestVersion
- * or dataFormat. A bad entry is skipped on its own rather than failing the lot. The file
+ * or dataFormat, a missing/unparseable/stale/future `generatedAt` (a signed manifest must not
+ * verify for ever, so an old one cannot be replayed). A bad entry is skipped on its own rather than failing the lot. The file
  * name must be exactly `visa_<code>.json`, so a manifest cannot point the fetcher at a path.
  */
 internal fun parseManifest(json: String, today: String): Manifest? = try {
@@ -160,6 +163,8 @@ internal fun parseManifest(json: String, today: String): Manifest? = try {
     if (root.optInt("manifestVersion", -1) != SUPPORTED_MANIFEST_VERSION ||
         root.optInt("dataFormat", -1) != SUPPORTED_DATA_FORMAT
     ) {
+        null
+    } else if (!generatedAtAcceptable(root.optString("generatedAt"), today)) {
         null
     } else {
         val passports = root.getJSONObject("passports")
@@ -183,6 +188,21 @@ internal fun parseManifest(json: String, today: String): Manifest? = try {
     }
 } catch (e: Exception) {
     null
+}
+
+/** The publisher republishes weekly (CI enforces 10 days), so 90 days is generous. */
+internal const val MANIFEST_MAX_AGE_DAYS = 90L
+
+/** Clock skew / time-zone slack for a manifest dated ahead of [todayUtc]. */
+internal const val MANIFEST_MAX_FUTURE_DAYS = 2L
+
+/** True when [generatedAt] (ISO-8601 with offset) is, by UTC date, within the bounds relative to [today]. */
+internal fun generatedAtAcceptable(generatedAt: String, today: String): Boolean = try {
+    val date = OffsetDateTime.parse(generatedAt).withOffsetSameInstant(ZoneOffset.UTC).toLocalDate()
+    val age = ChronoUnit.DAYS.between(date, LocalDate.parse(today))
+    age in -MANIFEST_MAX_FUTURE_DAYS..MANIFEST_MAX_AGE_DAYS
+} catch (e: Exception) {
+    false
 }
 
 internal val CODE_REGEX = Regex("[A-Z]{2}")
