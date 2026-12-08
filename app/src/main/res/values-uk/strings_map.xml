@@ -138,4 +138,9 @@
     <string name="map_no_data_partner">Немає відповіді принаймні для одного з двох паспортів — перевір офіційні джерела перед поїздкою.</string>
     <string name="map_show_in_list">Показати %1$s у списку</string>
     <string name="map_show_in_visa_list">Показати %1$s у списку «Куди я можу поїхати»</string>
+    <string name="sheet_handle">Відомості про країну</string>
+    <string name="sheet_expand">Показати всі відомості</string>
+    <string name="sheet_collapse">Показати менше відомостей</string>
+    <string name="sheet_state_expanded">Розгорнуто</string>
+    <string name="sheet_state_collapsed">Згорнуто</string>
 </resources>

@@ -134,4 +134,9 @@
     <string name="map_no_data_partner">Aucune réponse pour au moins un des deux passeports : consulte les sources officielles avant de voyager.</string>
     <string name="map_show_in_list">Afficher %1$s dans la liste</string>
     <string name="map_show_in_visa_list">Afficher %1$s dans « Où je peux aller »</string>
+    <string name="sheet_handle">Détails du pays</string>
+    <string name="sheet_expand">Afficher tous les détails</string>
+    <string name="sheet_collapse">Afficher moins de détails</string>
+    <string name="sheet_state_expanded">Développé</string>
+    <string name="sheet_state_collapsed">Réduit</string>
 </resources>

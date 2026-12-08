@@ -1015,12 +1015,16 @@ internal fun noDataCodes(
     lens: Boolean,
 ): Set<String> {
     if (visa == null || !lens) return emptySet()
-    val primaryCovered = visa.requirements.mapTo(mutableSetOf()) { it.code }
-    val secondCovered = secondVisa?.requirements?.mapTo(mutableSetOf()) { it.code } ?: emptySet()
-    // The union: at least one passport has an answer
-    val covered = if (secondVisa != null) primaryCovered.union(secondCovered) else primaryCovered
-    return places.mapNotNullTo(mutableSetOf()) { it.code.takeUnless { code -> code in covered } }
+    return places.mapNotNullTo(mutableSetOf()) { it.code.takeUnless { code -> hasVisaAnswer(code, visa, secondVisa) } }
 }
+
+/** Whether at least one passport has an answer for [code]: the union that [noDataCodes] and the map card share. */
+internal fun hasVisaAnswer(code: String, visa: VisaRegistry?, secondVisa: VisaRegistry?): Boolean =
+    visa?.get(code) != null || secondVisa?.get(code) != null
+
+/** The honest-gap case for one place, for surfaces that must not depend on the lens: a registry is loaded and neither passport answers. */
+internal fun lacksVisaAnswer(code: String, visa: VisaRegistry?, secondVisa: VisaRegistry?): Boolean =
+    visa != null && !hasVisaAnswer(code, visa, secondVisa)
 
 /**
  * Bucket every region (or, in [RegionMode.INFORMAL], every named grouping) by its
@@ -1617,3 +1621,66 @@ internal fun showInListPlan(
     mode == PassportMode.VISA -> ShowInListPlan(true, false, true, null)
     else -> ShowInListPlan(true, true, false, collapseKey?.takeIf { it in collapsed })
 }
+
+/**
+ * Which parts of the map's selected-country card are on screen. Collapsed, the card is what it
+ * always was: the visa answer under the visa lens, the status chips otherwise. Expanded into the
+ * sheet it carries everything about the country whichever lens is on. [advisory] is only for a
+ * place with no requirement to hang it on; with one, the shared visa detail brings its own.
+ */
+internal data class CountryCardSections(
+    val statusChips: Boolean,
+    val visaSummary: Boolean,
+    val visaDetail: Boolean,
+    val advisory: Boolean,
+)
+
+internal fun countryCardSections(
+    lens: Boolean,
+    expanded: Boolean,
+    hasRequirement: Boolean,
+    advisoryApplies: Boolean,
+): CountryCardSections = CountryCardSections(
+    statusChips = expanded || !lens,
+    visaSummary = expanded || lens,
+    visaDetail = expanded && hasRequirement,
+    advisory = expanded && !hasRequirement && advisoryApplies,
+)
+
+/** Fraction of the screen height the card may take: more when expanded, the old cap when not. */
+internal fun cardMaxHeightFraction(expanded: Boolean): Float = if (expanded) 0.8f else 0.6f
+
+/** Whether the sheet ends up expanded after a drag; [dragPx] is negative for an upward drag. */
+internal fun sheetExpandedAfterDrag(expanded: Boolean, dragPx: Float, thresholdPx: Float): Boolean = when {
+    dragPx <= -thresholdPx -> true
+    dragPx >= thresholdPx -> false
+    else -> expanded
+}
+
+/** Where a drag on the country card stands: the sheet's state and the distance travelled so far. */
+internal data class SheetDragState(val expanded: Boolean, val accumPx: Float = 0f)
+
+/**
+ * One step of the nested-scroll tracking behind the sheet. Only a finger counts: a fling or any
+ * other source is ignored, so coasting through a long body cannot expand the sheet. [pre] is the
+ * pre-scroll phase, which only counts an upward drag while collapsed; the post-scroll phase only
+ * counts the downward overshoot left over at the top of an expanded body. Crossing the threshold
+ * flips the state and restarts the count.
+ */
+internal fun sheetNestedStep(
+    state: SheetDragState,
+    dy: Float,
+    userInput: Boolean,
+    pre: Boolean,
+    thresholdPx: Float,
+): SheetDragState {
+    if (!userInput) return state
+    val counts = if (pre) !state.expanded && dy < 0f else state.expanded && dy > 0f
+    if (!counts) return state
+    val accum = state.accumPx + dy
+    val next = sheetExpandedAfterDrag(state.expanded, accum, thresholdPx)
+    return if (next != state.expanded) SheetDragState(next) else state.copy(accumPx = accum)
+}
+
+/** A gesture ended or was cancelled: forget the distance, keep the state. */
+internal fun sheetDragReset(state: SheetDragState): SheetDragState = state.copy(accumPx = 0f)
