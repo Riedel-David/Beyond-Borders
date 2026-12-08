@@ -1650,37 +1650,44 @@ internal fun countryCardSections(
 /** Fraction of the screen height the card may take: more when expanded, the old cap when not. */
 internal fun cardMaxHeightFraction(expanded: Boolean): Float = if (expanded) 0.8f else 0.6f
 
-/** Whether the sheet ends up expanded after a drag; [dragPx] is negative for an upward drag. */
-internal fun sheetExpandedAfterDrag(expanded: Boolean, dragPx: Float, thresholdPx: Float): Boolean = when {
-    dragPx <= -thresholdPx -> true
-    dragPx >= thresholdPx -> false
-    else -> expanded
-}
+/** The sheet's openness (0 collapsed, 1 expanded) after the finger moved [dyPx] down; the travel is the card's full range in px. */
+internal fun sheetFractionAfterDrag(fraction: Float, dyPx: Float, travelPx: Float): Float =
+    (fraction - dyPx / travelPx.coerceAtLeast(1f)).coerceIn(0f, 1f)
 
-/** Where a drag on the country card stands: the sheet's state and the distance travelled so far. */
-internal data class SheetDragState(val expanded: Boolean, val accumPx: Float = 0f)
+/** The distance one full open is spread over: the measured height difference once reported, else [fallbackPx], never under [minPx]. */
+internal fun sheetTravelPx(measuredPx: Float, fallbackPx: Float, minPx: Float): Float =
+    (if (measuredPx > 0f) measuredPx else fallbackPx).coerceAtLeast(minPx)
+
+/** Release speed (px/s) at which a flick decides the direction regardless of where the card is. */
+internal const val SHEET_FLING_PX_PER_SEC = 700f
+
+/** Where the sheet settles on release: a flick wins, otherwise the nearer end. [velocityPxPerSec] is positive downward. */
+internal fun sheetSettleExpanded(fraction: Float, velocityPxPerSec: Float): Boolean = when {
+    velocityPxPerSec <= -SHEET_FLING_PX_PER_SEC -> true
+    velocityPxPerSec >= SHEET_FLING_PX_PER_SEC -> false
+    else -> fraction >= 0.5f
+}
 
 /**
- * One step of the nested-scroll tracking behind the sheet. Only a finger counts: a fling or any
- * other source is ignored, so coasting through a long body cannot expand the sheet. [pre] is the
- * pre-scroll phase, which only counts an upward drag while collapsed; the post-scroll phase only
- * counts the downward overshoot left over at the top of an expanded body. Crossing the threshold
- * flips the state and restarts the count.
+ * The sheet's openness after the nested-scroll connection saw [dy] pixels of drag, or [fraction]
+ * unchanged when it takes none. Only a finger counts ([userInput]): a fling is for settling. In
+ * the pre-scroll phase the card moves first while it is not fully open (upward) or part-way
+ * (downward, so a reversal mid-drag shrinks it before the body scrolls). In the post phase it
+ * takes the downward overshoot left when an expanded body is already at its top.
  */
-internal fun sheetNestedStep(
-    state: SheetDragState,
-    dy: Float,
-    userInput: Boolean,
-    pre: Boolean,
-    thresholdPx: Float,
-): SheetDragState {
-    if (!userInput) return state
-    val counts = if (pre) !state.expanded && dy < 0f else state.expanded && dy > 0f
-    if (!counts) return state
-    val accum = state.accumPx + dy
-    val next = sheetExpandedAfterDrag(state.expanded, accum, thresholdPx)
-    return if (next != state.expanded) SheetDragState(next) else state.copy(accumPx = accum)
+internal fun sheetNestedFraction(fraction: Float, dy: Float, userInput: Boolean, pre: Boolean, travelPx: Float): Float {
+    if (!userInput || dy == 0f) return fraction
+    val takes = if (pre) (dy < 0f && fraction < 1f) || (dy > 0f && fraction > 0f && fraction < 1f)
+    else dy > 0f && fraction > 0f
+    return if (takes) sheetFractionAfterDrag(fraction, dy, travelPx) else fraction
 }
 
-/** A gesture ended or was cancelled: forget the distance, keep the state. */
-internal fun sheetDragReset(state: SheetDragState): SheetDragState = state.copy(accumPx = 0f)
+/**
+ * Opacity of the collapsed or expanded body. The expanded text starts to show as soon as the
+ * finger moves and is solid by a quarter of the travel, and on the way back it stays solid until the
+ * card is nearly small, so the card is never empty mid-drag. The collapsed body cross-fades in
+ * the same first quarter, so the total opacity never drops below one.
+ */
+internal fun sheetBodyAlpha(fraction: Float, expandedBody: Boolean): Float =
+    if (expandedBody) (fraction / 0.25f).coerceIn(0f, 1f)
+    else ((0.25f - fraction) / 0.25f).coerceIn(0f, 1f)
