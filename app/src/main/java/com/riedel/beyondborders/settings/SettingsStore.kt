@@ -3,6 +3,7 @@ package com.riedel.beyondborders.settings
 import android.content.Context
 import androidx.core.content.edit
 import com.riedel.beyondborders.core.Uuid
+import java.time.Instant
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -212,8 +213,8 @@ class SettingsStore(context: Context) {
     /**
      * Newest visa manifest `generatedAt` ever accepted (ISO instant); null = none yet. Survives
      * [resetAll] so a reset cannot reopen the replay window. Clearing app data or reinstalling
-     * loses it, and replay protection then falls back to the 90-day bound alone. Only runUpdate writes it, through
-     * [performVisaUpdate].
+     * loses it, and replay protection then falls back to the 90-day bound alone. Only runUpdate
+     * writes it, through [performVisaUpdate].
      */
     fun visaHighestGeneratedAt(): String? = prefs.getString(KEY_VISA_HIGHEST_GENERATED_AT, null)
 
@@ -221,9 +222,9 @@ class SettingsStore(context: Context) {
     fun setVisaHighestGeneratedAt(value: String) {
         // Keeps the max: the worker and "Check now" can race, and the mark must never move back.
         val current = prefs.getString(KEY_VISA_HIGHEST_GENERATED_AT, null)
-            ?.let { runCatching { java.time.Instant.parse(it) }.getOrNull() }
-        val new = runCatching { java.time.Instant.parse(value) }.getOrNull() ?: return
-        if (current == null || new.isAfter(current)) prefs.edit { putString(KEY_VISA_HIGHEST_GENERATED_AT, value) }
+            ?.let { runCatching { Instant.parse(it) }.getOrNull() }
+        val new = runCatching { Instant.parse(value) }.getOrNull() ?: return
+        if (current == null || new.isAfter(current)) prefs.edit { putString(KEY_VISA_HIGHEST_GENERATED_AT, new.toString()) }
     }
 
     /**

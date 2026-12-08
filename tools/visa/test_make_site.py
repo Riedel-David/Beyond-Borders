@@ -7,6 +7,7 @@ import json
 import sys
 import tempfile
 import unittest
+from datetime import datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
@@ -97,12 +98,23 @@ class MakeSite(unittest.TestCase):
         with self.assertRaises(json.JSONDecodeError):
             make_site.collect(self.assets)
 
-    def test_generated_at_needs_an_iso_timestamp_with_an_offset(self):
-        for ok in ("2026-11-15T07:00:00+00:00", "2026-11-15T07:00:00Z", "2026-11-15T08:00:00+01:00"):
+    def test_generated_at_needs_the_java_offset_date_time_form(self):
+        for ok in ("2026-11-15T07:00:00+00:00", "2026-11-15T07:00:00Z", "2026-11-15T09:00:00+02:00",
+                   "2026-11-15T07:00Z", "2026-11-15T07:00:00.123Z"):
             make_site.validate_generated_at(ok)
-        for bad in ("2026-11-15T07:00:00", "2026-11-15", "yesterday", ""):
-            with self.assertRaises(ValueError):
+        for bad in ("2026-11-15T07:00:00", "2026-11-15", "yesterday", "", "2026-11-15 07:00:00+00:00",
+                    "2026-11-15T07:00:00+0000", "2026-11-15T07:00:00+00", "20261115T070000Z"):
+            with self.assertRaises(ValueError, msg=bad):
                 make_site.validate_generated_at(bad)
+
+    def test_publishing_refuses_the_future_and_anything_older_than_90_days(self):
+        now = datetime(2026, 11, 15, 12, tzinfo=timezone.utc)
+        ok = lambda s: make_site.validate_publish_bounds(make_site.validate_generated_at(s), now)
+        ok("2026-11-15T12:00:00Z")
+        ok("2026-08-17T12:00:00Z")
+        for bad in ("2026-11-15T12:00:01Z", "2026-08-17T11:59:59Z"):
+            with self.assertRaises(ValueError, msg=bad):
+                ok(bad)
 
 
 if __name__ == "__main__":
