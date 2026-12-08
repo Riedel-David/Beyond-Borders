@@ -299,6 +299,98 @@ class VisaUpdateTest {
         assertEquals(listOf(MANIFEST_FILE, SIGNATURE_FILE).toSet(), requested.toSet())
     }
 
+    // --- highest-seen generatedAt ------------------------------------------------------
+
+    /** A signed manifest for [passports] generated at [generatedAt]. */
+    private fun signedSite(generatedAt: String, vararg passports: Pair<String, String>): Map<String, ByteArray> {
+        val files = HashMap(site(*passports))
+        val entries = passports.associate { (c, a) -> c to entryFor(json(c, a), c, a) }
+        files[MANIFEST_FILE] = manifestJson(entries, generatedAt = generatedAt).toByteArray()
+        files[SIGNATURE_FILE] = sign(files[MANIFEST_FILE]!!)
+        return files
+    }
+
+    private class Seen(var value: String? = null) {
+        var writes = 0
+        val get: () -> String? = { value }
+        val set: (String) -> Unit = { value = it; writes++ }
+    }
+
+    private fun runWith(files: Map<String, ByteArray>, store: FakeStore, seen: Seen, keys: List<String> = testKeys) =
+        runUpdate(FakeFetcher(files), store, setOf("FR"), { "2026-01-01" }, { TODAY }, publicKeys = keys,
+            highestSeen = seen.get, recordHighest = seen.set)
+
+    @Test
+    fun `an older signed manifest is rejected and the stored passports survive`() {
+        // The 60-day-old manifest predates FR being listed; without the rule FR would be deleted.
+        val store = FakeStore(mapOf("FR" to json("FR", "2026-11-11")))
+        val seen = Seen("2026-11-15T07:00:00Z")
+        val r = runWith(signedSite("2026-09-16T07:00:00Z", "US" to "2026-09-10"), store, seen)
+        assertFalse(r.manifestSeen)
+        assertFalse(r.ioFailure)
+        assertTrue(r.deleted.isEmpty())
+        assertEquals(setOf("FR"), store.codes())
+        assertEquals("2026-11-15T07:00:00Z", seen.value)
+    }
+
+    @Test
+    fun `an equal generatedAt is accepted`() {
+        val seen = Seen("2026-11-15T07:00:00Z")
+        val r = runWith(signedSite("2026-11-15T07:00:00Z", "FR" to "2026-11-11"), FakeStore(), seen)
+        assertTrue(r.manifestSeen)
+        assertEquals(listOf("FR"), r.applied)
+    }
+
+    @Test
+    fun `a newer generatedAt is accepted and advances the stored value`() {
+        val seen = Seen("2026-11-10T07:00:00Z")
+        val r = runWith(signedSite("2026-11-15T07:00:00Z", "FR" to "2026-11-11"), FakeStore(), seen)
+        assertTrue(r.manifestSeen)
+        assertEquals("2026-11-15T07:00:00Z", seen.value)
+    }
+
+    @Test
+    fun `a first manifest records its generatedAt`() {
+        val seen = Seen()
+        runWith(signedSite("2026-11-14T08:00:00+01:00", "FR" to "2026-11-11"), FakeStore(), seen)
+        assertEquals("2026-11-14T07:00:00Z", seen.value)
+    }
+
+    @Test
+    fun `the value is recorded even when a download then fails`() {
+        val seen = Seen()
+        val files = signedSite("2026-11-15T07:00:00Z", "FR" to "2026-11-11") - "visa_fr.json"
+        val r = runWith(files, FakeStore(), seen)
+        assertTrue(r.ioFailure)
+        assertEquals("2026-11-15T07:00:00Z", seen.value)
+    }
+
+    @Test
+    fun `a failed signature never advances the stored value`() {
+        val seen = Seen("2026-11-10T07:00:00Z")
+        val other = java.util.Base64.getEncoder().encodeToString(
+            java.security.KeyPairGenerator.getInstance("EC").apply { initialize(java.security.spec.ECGenParameterSpec("secp256r1")) }.generateKeyPair().public.encoded,
+        )
+        runWith(signedSite("2026-11-15T07:00:00Z", "FR" to "2026-11-11"), FakeStore(), seen, keys = listOf(other))
+        assertEquals("2026-11-10T07:00:00Z", seen.value)
+        assertEquals(0, seen.writes)
+    }
+
+    @Test
+    fun `a rejected manifest never advances the stored value`() {
+        val seen = Seen("2026-11-10T07:00:00Z")
+        runWith(signedSite("2026-01-01T07:00:00Z", "FR" to "2026-11-11"), FakeStore(), seen)
+        runWith(signedSite("2026-12-30T07:00:00Z", "FR" to "2026-11-11"), FakeStore(), seen)
+        assertEquals(0, seen.writes)
+        assertEquals("2026-11-10T07:00:00Z", seen.value)
+    }
+
+    @Test
+    fun `resetAll keeps the highest seen key`() {
+        assertTrue(com.riedel.beyondborders.settings.SettingsStore.KEY_VISA_HIGHEST_GENERATED_AT in
+            com.riedel.beyondborders.settings.SettingsStore.KEPT_KEYS)
+    }
+
     @Test
     fun `a missing signature rejects the manifest and keeps stored data`() {
         val store = FakeStore(mapOf("US" to json("US", "2026-01-01")))

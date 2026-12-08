@@ -210,6 +210,17 @@ class SettingsStore(context: Context) {
     }
 
     /**
+     * Newest visa manifest `generatedAt` ever accepted (ISO instant); null = none yet. Survives
+     * [resetAll] so a reset cannot reopen the replay window. Only runUpdate writes it, through
+     * [performVisaUpdate].
+     */
+    fun visaHighestGeneratedAt(): String? = prefs.getString(KEY_VISA_HIGHEST_GENERATED_AT, null)
+
+    fun setVisaHighestGeneratedAt(value: String) {
+        prefs.edit { putString(KEY_VISA_HIGHEST_GENERATED_AT, value) }
+    }
+
+    /**
      * Stable per-install id, stamped onto every row we write.
      *
      * A future sync feature needs to tell "this device already knows about that
@@ -349,7 +360,7 @@ class SettingsStore(context: Context) {
         }
     }
 
-    private companion object {
+    internal companion object {
         const val SETTINGS_FILE = "beyondborders.settings"
 
         /** Named in both backup rule files; renaming it here means renaming it there. */
@@ -374,7 +385,8 @@ class SettingsStore(context: Context) {
         val REVIEW_KEYS = setOf(KEY_REVIEW_ASKS, KEY_REVIEW_LAST_ASKED, KEY_REVIEW_DONE)
         const val KEY_VISA_AUTO_UPDATE = "visa_auto_update"
         const val KEY_VISA_LAST_CHECK_AT = "visa_last_check_at"
-        val VISA_KEYS = setOf(KEY_VISA_AUTO_UPDATE, KEY_VISA_LAST_CHECK_AT)
+        const val KEY_VISA_HIGHEST_GENERATED_AT = "visa_highest_generated_at"
+        val VISA_KEYS = setOf(KEY_VISA_AUTO_UPDATE, KEY_VISA_LAST_CHECK_AT, KEY_VISA_HIGHEST_GENERATED_AT)
 
         /** What [resetAll] leaves in place. */
         val KEPT_KEYS = REVIEW_KEYS + VISA_KEYS

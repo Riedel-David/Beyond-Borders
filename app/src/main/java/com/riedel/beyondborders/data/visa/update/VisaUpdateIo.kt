@@ -115,6 +115,8 @@ suspend fun performVisaUpdate(container: AppContainer, assets: AssetManager): Up
         store = container.visaStore,
         wanted = wanted,
         bundledAsOf = { code -> runCatching { VisaRegistry.load(assets, code).asOf }.getOrNull() },
+        highestSeen = settings::visaHighestGeneratedAt,
+        recordHighest = settings::setVisaHighestGeneratedAt,
     )
     if (result.changed) container.visa.invalidate()
     if (result.manifestSeen) settings.setVisaLastCheckAt(System.currentTimeMillis())
