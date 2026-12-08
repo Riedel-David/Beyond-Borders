@@ -43,7 +43,7 @@ so a cascade is not a bug that was fixed, it is a thing the code cannot express.
   answers wins. A snapshot that can be out of date: confirm entry rules with
   [the official source](#data-and-licences) before you travel.
 - **Travel advisories** — the US, UK and German governments' travel advisories for a country side by
-  side, from the country row, with each government's own date and a link to its country page. A
+  side, from the country row or the map's country sheet, with each government's own date and a link to its country page. A
   snapshot too: check the official source before you travel.
 - **Partner mode** — pick a travel partner's passport and the Visa tab and the map's Visa
   lens show the stricter of your two passports, and who sets the limit.

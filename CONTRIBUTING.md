@@ -3,7 +3,11 @@
 Issues and pull requests are welcome. Before opening a PR:
 
 - Read the README for the build commands.
-- `./gradlew :app:testDebugUnitTest` must be green.
+- `./gradlew :app:testDebugUnitTest` must be green (731 host tests at the time of writing) and
+  `./gradlew :app:lintDebug` must be clean. `main` is protected: a change lands through a pull
+  request, and the `test` and `lint` checks must pass. CI also runs the Python tooling tests
+  (`python3 -m unittest discover -s tools/<visa|geo|advisory> -p 'test_*.py'`) and
+  `assembleRelease`.
 - The app is offline-first by design: no feature may *require* a network connection.
   `INTERNET` is used only by the visa updater (`data/visa/update/`) and the travel-advisory
   updater (`data/advisory/`); do not add other network use.
@@ -12,7 +16,7 @@ Issues and pull requests are welcome. Before opening a PR:
 - Visa data is a snapshot from a third party, not legal advice. Fixes to a
   specific answer belong in `tools/visa/rules.py` with a comment saying why.
 - Keep a change to one topic per pull request, branched from `main`. There is no
-  linter; match the style of the file you are editing, and write comments that
+  formatter; match the style of the file you are editing, and write comments that
   explain why rather than what.
 - Test names are sentences in backticks stating the claim. Pure logic goes in
   `internal` functions with host-JVM tests; keep Compose thin.
