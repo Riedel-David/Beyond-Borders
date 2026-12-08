@@ -29,7 +29,7 @@ unpinned; only the upstream URL and the curation step are traceable.
 
 | filename | sha256 | bytes | source |
 |---|---|---|---|
-| places.geojson | c315e8b08909f1e23dfda270f1f81dd8722905da73845e78a519417ab1ccf3ab | 2669172 | Natural Earth `ne_10m_admin_0_map_units`, curated by `tools/geo/rules.py`, built by `tools/geo/build_geo.py` |
+| places.geojson | 70c649bdefd0f6e3db6d8143e17fa708351ae0000a7923084e110836bb376a47 | 2647629 | Natural Earth `ne_10m_admin_0_map_units`, curated by `tools/geo/rules.py`, built by `tools/geo/build_geo.py` |
 | places.json | 86db954005e6a032623cccd46ec3490606890d5fbfa833f4022af0cf65098aaa | 61861 | same |
 | places_labels.geojson | c1185582b7fad64f36b91cf303c617e5adcec52b402b5194258ea1d678fc9c86 | 39798 | same |
 

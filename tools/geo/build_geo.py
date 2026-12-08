@@ -222,6 +222,163 @@ def union_outline(rings):
     return [list(p) for p in best]
 
 
+# A loop left over after a seam is cancelled counts as a hairline, not a real
+# hole, when it is both thin (4*pi*area/perimeter^2, 1.0 for a circle) and tiny.
+HAIRLINE_THINNESS = 0.02
+HAIRLINE_MAX_KM2 = 1.0
+# Places where hairlines are known to occur in the current Natural Earth data.
+# A drop anywhere else fails the build: a new release must not silently delete
+# a real lagoon or enclave, someone has to look at it and extend this set.
+HAIRLINE_ALLOWED = frozenset({"BA", "CY"})
+
+
+def _signed_area(ring):
+    a = 0.0
+    for i in range(len(ring) - 1):
+        a += ring[i][0] * ring[i + 1][1] - ring[i + 1][0] * ring[i][1]
+    return a / 2.0
+
+
+def _thinness(ring):
+    perim = sum(math.hypot(ring[i + 1][0] - ring[i][0], ring[i + 1][1] - ring[i][1])
+                for i in range(len(ring) - 1))
+    return 4.0 * math.pi * ring_area(ring) / (perim * perim) if perim else 0.0
+
+
+def _point_in_ring(pt, ring):
+    x, y = pt
+    inside = False
+    for i in range(len(ring) - 1):
+        x1, y1 = ring[i]
+        x2, y2 = ring[i + 1]
+        if (y1 > y) != (y2 > y) and x < (x2 - x1) * (y - y1) / (y2 - y1) + x1:
+            inside = not inside
+    return inside
+
+
+def reverse_edge_pairs(polys):
+    """Number of directed edges of one place that have their reverse in a
+    *different* polygon of the same place - each is a seam the fill would show."""
+    owners = {}
+    for i, poly in enumerate(polys):
+        for ring in poly:
+            for a, b in ring_edges(ring):
+                if a != b:
+                    owners.setdefault((a, b), set()).add(i)
+    return sum(1 for (a, b), o in owners.items()
+               if (b, a) in owners and owners[(b, a)] - o)
+
+
+def dissolve_touching(polys, dropped=None):
+    """Merge the polygons of one place that share a border edge into one.
+
+    A merged place (Bosnia's entities, Georgia's Adjara, Serbia's Vojvodina)
+    arrives as several polygons that meet along an internal border. Drawn as
+    separate fill polygons, MapLibre antialiases each one's edge, so the shared
+    line shows through as a faint seam that comes and goes with zoom. Shared
+    borders are the identical polyline on both sides, walked in opposite
+    directions, so cancelling each edge against its reverse leaves only the
+    outer boundary (and any holes). Where the boundary touches itself at a
+    vertex (Cyprus) the walk is split there into separate loops; loops wound
+    like the biggest one are outer rings, the others holes, each hole going to
+    the outer that contains it.
+
+    A loop that touches a cancelled seam, is thin and under HAIRLINE_MAX_KM2 is
+    the residue of the two sides of a join being quantised to different
+    decimals, not a real enclave; it is dropped and appended to `dropped` as
+    (km2, thinness, first vertex). Returns (polygons, pinched) where pinched
+    says whether any cluster needed the split. Geometry only: the caller
+    keeps the pre-dissolve polygons for bbox and label work.
+    """
+    n = len(polys)
+    if n < 2:
+        return polys, False
+    owner = {}
+    for i, poly in enumerate(polys):
+        for ring in poly:
+            for a, b in ring_edges(ring):
+                if a != b:
+                    owner.setdefault((a, b), []).append(i)
+    parent = list(range(n))
+
+    def find(i):
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+
+    for (a, b), owners in owner.items():
+        for j in owner.get((b, a), ()):
+            for i in owners:
+                parent[find(i)] = find(j)
+    groups = {}
+    for i in range(n):
+        groups.setdefault(find(i), []).append(i)
+
+    out = []
+    pinched = False
+    for members in groups.values():
+        if len(members) == 1:
+            out.append(polys[members[0]])
+            continue
+        edges = set()
+        for i in members:
+            for ring in polys[i]:
+                edges.update((a, b) for a, b in ring_edges(ring) if a != b)
+        seam_vertices = set()
+        nxt = {}
+        for a, b in edges:
+            if (b, a) in edges:
+                seam_vertices.add(a)
+            else:
+                nxt.setdefault(a, []).append(b)
+        pinched = pinched or any(len(v) > 1 for v in nxt.values())
+        loops = []
+        dead_end = False
+        for start in list(nxt):
+            while nxt[start]:
+                path, idx, cur = [start], {start: 0}, start
+                while nxt.get(cur):
+                    step = nxt[cur].pop()
+                    if step in idx:
+                        i = idx[step]
+                        loops.append(path[i:] + [step])
+                        for q in path[i + 1:]:
+                            del idx[q]
+                        path = path[:i + 1]
+                    else:
+                        idx[step] = len(path)
+                        path.append(step)
+                    cur = step
+                if len(path) > 1:
+                    dead_end = True  # unbalanced boundary: not a closed walk
+        loops = [r for r in loops if len(r) >= 4]
+        if dead_end or not loops:
+            # Leave the cluster as it came; build() reports it as UNMERGED
+            # because its polygons still share reverse edges.
+            out.extend(polys[i] for i in members)
+            continue
+        loops.sort(key=ring_area, reverse=True)
+        sign = _signed_area(loops[0]) > 0
+        kept = loops[:1]
+        for r in loops[1:]:
+            if (any(v in seam_vertices for v in r) and _thinness(r) < HAIRLINE_THINNESS
+                    and ring_area_km2(r) < HAIRLINE_MAX_KM2):
+                if dropped is not None:
+                    dropped.append((ring_area_km2(r), _thinness(r), r[0]))
+                continue
+            kept.append(r)
+        outers = [r for r in kept if (_signed_area(r) > 0) == sign]
+        holes = [r for r in kept if (_signed_area(r) > 0) != sign]
+        group = [[list(r)] for r in outers]
+        for h in holes:
+            probe = next((v for v in h if all(v not in o for o in outers)), h[0])
+            home = next((g for g in group if _point_in_ring(probe, g[0])), group[0])
+            home.append(list(h))
+        out.extend(group)
+    return out, pinched
+
+
 def area_centroid_merc(ring):
     """Area-weighted centroid of a closed ring, in the same Web Mercator
     space visual_center searches in (see its docstring for why)."""
@@ -719,6 +876,7 @@ def build(source: Path, eps_scale: float) -> int:
     geo_features = []
     label_features = []
     kept_rings = dropped_rings = pts_in = pts_out = 0
+    merged_places, pinched_places, unmerged, hairlines = [], [], [], []
 
     # Pass 3a: decide which polygons/rings survive MIN_RING_AREA, and each
     # ring's simplification budget, without simplifying yet - that has to
@@ -868,15 +1026,28 @@ def build(source: Path, eps_scale: float) -> int:
         text_zoom = label_zoom_for_width(name, available_width_deg)
         min_label_zoom = round(min(max(footprint_zoom, text_zoom), MAX_LABEL_ZOOM), 2)
 
+        # The seam-free outline is for drawing only; everything above (camera
+        # target, label point, area) stays on the polygons as simplified, so
+        # that merging cannot move a bbox or a label.
+        local_hairlines = []
+        fill_polys, was_pinched = dissolve_touching(out_polys, local_hairlines)
+        hairlines.extend((code, *h) for h in local_hairlines)
+        if len(fill_polys) < len(out_polys):
+            merged_places.append(code)
+            pinched_places.extend([code] if was_pinched else [])
+        left_over = reverse_edge_pairs(fill_polys)
+        if left_over:
+            unmerged.append((code, len(fill_polys), left_over))
+
         geo_features.append({
             "type": "Feature",
             # `id` at feature level is what MapLibre feature-state keys on.
             "id": code,
             "properties": {"code": code},
             "geometry": (
-                {"type": "Polygon", "coordinates": out_polys[0]}
-                if len(out_polys) == 1
-                else {"type": "MultiPolygon", "coordinates": out_polys}
+                {"type": "Polygon", "coordinates": fill_polys[0]}
+                if len(fill_polys) == 1
+                else {"type": "MultiPolygon", "coordinates": fill_polys}
             ),
         })
         # A separate Point per place, at the same centroid places.json uses,
@@ -979,6 +1150,18 @@ def build(source: Path, eps_scale: float) -> int:
     print(f"points: {pts_in:,} -> {pts_out:,}  ({100 * pts_out / pts_in:.1f}%)")
     print(f"{gj.relative_to(REPO)}  {gj.stat().st_size / 1e6:.2f} MB")
     print(f"{reg.relative_to(REPO)}  {reg.stat().st_size / 1e3:.0f} kB")
+    print(f"fill outlines: {len(merged_places)} places dissolved ({', '.join(merged_places)}); "
+          f"{len(pinched_places)} needed the pinch split ({', '.join(pinched_places)})")
+    for code, km2, thin, at in hairlines:
+        print(f"  dropped seam hairline in {code}: {km2:.4f} km2, thinness {thin:.4f} at {at}")
+    for code, polys_left, pairs in unmerged:
+        print(f"  UNMERGED {code}: {polys_left} polygons still share {pairs} reverse edges")
+    stray = sorted({h[0] for h in hairlines} - HAIRLINE_ALLOWED)
+    if stray:
+        print(f"ERROR: seam hairlines dropped in {', '.join(stray)}, which are not in "
+              "HAIRLINE_ALLOWED. Look at each one above; if it is a real enclave, "
+              "tighten the thresholds, otherwise add the code to the set.")
+        return 1
     print("all territory assertions passed")
     return 0
 
