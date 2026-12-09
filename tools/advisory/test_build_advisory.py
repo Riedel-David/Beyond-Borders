@@ -635,6 +635,10 @@ class SituationFlagWithholdTest(unittest.TestCase):
         self.assertTrue(held[0]["carriedForward"])
         old = {"FR": {"stance": 2, "label": "x", "updated": "2026-01-01"}}
         out, held = self._run({"situationWarning": True}, old)
+        self.assertEqual(out["FR"], old["FR"])  # stance 2+ keeps publishing, marked overdue
+        self.assertTrue(held[0]["carryOverdue"])
+        old = {"FR": {"stance": 1, "label": "x", "updated": "2026-01-01"}}
+        out, held = self._run({"situationWarning": True}, old)
         self.assertNotIn("FR", out)
         self.assertTrue(held[0]["carryExpired"])
 
@@ -863,15 +867,15 @@ class DeQuarantineTest(unittest.TestCase):
         self.assertEqual(held[0]["previousStance"], 3)
         self.assertEqual(held[0]["ageDays"], 14)
 
-    def test_a_carried_entry_older_than_35_days_is_dropped_and_listed_not_failed(self):
+    def test_a_stance_1_carry_older_than_35_days_is_dropped_and_listed_not_failed(self):
         import io
         from contextlib import redirect_stderr
-        ok = {"stance": 3, "label": "x", "updated": "2026-10-22"}  # exactly 35 days: still carried
+        ok = {"stance": 1, "label": "x", "updated": "2026-10-22"}  # exactly 35 days: still carried
         out, held = self._tripping({"FR": ok})
         self.assertEqual(held[0]["ageDays"], 35)
         self.assertNotIn("carryExpired", held[0])
         for updated in ("2026-10-21", None, "soon"):
-            prev = {"stance": 3, "label": "x"}
+            prev = {"stance": 1, "label": "x"}
             if updated:
                 prev["updated"] = updated
             err = io.StringIO()
@@ -882,7 +886,24 @@ class DeQuarantineTest(unittest.TestCase):
             self.assertTrue(held[0]["carryExpired"])
             self.assertNotIn("carriedForward", held[0])
             self.assertIn("carry expired", err.getvalue())
-            self.assertIn("FR", err.getvalue())
+
+    def test_a_stance_2_or_more_carry_past_35_days_is_still_published_and_marked_overdue(self):
+        import io
+        from contextlib import redirect_stderr
+        for stance in (2, 3):
+            for updated in ("2026-10-21", None):
+                prev = {"stance": stance, "label": "x"}
+                if updated:
+                    prev["updated"] = updated
+                err = io.StringIO()
+                with redirect_stderr(err):
+                    out, held = self._tripping({"FR": prev})
+                self.assertEqual(out["FR"], prev)
+                self.assertTrue(held[0]["carryOverdue"])
+                self.assertTrue(held[0]["carriedForward"])
+                self.assertEqual(held[0]["previousStance"], stance)
+                self.assertNotIn("carryExpired", held[0])
+                self.assertIn("OVERDUE", err.getvalue())
 
     def test_the_withheld_warning_line_carries_the_age(self):
         import io

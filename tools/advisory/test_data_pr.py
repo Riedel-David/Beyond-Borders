@@ -148,6 +148,28 @@ class DataPrTest(unittest.TestCase):
         self.assertIn("GERMAN ENTRY DROPPED, carry expired, for FR", text)
         self.assertIn("GERMAN ENTRY DROPPED, carry expired (last entry 40 days old)", text)
 
+    def test_an_overdue_carry_leads_the_notice_and_is_not_also_called_no_advice(self):
+        held = [{"code": "FR", "sha": "a", "sentence": "s", "carriedForward": True, "carryOverdue": True,
+                 "previousStance": 3, "ageDays": 50},
+                {"code": "BG", "sha": "b", "sentence": "t"}]
+        lines = d.withheld_notice(held)
+        self.assertEqual(lines[0], "OVERDUE GERMAN CARRY (stance 3, 50 days old) for FR: needs a person to review.")
+        self.assertEqual(len([l for l in lines if "FR" in l]), 1)
+        self.assertEqual(lines[0:1], d.body(BASE, BASE, withheld=held).splitlines()[:1])
+
+    def test_a_dropped_code_gets_the_dropped_line_only(self):
+        held = [{"code": "FR", "sha": "a", "sentence": "s", "carryExpired": True, "ageDays": 40}]
+        lines = d.withheld_notice(held)
+        self.assertEqual(len(lines), 1)
+        self.assertIn("GERMAN ENTRY DROPPED", lines[0])
+        self.assertNotIn("NO GERMAN ADVICE", "\n".join(lines))
+
+    def test_a_situation_only_withhold_has_its_own_wording(self):
+        held = [{"code": "FR", "sha": "", "sentence": "x", "situationOnly": True}]
+        (line,) = d.withheld_notice(held)
+        self.assertIn("situation flag is set and not modelled; clears itself when the AA clears it", line)
+        self.assertNotIn("until the withheld sentence is reviewed", line)
+
     def test_the_command_line_prints_true_false_and_rejects_a_bad_new_file(self):
         with tempfile.TemporaryDirectory() as t:
             old, new = Path(t, "old.json"), Path(t, "new.json")
