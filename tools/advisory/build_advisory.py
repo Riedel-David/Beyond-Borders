@@ -1066,7 +1066,8 @@ def parse_de(feed, valid_codes: set, details: dict = None, reviewed: dict = None
         if situation and not warning and not partial and not here:
             # Calm label + a flag the app does not model would ship "no warning" over an AA signal: withheld like
             # an unreadable sentence (carry-forward and expiry apply); clears itself when the AA clears the flag.
-            here.append({"code": code, "sha": "", "sentence": "[no hash, nothing to review] DE situationWarning/"
+            here.append({"code": code, "sha": "", "situationOnly": True,
+                         "sentence": "[no hash, nothing to review] DE situationWarning/"
                          "situationPartWarning set, not modelled; clears when the AA clears the flag"})
         if here:
             held_entries.append((code, here))
@@ -1091,7 +1092,9 @@ def parse_de(feed, valid_codes: set, details: dict = None, reviewed: dict = None
     held_entries = [(c, rs) for c, rs in held_entries if not (c in out and c in flagged)]
     for c, _ in held_entries:
         out.pop(c, None)
-    n_held = len({c for c, _ in held_entries})
+    # An unmodelled situation flag is the AA's signal, not an extractor fault: a crisis flagging many countries
+    # must not trip the feed-wide stop, so entries held only for it stay out of the tripwire count.
+    n_held = len({c for c, rs in held_entries if not all(r.get("situationOnly") for r in rs)})
     seen, records = set(), []
     for code, rs in sorted(held_entries, key=lambda x: x[0]):
         for r in rs:
@@ -1108,7 +1111,8 @@ def parse_de(feed, valid_codes: set, details: dict = None, reviewed: dict = None
     if quarantined is not None:
         quarantined.extend(records)
     if total and (n_held > DE_MAX_MISSING_SHARE * total or n_held > DE_MAX_QUARANTINE):
-        lines = [f"{r['code']} {sha_tag(r)}{r['sentence'][:200]}" for r in records if not r.get("siblingPublished")]
+        lines = [f"{r['code']} {sha_tag(r)}{r['sentence'][:200]}" for r in records
+                 if not r.get("siblingPublished") and not r.get("situationOnly")]
         raise BuildError(
             f"{n_held} countries of {total} feed entries would have their German entry withheld (limit "
             f"{DE_MAX_MISSING_SHARE:.0%} and {DE_MAX_QUARANTINE}); that looks like a changed feed or a broken "

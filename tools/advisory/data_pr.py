@@ -106,6 +106,9 @@ def withheld_lines(entries, limit=DEFAULT_LIMIT):
             sha = str(r.get("sha", ""))[:12]
             tag = f"[{sha}] " if sha else ""
             note = " (sibling entry published)" if r.get("siblingPublished") else ""
+            if r.get("carryExpired"):
+                note = " \u2014 GERMAN ENTRY DROPPED, carry expired" + (
+                    f" (last entry {short(str(r['ageDays']))} days old)" if r.get("ageDays") is not None else "")
             if r.get("carriedForward"):
                 age = r.get("ageDays")
                 note = (f" \u2014 kept last week's German stance {short(str(r.get('previousStance', '')))}"
@@ -137,7 +140,10 @@ def withheld_notice(entries):
     codes = sorted({r["code"] for r in entries if isinstance(r, dict) and isinstance(r.get("code"), str)
                     and not r.get("siblingPublished") and not r.get("carriedForward")
                     and not r.get("skipped")})
-    return [f"NO GERMAN ADVICE IS SHOWN for {short(c)} until the withheld sentence is reviewed." for c in codes]
+    lines = [f"NO GERMAN ADVICE IS SHOWN for {short(c)} until the withheld sentence is reviewed." for c in codes]
+    expired = sorted({r["code"] for r in entries if isinstance(r, dict) and isinstance(r.get("code"), str)
+                      and r.get("carryExpired") and not r.get("skipped")})
+    return lines + [f"GERMAN ENTRY DROPPED, carry expired, for {short(c)}: needs a person to review." for c in expired]
 
 
 def withheld_codes(entries):

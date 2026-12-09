@@ -142,6 +142,12 @@ class DataPrTest(unittest.TestCase):
         self.assertNotIn("NO GERMAN ADVICE IS SHOWN for TN", text)
         self.assertNotIn("NO GERMAN ADVICE IS SHOWN for PS", text)
 
+    def test_an_expired_carry_is_announced_in_the_body(self):
+        held = [{"code": "FR", "sha": "a", "sentence": "s", "carryExpired": True, "ageDays": 40}]
+        text = d.body(BASE, BASE, withheld=held)
+        self.assertIn("GERMAN ENTRY DROPPED, carry expired, for FR", text)
+        self.assertIn("GERMAN ENTRY DROPPED, carry expired (last entry 40 days old)", text)
+
     def test_the_command_line_prints_true_false_and_rejects_a_bad_new_file(self):
         with tempfile.TemporaryDirectory() as t:
             old, new = Path(t, "old.json"), Path(t, "new.json")

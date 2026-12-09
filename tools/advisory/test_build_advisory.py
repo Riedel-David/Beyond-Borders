@@ -638,6 +638,23 @@ class SituationFlagWithholdTest(unittest.TestCase):
         self.assertNotIn("FR", out)
         self.assertTrue(held[0]["carryExpired"])
 
+    def test_twenty_flagged_calm_entries_do_not_trip_the_feed_wide_stop(self):
+        import io
+        from contextlib import redirect_stderr
+        codes = sorted(VALID - {"MX"})[:20]
+        self.assertEqual(len(codes), 20)
+        feed = {"response": {"lastModified": 1, **{str(i): dict(de(c), situationWarning=True)
+                                                   for i, c in enumerate(codes, 1)},
+                             **{str(i): de("MX") for i in range(21, 60)}}}
+        details = {str(i): page("<p>Alles ruhig.</p>", str(i)) for i in range(1, 60)}
+        held = []
+        with redirect_stderr(io.StringIO()):
+            out = b.parse_de(feed, VALID, details, None, held)
+        self.assertIn("MX", out)
+        self.assertFalse(set(codes) & set(out))
+        self.assertEqual(len(held), 20)
+        self.assertTrue(all(r["situationOnly"] for r in held))
+
     def test_a_situation_flag_beside_a_formal_warning_leaves_the_entry_published(self):
         out, held = self._run({"situationWarning": True, "warning": True})
         self.assertIn("FR", out)
