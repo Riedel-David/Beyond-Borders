@@ -4,10 +4,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import com.riedel.beyondborders.R
-import com.riedel.beyondborders.ui.passport.formatAdvisoryDate
 import java.time.LocalDate
 
 /**
@@ -16,14 +14,12 @@ import java.time.LocalDate
  */
 @Composable
 fun VisaAgeNote(asOf: String, modifier: Modifier = Modifier, short: Boolean = false) {
-    val locale = LocalConfiguration.current.locales[0]
     val freshness = visaFreshness(asOf, LocalDate.now())
     if (freshness == Freshness.FRESH) return
     val text = when (freshness) {
         Freshness.FRESH -> return
-        Freshness.OUTDATED ->
-            if (short) stringResource(R.string.visa_outdated_short)
-            else stringResource(R.string.visa_outdated_soft, formatAdvisoryDate(asOf, locale))
+        // The date is already printed on the as-of line above, so the long and short forms agree.
+        Freshness.OUTDATED -> stringResource(R.string.visa_outdated_short)
         Freshness.VERY_OUTDATED ->
             stringResource(if (short) R.string.visa_outdated_short_strong else R.string.visa_outdated_strong)
         Freshness.UNKNOWN ->

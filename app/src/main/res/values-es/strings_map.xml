@@ -8,15 +8,15 @@
     <string name="map_share_action">Compartir</string>
     <string name="map_share_style_title">Estilo</string>
     <string name="map_share_cancel">Cancelar</string>
-    <string name="map_description">Mapa del mundo. Toca un país o territorio para seleccionarlo.</string>
-    <string name="map_a11y_alternative">Las mismas acciones están disponibles en la pestaña Pasaporte y en la búsqueda.</string>
+    <string name="map_description">Mapa del mundo. Toca un lugar para seleccionarlo.</string>
+    <string name="map_a11y_alternative">También disponible en la pestaña Pasaporte y en la búsqueda.</string>
 
     <!-- Map: travel legend -->
     <string name="map_legend_short_visited">Visitado</string>
     <string name="map_legend_short_lived">Vivido</string>
     <string name="map_legend_short_wanted">Quiero ir</string>
     <string name="map_legend_chip">%1$s %2$d</string>
-    <string name="map_legend_nudge">Toca un país y elige Visitado, Vivido o Quiero ir</string>
+    <string name="map_legend_nudge">Toca un país para marcarlo</string>
     <string name="map_legend_visited">%1$d visitados</string>
     <string name="map_legend_lived">Vividos: %1$d</string>
     <string name="map_legend_wishlisted">Deseados: %1$d</string>
@@ -38,8 +38,8 @@
     </plurals>
 
     <!-- Map: region legend and card -->
-    <string name="map_region_legend_official">Cada color es una región; más intenso = más visitado</string>
-    <string name="map_region_legend_informal">Cada color es un grupo; más intenso = más visitado</string>
+    <string name="map_region_legend_official">Más intenso = más visitado</string>
+    <string name="map_region_legend_informal">Más intenso = más visitado</string>
     <string name="map_region_done_official">%1$d de %2$d regiones completadas</string>
     <string name="map_region_done_informal">%1$d de %2$d grupos completados</string>
     <string name="map_region_card_done">%1$d / %2$d completados</string>
@@ -57,16 +57,16 @@
 
     <!-- Map: selected place card -->
     <string name="map_no_data_either">Sin datos para ninguno de los dos pasaportes: consulta las fuentes oficiales antes de viajar.</string>
-    <string name="map_no_data_this">Sin datos para este pasaporte: consulta las fuentes oficiales antes de viajar.</string>
+    <string name="map_no_data_this">Sin datos para este pasaporte. Consulta las fuentes oficiales.</string>
     <string name="map_chip_been">Visitado</string>
     <string name="map_chip_lived">Vivido</string>
     <string name="map_chip_want">Quiero ir</string>
 
     <!-- Share cards (drawn onto a canvas) -->
     <string name="share_style_bar_label">Barra inferior</string>
-    <string name="share_style_bar_blurb">Logotipo y cifras en el borde inferior</string>
+    <string name="share_style_bar_blurb">Logotipo y cifras abajo</string>
     <string name="share_style_stamp_label">Sello de esquina</string>
-    <string name="share_style_stamp_blurb">Sello compacto arriba a la izquierda</string>
+    <string name="share_style_stamp_blurb">Sello pequeño en la esquina</string>
     <string name="share_style_stats_label">Tarjeta de estadísticas</string>
     <string name="share_style_stats_blurb">Solo las cifras, sin mapa</string>
     <string name="share_of_the_world_caps">DEL MUNDO</string>
@@ -123,7 +123,6 @@
     <string name="widget_cfg_background_title">Fondo del widget</string>
     <string name="widget_cfg_background_filled">Con relleno</string>
     <string name="widget_cfg_background_transparent">Transparente</string>
-    <string name="widget_cfg_preview_title">Tamaño de la vista previa</string>
     <string name="widget_cfg_add">Agregar widget</string>
     <string name="map_quick_add">Agregar rápido</string>
 
@@ -131,7 +130,7 @@
     <string name="map_partner_state_on">Activado</string>
     <string name="map_partner_state_off">Desactivado</string>
     <string name="map_legend_partner">Adónde pueden ir los dos</string>
-    <string name="map_no_data_partner">No hay respuesta para al menos uno de los dos pasaportes: consulta las fuentes oficiales antes de viajar.</string>
+    <string name="map_no_data_partner">Sin respuesta para uno de los pasaportes. Consulta las fuentes oficiales.</string>
     <string name="map_show_in_list">Mostrar %1$s en la lista</string>
     <string name="map_show_in_visa_list">Mostrar %1$s en «Adónde puedo ir»</string>
     <string name="sheet_handle">Detalles del país</string>

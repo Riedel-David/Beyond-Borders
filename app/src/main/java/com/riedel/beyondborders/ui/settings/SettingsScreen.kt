@@ -178,7 +178,7 @@ fun SettingsScreen(
             modifier = Modifier.padding(top = 16.dp, bottom = 8.dp),
         )
 
-        Section(stringResource(R.string.settings_appearance_title), stringResource(R.string.settings_appearance_detail)) {
+        Section(stringResource(R.string.settings_appearance_title), null) {
             ChoiceRow(
                 options = ThemeMode.entries,
                 selected = themeMode,

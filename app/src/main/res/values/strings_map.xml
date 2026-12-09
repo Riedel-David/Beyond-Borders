@@ -7,15 +7,15 @@
     <string name="map_share_action">Share</string>
     <string name="map_share_style_title">Share style</string>
     <string name="map_share_cancel">Cancel</string>
-    <string name="map_description">Map of the world. Tap a country or territory to select it.</string>
-    <string name="map_a11y_alternative">The same actions are available from the Passport tab and Search.</string>
+    <string name="map_description">World map. Tap a place to select it.</string>
+    <string name="map_a11y_alternative">Also available in the Passport tab and Search.</string>
 
     <!-- Map: travel legend -->
     <string name="map_legend_short_visited">Been</string>
     <string name="map_legend_short_lived">Lived</string>
     <string name="map_legend_short_wanted">Want</string>
     <string name="map_legend_chip">%1$s %2$d</string>
-    <string name="map_legend_nudge">Tap any country, then choose Been, Lived or Want to go</string>
+    <string name="map_legend_nudge">Tap a country to mark it</string>
     <string name="map_legend_visited">%1$d visited</string>
     <string name="map_legend_lived">%1$d lived</string>
     <string name="map_legend_wishlisted">%1$d wishlisted</string>
@@ -36,8 +36,8 @@
     </plurals>
 
     <!-- Map: region legend and card -->
-    <string name="map_region_legend_official">Each colour is a region; stronger = more visited</string>
-    <string name="map_region_legend_informal">Each colour is a grouping; stronger = more visited</string>
+    <string name="map_region_legend_official">Darker = more visited</string>
+    <string name="map_region_legend_informal">Darker = more visited</string>
     <string name="map_region_done_official">%1$d of %2$d regions done</string>
     <string name="map_region_done_informal">%1$d of %2$d groupings done</string>
     <string name="map_region_card_done">%1$d / %2$d done</string>
@@ -55,16 +55,16 @@
 
     <!-- Map: selected place card -->
     <string name="map_no_data_either">No data available for either passport — check official sources before travelling.</string>
-    <string name="map_no_data_this">No data available for this passport — check official sources before travelling.</string>
+    <string name="map_no_data_this">No data for this passport. Check official sources.</string>
     <string name="map_chip_been">Been</string>
     <string name="map_chip_lived">Lived</string>
     <string name="map_chip_want">Want</string>
 
     <!-- Share cards (drawn onto a canvas) -->
     <string name="share_style_bar_label">Caption bar</string>
-    <string name="share_style_bar_blurb">Logo and stats along the bottom</string>
+    <string name="share_style_bar_blurb">Logo and stats at the bottom</string>
     <string name="share_style_stamp_label">Corner badge</string>
-    <string name="share_style_stamp_blurb">Compact top-left badge</string>
+    <string name="share_style_stamp_blurb">Small corner badge</string>
     <string name="share_style_stats_label">Statistics card</string>
     <string name="share_style_stats_blurb">Just the numbers, no map</string>
     <string name="share_of_the_world_caps">OF THE WORLD</string>
@@ -101,7 +101,7 @@
         <item quantity="one">%1$d of your %2$d wishlist place needs no embassy</item>
         <item quantity="other">%1$d of your %2$d wishlist places need no embassy</item>
     </plurals>
-    <string name="places_coverage">%1$d%% of the world\'s land area, %2$d%% of its population</string>
+    <string name="places_coverage">%1$d%% of the world\'s land, %2$d%% of its people</string>
 
     <!-- Widget configuration screen -->
     <string name="widget_label_places_been">PLACES BEEN</string>
@@ -118,7 +118,6 @@
     <string name="widget_cfg_background_title">Card background</string>
     <string name="widget_cfg_background_filled">Filled</string>
     <string name="widget_cfg_background_transparent">Transparent</string>
-    <string name="widget_cfg_preview_title">Preview size</string>
     <string name="widget_cfg_add">Add widget</string>
     <string name="map_quick_add">Quick add</string>
 
@@ -126,7 +125,7 @@
     <string name="map_partner_state_on">On</string>
     <string name="map_partner_state_off">Off</string>
     <string name="map_legend_partner">Where you both can go</string>
-    <string name="map_no_data_partner">No answer for at least one of the two passports — check official sources before travelling.</string>
+    <string name="map_no_data_partner">No answer for one of the passports. Check official sources.</string>
     <string name="map_show_in_list">Show %1$s in the list</string>
     <string name="map_show_in_visa_list">Show %1$s in Where I can go</string>
     <string name="sheet_handle">Country details</string>

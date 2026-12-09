@@ -82,7 +82,7 @@
     <string name="badge_closest">Fast freigeschaltet</string>
     <string name="badge_section_title">Erfolge</string>
     <string name="badge_section_info_label">Hilfe für Erfolge anzeigen</string>
-    <string name="badge_section_hint">Abzeichen folgen der aktuellen Karte: Wird ein Ort abgewählt, kann ein Abzeichen wieder verschwinden.</string>
+    <string name="badge_section_hint">Abzeichen folgen deiner aktuellen Karte: Wer einen Ort abwählt, kann eines verlieren.</string>
     <string name="badge_group_header">%1$s · %2$d von %3$d</string>
     <string name="badge_show_details">Details anzeigen</string>
     <string name="badge_unlocked">Freigeschaltet</string>
@@ -199,7 +199,7 @@
     <string name="quick_add_close">Schließen</string>
     <string name="quick_add_been_desc">%1$s besucht</string>
     <string name="passport_start_title">Mit ein paar Orten anfangen</string>
-    <string name="passport_start_body">Besuchte Länder auf einmal abhaken oder einen Ort auf der Karte antippen.</string>
+    <string name="passport_start_body">Hake besuchte Länder ab oder tippe einen Ort auf der Karte an.</string>
     <string name="passport_pick_title">Reisepass wählen, um Visumbestimmungen zu sehen</string>
     <string name="passport_card_stats_link">Statistik und Abzeichen</string>
 </resources>

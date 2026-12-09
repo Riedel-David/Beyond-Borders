@@ -1,19 +1,16 @@
-Beyond Borders is a travel tracker and visited countries map with a built-in passport visa checker. It works offline: no account, no ads, no tracking, no analytics. Its only network use is an optional weekly download of updated visa data and travel advisories from GitHub Pages over HTTPS, on unmetered networks (plus a manual Check now); you can switch it off in Settings, and only passport file names are sent.
+Beyond Borders is a travel tracker and visited countries map with a built-in passport visa checker. It works offline: no account, no ads, no tracking, no analytics. The only network use is an optional weekly download of visa data and advisories from GitHub Pages over HTTPS (unmetered networks, plus a manual Check now). Only passport file names are sent. Switch it off in Settings.
 
-It exists because of one annoyance. Most travel trackers select more than you ask for: tap Denmark and you get Greenland, tap France and you get French Guiana. In Beyond Borders those are separate places, and the app has no parent-child link between places at all, so it cannot cascade a selection by accident.
+Tap Denmark and you get only Denmark: Greenland, French Guiana and other territories are separate places, so nothing cascades by accident.
 
 TRAVEL MAP
-• Country tracker for 252 places on a world map, tap to select
-• Mark each as Been, Lived or Want, so it doubles as a bucket list
+• Country tracker for 252 places on a world map: tap to select, mark each as Been, Lived or Want, so it doubles as a bucket list
 • Swipe a country card up for its status, the full visa answer and the government advisories
 • Quick add: tick off the 15 most visited countries in one go
 • Region-completion heatmap shows where you have the most left to see
-• Works in airplane mode: the map is bundled, no tile server
 
 VISA LENS
 • See where your passport goes, from almost 200 passports
 • Colour the map by entry requirement: visa-free, travel authorisation, visa on arrival, e-visa, visa required, check requirements
-• Where your own government bans travel, the map shows "Check requirements" with that note instead of a visa rule
 • Hold two passports and the easier of the two answers wins
 • Add a travel partner's passport and see where you can both go: the stricter answer wins, and the row says who sets the limit
 • Travel advisories of the US State Department, the UK FCDO and the German Auswärtiges Amt side by side, bundled for offline use and refreshed weekly with the visa data
@@ -27,23 +24,16 @@ SOURCES OF VISA AND TRAVEL INFORMATION
 • Travel advisories: US Department of State (travel.state.gov, public domain); UK Foreign, Commonwealth & Development Office (GOV.UK, Open Government Licence v3.0); German Federal Foreign Office (Auswärtiges Amt), https://www.auswaertiges-amt.de/de/reiseundsicherheit/reise-und-sicherheitshinweise
 • For binding entry rules, use the official source of the country you are visiting: its foreign ministry, immigration authority or embassy.
 
-PASSPORT LIST AND STATS
-• Searchable list with filters, a wishlist toggle and an A-Z rail
-• Per-continent progress, your least-covered continent and the next milestone
-• Badges for counts, continents, regions, territories, landlocked countries and island nations
-
-SHARE
-• Export your map as an image, captioned with your numbers, in one of three styles
-• Sharing only happens when you choose to, through the Android share sheet
-
-HOME-SCREEN WIDGET
-• Pick the headline metric and card background for each widget
+MORE
+• Searchable list with filters and an A-Z rail
+• Per-continent progress and badges
+• Export your map as an image in three styles
+• Home-screen widget
 
 YOUR DATA STAYS YOURS
-• Everything is stored on your device
 • Export and import your history as JSON
 • One-tap "Delete everything" reset
-• If Android's Auto Backup is on, a snapshot of your data is included in your device backup and offered back after a reinstall. Switch it off in Android settings if you prefer.
+• Everything is stored on your device. If Android's Auto Backup is on, a snapshot of your data is included in your device backup and offered back after a reinstall. Switch it off in Android settings if you prefer.
 
 LANGUAGES AND LOOK
 • English, Deutsch, Español, Français, Português, Русский, Українська

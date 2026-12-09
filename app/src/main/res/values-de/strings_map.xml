@@ -8,15 +8,15 @@
     <string name="map_share_action">Teilen</string>
     <string name="map_share_style_title">Darstellung</string>
     <string name="map_share_cancel">Abbrechen</string>
-    <string name="map_description">Weltkarte. Land oder Gebiet antippen, um es auszuwählen.</string>
-    <string name="map_a11y_alternative">Dieselben Aktionen findest du im Reisepass-Tab und in der Suche.</string>
+    <string name="map_description">Weltkarte. Ort antippen zum Auswählen.</string>
+    <string name="map_a11y_alternative">Auch im Reisepass-Tab und in der Suche möglich.</string>
 
     <!-- Map: travel legend -->
     <string name="map_legend_short_visited">Besucht</string>
     <string name="map_legend_short_lived">Gelebt</string>
     <string name="map_legend_short_wanted">Wunsch</string>
     <string name="map_legend_chip">%1$s %2$d</string>
-    <string name="map_legend_nudge">Land antippen und „Besucht“, „Gelebt“ oder „Wunsch“ wählen</string>
+    <string name="map_legend_nudge">Land antippen zum Markieren</string>
     <string name="map_legend_visited">%1$d besucht</string>
     <string name="map_legend_lived">%1$d gelebt</string>
     <string name="map_legend_wishlisted">%1$d auf Wunschliste</string>
@@ -37,8 +37,8 @@
     </plurals>
 
     <!-- Map: region legend and card -->
-    <string name="map_region_legend_official">Jede Farbe ist eine Region; kräftiger = mehr besucht</string>
-    <string name="map_region_legend_informal">Jede Farbe ist eine Gruppe; kräftiger = mehr besucht</string>
+    <string name="map_region_legend_official">Dunkler = mehr besucht</string>
+    <string name="map_region_legend_informal">Dunkler = mehr besucht</string>
     <string name="map_region_done_official">%1$d von %2$d Regionen abgeschlossen</string>
     <string name="map_region_done_informal">%1$d von %2$d Gruppen abgeschlossen</string>
     <string name="map_region_card_done">%1$d / %2$d fertig</string>
@@ -56,16 +56,16 @@
 
     <!-- Map: selected place card -->
     <string name="map_no_data_either">Für keinen der beiden Reisepässe liegen Daten vor – vor der Reise bei offiziellen Quellen prüfen.</string>
-    <string name="map_no_data_this">Keine Daten für diesen Reisepass – vor der Reise bei offiziellen Quellen prüfen.</string>
+    <string name="map_no_data_this">Keine Daten für diesen Reisepass. Offizielle Quellen prüfen.</string>
     <string name="map_chip_been">Besucht</string>
     <string name="map_chip_lived">Gelebt</string>
     <string name="map_chip_want">Wunsch</string>
 
     <!-- Share cards (drawn onto a canvas) -->
     <string name="share_style_bar_label">Beschriftungsleiste</string>
-    <string name="share_style_bar_blurb">Logo und Zahlen am unteren Rand</string>
+    <string name="share_style_bar_blurb">Logo und Zahlen unten</string>
     <string name="share_style_stamp_label">Eckabzeichen</string>
-    <string name="share_style_stamp_blurb">Kompaktes Abzeichen oben links</string>
+    <string name="share_style_stamp_blurb">Kleines Eckabzeichen</string>
     <string name="share_style_stats_label">Statistikkarte</string>
     <string name="share_style_stats_blurb">Nur die Zahlen, ohne Karte</string>
     <string name="share_of_the_world_caps">DER WELT</string>
@@ -119,7 +119,6 @@
     <string name="widget_cfg_background_title">Widget-Hintergrund</string>
     <string name="widget_cfg_background_filled">Gefüllt</string>
     <string name="widget_cfg_background_transparent">Transparent</string>
-    <string name="widget_cfg_preview_title">Vorschaugröße</string>
     <string name="widget_cfg_add">Widget hinzufügen</string>
     <string name="map_quick_add">Schnell eintragen</string>
 
@@ -127,7 +126,7 @@
     <string name="map_partner_state_on">An</string>
     <string name="map_partner_state_off">Aus</string>
     <string name="map_legend_partner">Wohin ihr beide könnt</string>
-    <string name="map_no_data_partner">Für mindestens einen der beiden Reisepässe liegt keine Antwort vor – vor der Reise bei offiziellen Quellen prüfen.</string>
+    <string name="map_no_data_partner">Für einen der Reisepässe liegt keine Antwort vor. Offizielle Quellen prüfen.</string>
     <string name="map_show_in_list">%1$s in der Liste anzeigen</string>
     <string name="map_show_in_visa_list">%1$s unter „Wohin ich reisen kann“ anzeigen</string>
     <string name="sheet_handle">Länderdetails</string>

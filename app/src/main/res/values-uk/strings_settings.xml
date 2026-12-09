@@ -8,33 +8,32 @@
 
     <!-- Welcome -->
     <string name="welcome_title">Beyond Borders</string>
-    <string name="welcome_intro">Познач на карті, де вже вдалося побувати, де довелося жити і куди мрієш поїхати. Місць на карті: %1$d. Території на кшталт Гренландії чи Пуерто-Рико враховуються окремо, не разом із країною, до якої вони належать.</string>
+    <string name="welcome_intro">Позначай місця, де ти був(ла), жив(ла) або хочеш побувати, на карті з %1$d місць. Території на кшталт Гренландії враховуються окремо від своєї країни.</string>
     <string name="welcome_intro_bare">Познач, де вже вдалося побувати, де довелося жити і куди мрієш поїхати.</string>
     <string name="welcome_privacy">Ми не отримуємо нічого з того, що ти позначаєш. Жодного облікового запису чи сервера. Застосунок лише завантажує публічні оновлення даних про візи та рекомендацій для мандрівників й нічого не надсилає про тебе. (Власне резервне копіювання Android усе ж може охопити ці дані, якщо його ввімкнено.)</string>
-    <string name="welcome_passport_hint">Візові вимоги показано для одного паспорта за раз. Обери свій — згодом його можна змінити в налаштуваннях.</string>
+    <string name="welcome_passport_hint">Візові вимоги — для одного паспорта. Обери свій; його можна змінити в налаштуваннях.</string>
     <string name="welcome_get_started">Почати</string>
 
     <!-- Database recovery -->
     <string name="recovery_title">Не вдається відкрити дані про твої подорожі</string>
-    <string name="recovery_explanation">Ця версія Beyond Borders не вміє читати дані, які вже є на телефоні. Зазвичай це означає, що старішу версію застосунку встановлено поверх даних новішої.</string>
-    <string name="recovery_reassurance">Нічого не видалено, і застосунок сам нічого не видалить. Повторне встановлення новішої версії має відкрити дані як зазвичай. Якщо це неможливо, спершу збережи копію даних — її можна буде прочитати пізніше, і це єдина копія на цьому телефоні.</string>
+    <string name="recovery_explanation">Ця версія не може прочитати дані на телефоні, зазвичай тому, що поверх новішої версії встановлено старішу.</string>
+    <string name="recovery_reassurance">Нічого не видалено. Повторне встановлення новішої версії має допомогти. Якщо не вдається, спершу збережи копію: це єдина копія на телефоні, її можна буде прочитати пізніше.</string>
     <string name="recovery_save_copy">Зберегти копію</string>
-    <string name="recovery_no_database">Немає файлу бази даних для копіювання.</string>
+    <string name="recovery_no_database">Немає файлу даних для копіювання.</string>
     <string name="recovery_saved">Збережено.</string>
     <string name="recovery_save_failed">Не вдалося зберегти: %1$s</string>
     <string name="recovery_open_failed">Не вдалося відкрити вибраний файл.</string>
-    <string name="recovery_wipe_failed">Не вдалося видалити дані. Можливо, частину змінено, але покладатися на це не варто; спробуй ще раз або очисть сховище застосунку в налаштуваннях Android.</string>
+    <string name="recovery_wipe_failed">Не вдалося видалити дані. Спробуй ще раз або очисть сховище застосунку в налаштуваннях Android.</string>
     <string name="recovery_delete_start_fresh">Видалити дані й почати з нуля</string>
     <string name="recovery_confirm_title">Видалити все, що позначено?</string>
-    <string name="recovery_confirm_saved">Копію збережено, тож дані можна буде прочитати пізніше. Усі позначені місця зникнуть із самого застосунку.</string>
-    <string name="recovery_confirm_unsaved">Копію не збережено. Усі місця, які будь-коли позначалися, зникнуть безповоротно, скасувати це неможливо.</string>
+    <string name="recovery_confirm_saved">Копію збережено, тож її можна буде відновити пізніше. Усі позначені місця буде видалено із застосунку.</string>
+    <string name="recovery_confirm_unsaved">Копію не збережено. Усі позначені місця зникнуть назавжди.</string>
     <string name="recovery_delete">Видалити</string>
     <string name="recovery_keep">Залишити</string>
 
     <!-- Settings: sections -->
     <string name="settings_title">Налаштування</string>
     <string name="settings_appearance_title">Вигляд</string>
-    <string name="settings_appearance_detail">Відповідає системі, якщо не вибрати іншу тему.</string>
     <string name="settings_theme_system">Системна</string>
     <string name="settings_theme_light">Світла</string>
     <string name="settings_theme_dark">Темна</string>
@@ -46,17 +45,17 @@
     <string name="settings_language_system">Як у системі</string>
 
     <string name="settings_passport_title">Паспорт</string>
-    <string name="settings_passport_detail">Візові відповіді на карті й у вкладці «Паспорт» стосуються цього паспорта.</string>
+    <string name="settings_passport_detail">Візові відповіді враховують цей паспорт.</string>
     <string name="settings_second_passport">Другий паспорт</string>
     <string name="settings_add_second_passport">Додати другий паспорт</string>
-    <string name="settings_dual_hint">Якщо в тебе подвійне громадянство, показується легша відповідь із двох паспортів</string>
+    <string name="settings_dual_hint">Показується паспорт із простішою відповіддю.</string>
     <string name="settings_remove_second_passport">Прибрати другий паспорт</string>
 
     <string name="settings_haptics_title">Вібровідгук</string>
     <string name="settings_haptics_toggle">Вібрувати під час позначення</string>
 
     <string name="settings_colours_title">Кольори карти</string>
-    <string name="settings_colours_detail">Якщо вибрати колір, що вже використовується, два кольори поміняються місцями.</string>
+    <string name="settings_colours_detail">Уже зайнятий колір міняється місцями з цим.</string>
     <string name="settings_status_been">Відвідано</string>
     <string name="settings_status_lived">Жив(ла)</string>
     <string name="settings_status_want">Хочу</string>
@@ -87,17 +86,17 @@
     <string name="settings_data_title">Дані про твої подорожі</string>
     <string name="settings_export">Експорт</string>
     <string name="settings_import">Імпорт</string>
-    <string name="settings_data_detail">Файл JSON, який можна зберігати де завгодно. Під час імпорту залишається новіший запис.</string>
+    <string name="settings_data_detail">Експортує файл JSON. Під час імпорту залишається новіший запис кожного місця.</string>
     <string name="settings_last_backup">Остання копія: %1$s</string>
     <string name="settings_last_backup_never">Остання копія: ніколи</string>
     <string name="settings_restore_button">Відновити з резервної копії Android</string>
-    <string name="settings_restore_detail">Резервне копіювання Android залишило на цьому телефоні знімок позначених тобою місць. Відновлення обʼєднує його з поточними даними, так само як імпорт файлу.</string>
+    <string name="settings_restore_detail">Знімок твоїх місць із резервної копії Android. Відновлення обʼєднує його з даними, як імпорт.</string>
     <string name="settings_visa_title">Дані про візи</string>
-    <string name="settings_visa_detail">Завантажує невеликі файли з GitHub, особисті дані не надсилаються. Перемикач керує лише щотижневою автоматичною перевіркою даних про візи та рекомендацій для мандрівників, яка виконується через Wi-Fi або іншу мережу без обмежень трафіку. Кнопка «Перевірити зараз» оновлює і те, і інше та працює в обох випадках. Нові дані застосовуються одразу.</string>
+    <string name="settings_visa_detail">Завантажує невеликі публічні файли з GitHub; нічого про тебе не надсилається. Перемикач задає щотижневу автоматичну перевірку (лише в мережі без обмежень трафіку). «Перевірити зараз» працює завжди.</string>
     <string name="settings_visa_checking">Перевірка…</string>
     <string name="settings_visa_result_current">Дані про візи вже актуальні.</string>
-    <string name="settings_visa_result_updated">Дані про візи оновлено, і вони вже використовуються.</string>
-    <string name="settings_visa_result_offline">Не вдалося звʼязатися із сервером. Перевір зʼєднання або повтори пізніше.</string>
+    <string name="settings_visa_result_updated">Дані про візи оновлено.</string>
+    <string name="settings_visa_result_offline">Не вдалося звʼязатися із сервером. Перевір зʼєднання.</string>
     <string name="settings_visa_result_unavailable">Оновлення зараз недоступне.</string>
     <string name="settings_visa_auto">Оновлювати дані про візи та рекомендації для мандрівників автоматично</string>
     <string name="settings_visa_last_checked">Остання перевірка: %1$s</string>
@@ -105,16 +104,16 @@
     <string name="settings_visa_check_now">Перевірити зараз</string>
     <string name="settings_visa_advisory_as_of">Рекомендації для мандрівників станом на %1$s</string>
     <string name="settings_advisory_result_current">Рекомендації для мандрівників уже актуальні.</string>
-    <string name="settings_advisory_result_not_published">Оновлення рекомендацій для мандрівників ще не опубліковано.</string>
+    <string name="settings_advisory_result_not_published">Оновлення рекомендацій ще немає.</string>
     <string name="settings_advisory_result_updated">Рекомендації для мандрівників оновлено.</string>
     <string name="settings_advisory_result_failed">Не вдалося оновити рекомендації для мандрівників.</string>
-    <string name="settings_advisory_result_newer_app">Рекомендації для мандрівників: для останнього файлу потрібна новіша версія застосунку.</string>
+    <string name="settings_advisory_result_newer_app">Рекомендаціям потрібна новіша версія застосунку.</string>
     <string name="settings_cancel">Скасувати</string>
 
     <string name="settings_import_title">Імпортувати цей файл?</string>
     <string name="settings_preview_added">Додано</string>
     <string name="settings_preview_updated">Оновлено</string>
-    <string name="settings_preview_skipped">Пропущено (вже актуально)</string>
+    <string name="settings_preview_skipped">Без змін</string>
     <string name="settings_preview_sample">напр. %1$s.</string>
     <string name="settings_preview_sample_more">напр. %1$s і ще %2$d.</string>
     <!-- The caveat issues are joined with the locale's list wording (ListFormatter) and end with this -->
@@ -142,7 +141,7 @@
     <string name="settings_danger_detail">Скасувати не можна. Спершу експортуй резервну копію.</string>
     <string name="settings_delete_everything">Видалити все</string>
     <string name="settings_delete_confirm_title">Видалити все?</string>
-    <string name="settings_delete_confirm_body">Усі позначені місця, твої паспорти та налаштування відображення буде стерто з цього телефона разом зі знімком, який зберігає резервне копіювання Android. Google може й надалі зберігати попередню резервну копію, доки Android не створить наступну — видалити її зараз можна в налаштуваннях резервного копіювання Android.</string>
+    <string name="settings_delete_confirm_body">Позначені місця, паспорти та налаштування відображення буде стерто з телефона, зокрема знімок резервного копіювання Android. Google може зберігати попередню копію, доки Android не створить нову; видали її в налаштуваннях резервного копіювання Android.</string>
     <string name="settings_delete">Видалити</string>
 
     <string name="settings_about_title">Про застосунок</string>
@@ -151,7 +150,7 @@
     <string name="settings_about_data_title">Про дані</string>
     <string name="settings_about_disclaimer">Незалежний застосунок: не повʼязаний із жодним урядом і не представляє жодного з них. Візові відповіді діють за паспортом і лише для громадян: посвідки на проживання та правила ЄС/Шенгену для членів родини не враховуються. Дані про візи адаптовано з Вікіпедії (CC BY-SA 4.0), рекомендації для мандрівників беруться від урядів США, Великої Британії та Німеччини. Усе це вбудовано в застосунок і, якщо не вимкнути, раз на тиждень оновлюється з GitHub Pages у мережі без обмежень трафіку; файли про візи перевіряються за підписом, рекомендації — лише за форматом і датою. Дані — це знімок, і вони можуть застаріти: перед поїздкою підтверди правила вʼїзду в офіційному урядовому джерелі.</string>
     <string name="settings_about_map_title">Дані карти</string>
-    <string name="settings_about_map">Кордони з Natural Earth (суспільне надбання), відображені за допомогою MapLibre. Уся карта вбудована в застосунок, тож працює без мережі й облікового запису.</string>
+    <string name="settings_about_map">Кордони з Natural Earth (суспільне надбання), відображені за допомогою MapLibre. Карта вбудована в застосунок і працює офлайн.</string>
     <string name="settings_about_backup_title">Резервні копії</string>
     <string name="settings_about_backup">Власне автоматичне резервне копіювання Android переносить знімок позначених тобою місць до облікового запису Google — цю копію створює система, застосунок сам нічого не вивантажує. Перевстановлений або новий телефон починає з порожнього стану: нічого не повертається, доки ти не торкнешся «Відновити». База даних, паспорти, твої налаштування та ідентифікатор встановлення до резервної копії не потрапляють узагалі. Якщо не хочеш цього, вимкни копіювання в налаштуваннях резервного копіювання Android.</string>
     <string name="settings_licences_button">Джерела даних і ліцензії</string>
@@ -175,7 +174,7 @@
     <string name="settings_source_advisory_body">Оцінки трьох урядів, які показуються для кожної країни. Застосунок показує їхній рівень попередження і до трьох їхніх власних речень про окремі регіони країни або що не радять їхати, дослівно; повний текст рекомендацій розміщено на сайті кожного уряду.</string>
     <string name="settings_source_us">Держдепартамент США (суспільне надбання)</string>
     <string name="settings_source_uk">Міністерство закордонних справ Великобританії (FCDO). Contains public sector information licensed under the Open Government Licence v3.0.</string>
-    <string name="settings_source_de">Reise- und Sicherheitshinweise: Auswärtiges Amt. Застосунок показує рівень попередження Auswärtiges Amt, короткий напис, дату і до трьох власних речень, що не радять їхати, дослівно; повний текст рекомендацій розміщено на сайті Auswärtiges Amt.</string>
+    <string name="settings_source_de">Reise- und Sicherheitshinweise: Auswärtiges Amt. Показано: рівень попередження, короткий напис, дату і до трьох власних речень, що не радять їхати, дослівно.</string>
     <string name="settings_licence_libraries">Бібліотеки</string>
 
     <!-- Backup transfer results -->
@@ -194,7 +193,7 @@
     <string name="backup_saved">Збережено: %1$s.</string>
     <string name="backup_saved_with_removals">Збережено: %1$s та %2$s.</string>
 
-    <string name="backup_import_nothing">Нічого змінювати — усе з цього файлу вже є тут.</string>
+    <string name="backup_import_nothing">Нічого імпортувати: усе вже тут.</string>
     <plurals name="backup_imported_new">
         <item quantity="one">Імпортовано %d нове місце.</item>
         <item quantity="few">Імпортовано %d нові місця.</item>
@@ -245,15 +244,15 @@
     <string name="backup_snapshot_gone">Цього знімка вже немає.</string>
     <string name="backup_write_open_failed">Не вдалося відкрити файл для запису.</string>
     <string name="backup_read_open_failed">Не вдалося відкрити файл для читання.</string>
-    <string name="backup_too_large">Цей файл надто великий для резервної копії BeyondBorders.</string>
+    <string name="backup_too_large">Файл завеликий для резервної копії.</string>
     <string name="backup_not_json">Цей файл не є JSON.</string>
     <string name="backup_wrong_format">Це не файл резервної копії BeyondBorders.</string>
-    <string name="backup_newer_version">Цю резервну копію створено новішою версією BeyondBorders (формат %1$d).</string>
+    <string name="backup_newer_version">Цю резервну копію створено в новішій версії застосунку (формат %1$d).</string>
     <string name="backup_no_places">У резервній копії немає місць.</string>
     <string name="welcome_skip">Пропустити</string>
     <string name="settings_passport_unset">Не вибрано</string>
     <string name="review_title">Подобається Beyond Borders?</string>
-    <string name="review_body">Позначено місць: %1$d. Beyond Borders безкоштовний, без реклами та стеження, тому оцінка в Google Play допомагає іншим мандрівникам його знайти. Кнопка відкриває сторінку в Play: торкнись там зірочок.</string>
+    <string name="review_body">Позначено місць: %1$d. Beyond Borders безкоштовний, без реклами та стеження; оцінка в Google Play допомагає іншим мандрівникам його знайти.</string>
     <string name="review_rate">Оцінити</string>
     <string name="review_later">Пізніше</string>
     <string name="review_never">Більше не питати</string>
@@ -262,5 +261,5 @@
     <string name="settings_partner_passport">Паспорт партнера</string>
     <string name="settings_add_partner_passport">Додати паспорт партнера</string>
     <string name="settings_remove_partner_passport">Прибрати паспорт партнера</string>
-    <string name="settings_partner_hint">Карта й список віз покажуть, куди ви обоє можете легко поїхати. Можна вказати лише один паспорт партнера: обери найменш обмежувальний для поїздки; другий паспорт не поєднується з ним. Посвідки на проживання та правила ЄС/Шенгену для членів родини застосунку невідомі.</string>
+    <string name="settings_partner_hint">Карта й список віз покажуть, куди ви обоє можете легко поїхати. Обери найменш обмежувальний паспорт партнера для поїздки; паспорти не поєднуються. Посвідки на проживання та правила ЄС/Шенгену для членів родини не враховано.</string>
 </resources>

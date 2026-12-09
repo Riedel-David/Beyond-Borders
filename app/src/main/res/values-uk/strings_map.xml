@@ -8,15 +8,15 @@
     <string name="map_share_action">Поділитися</string>
     <string name="map_share_style_title">Стиль зображення</string>
     <string name="map_share_cancel">Скасувати</string>
-    <string name="map_description">Карта світу. Торкнись країни чи території, щоб її вибрати.</string>
-    <string name="map_a11y_alternative">Ті самі дії доступні на вкладці «Паспорт» і в пошуку.</string>
+    <string name="map_description">Карта світу. Торкнись місця, щоб його вибрати.</string>
+    <string name="map_a11y_alternative">Також доступно на вкладці «Паспорт» і в пошуку.</string>
 
     <!-- Map: travel legend -->
     <string name="map_legend_short_visited">Відвідано</string>
     <string name="map_legend_short_lived">Жив(ла)</string>
     <string name="map_legend_short_wanted">Хочу</string>
     <string name="map_legend_chip">%1$s %2$d</string>
-    <string name="map_legend_nudge">Торкнись країни та обери «Відвідано», «Жив(ла)» або «Хочу»</string>
+    <string name="map_legend_nudge">Торкнись країни, щоб позначити її</string>
     <string name="map_legend_visited">Відвідано: %1$d</string>
     <string name="map_legend_lived">Жив(ла): %1$d</string>
     <string name="map_legend_wishlisted">Бажані: %1$d</string>
@@ -39,8 +39,8 @@
     </plurals>
 
     <!-- Map: region legend and card -->
-    <string name="map_region_legend_official">Кожен колір — регіон; насиченіший = більше відвідано</string>
-    <string name="map_region_legend_informal">Кожен колір — група країн; насиченіший = більше відвідано</string>
+    <string name="map_region_legend_official">Насиченіше = більше відвідано</string>
+    <string name="map_region_legend_informal">Насиченіше = більше відвідано</string>
     <string name="map_region_done_official">Завершено регіонів: %1$d із %2$d</string>
     <string name="map_region_done_informal">Завершено груп: %1$d із %2$d</string>
     <string name="map_region_card_done">Завершено: %1$d / %2$d</string>
@@ -58,7 +58,7 @@
 
     <!-- Map: selected place card -->
     <string name="map_no_data_either">Немає даних ні для одного з паспортів — перевір офіційні джерела перед поїздкою.</string>
-    <string name="map_no_data_this">Немає даних для цього паспорта — перевір офіційні джерела перед поїздкою.</string>
+    <string name="map_no_data_this">Немає даних для цього паспорта. Перевір офіційні джерела.</string>
     <string name="map_chip_been">Відвідано</string>
     <string name="map_chip_lived">Жив(ла)</string>
     <string name="map_chip_want">Хочу</string>
@@ -67,7 +67,7 @@
     <string name="share_style_bar_label">Смуга з підписом</string>
     <string name="share_style_bar_blurb">Логотип і статистика внизу</string>
     <string name="share_style_stamp_label">Значок у куті</string>
-    <string name="share_style_stamp_blurb">Компактний значок угорі ліворуч</string>
+    <string name="share_style_stamp_blurb">Маленький значок у кутку</string>
     <string name="share_style_stats_label">Картка статистики</string>
     <string name="share_style_stats_blurb">Лише цифри, без карти</string>
     <string name="share_of_the_world_caps">СВІТУ</string>
@@ -127,7 +127,6 @@
     <string name="widget_cfg_background_title">Тло картки</string>
     <string name="widget_cfg_background_filled">Суцільне</string>
     <string name="widget_cfg_background_transparent">Прозоре</string>
-    <string name="widget_cfg_preview_title">Розмір зразка</string>
     <string name="widget_cfg_add">Додати віджет</string>
     <string name="map_quick_add">Швидко додати</string>
 
@@ -135,7 +134,7 @@
     <string name="map_partner_state_on">Увімкнено</string>
     <string name="map_partner_state_off">Вимкнено</string>
     <string name="map_legend_partner">Куди можете обоє</string>
-    <string name="map_no_data_partner">Немає відповіді принаймні для одного з двох паспортів — перевір офіційні джерела перед поїздкою.</string>
+    <string name="map_no_data_partner">Немає відповіді для одного з паспортів. Перевір офіційні джерела.</string>
     <string name="map_show_in_list">Показати %1$s у списку</string>
     <string name="map_show_in_visa_list">Показати %1$s у списку «Куди я можу поїхати»</string>
     <string name="sheet_handle">Відомості про країну</string>

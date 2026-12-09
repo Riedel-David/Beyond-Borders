@@ -57,7 +57,7 @@
     <string name="visa_empty_wishlist">Добавь места в список желаний.</string>
     <string name="visa_empty_wishlist_filter">Ни одно место из списка желаний не подходит под фильтр «%1$s».</string>
     <string name="visa_unavailable_title">Нет визовых данных</string>
-    <string name="visa_unavailable_body">Встроенный список виз не удалось прочитать, поэтому в этом режиме нечего показать. На твою карту поездок это не влияет.</string>
+    <string name="visa_unavailable_body">Список виз не удалось прочитать. Твоя карта не затронута.</string>
 
     <!-- Summary card -->
     <string name="visa_summary_visa_free_of">"  из %1$d — без визы"</string>
@@ -80,11 +80,10 @@
     <string name="visa_partner_blocker_you">Здесь ограничение задаёт твой паспорт</string>
     <string name="visa_partner_blocker_partner">Здесь ограничение задаёт паспорт партнёра</string>
     <string name="visa_partner_blocker_none">Для вас обоих одинаково</string>
-    <string name="visa_partner_caveat">Только по паспортам: вид на жительство и правила ЕС/Шенгена для членов семьи не учитываются.</string>
+    <string name="visa_partner_caveat">Только паспорта; вид на жительство и правила ЕС/Шенгена для членов семьи игнорируются.</string>
     <string name="visa_partner_toggle">Режим партнёра: куда можем оба</string>
-    <string name="visa_summary_partner">Общий ответ для обоих паспортов</string>
+    <string name="visa_summary_partner">Оба паспорта вместе</string>
     <string name="visa_as_of_notice_partner">Общий ответ для обоих паспортов, данные на %1$s — перед бронированием сверься с официальными госорганами</string>
-    <string name="visa_outdated_soft">Эти данные от %1$s и могли устареть.</string>
     <string name="visa_outdated_strong">Этим данным больше года. Перед поездкой проверьте официальный источник.</string>
     <string name="visa_outdated_short">Эти данные могли устареть.</string>
     <string name="visa_outdated_unknown">Мы не знаем, насколько стары эти данные. Перед поездкой проверьте официальный источник.</string>

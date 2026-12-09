@@ -85,7 +85,7 @@ class DataFreshnessTest {
         val locale = Regex("values(-[a-z]{2,3}(-r[A-Z]{2})?)?")
         val dirs = File("src/main/res").listFiles { f -> f.isDirectory && locale.matches(f.name) }!!
         assertTrue(dirs.size > 1)
-        val names = listOf("visa_outdated_soft", "visa_outdated_strong", "advisory_outdated_soft", "advisory_outdated_strong", "visa_outdated_short", "visa_outdated_unknown", "visa_as_of_notice_undated", "visa_as_of_notice_two_undated", "visa_as_of_notice_partner_undated", "visa_summary_disclaimer_short_undated", "visa_outdated_short_strong", "visa_outdated_short_unknown")
+        val names = listOf("visa_outdated_strong", "advisory_outdated_soft", "advisory_outdated_strong", "visa_outdated_short", "visa_outdated_unknown", "visa_as_of_notice_undated", "visa_as_of_notice_two_undated", "visa_as_of_notice_partner_undated", "visa_summary_disclaimer_short_undated", "visa_outdated_short_strong", "visa_outdated_short_unknown")
         for (d in dirs) {
             val text = d.listFiles { f -> f.name.startsWith("strings") && f.extension == "xml" }!!
                 .joinToString("\n") { it.readText() }

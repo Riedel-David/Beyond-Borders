@@ -8,33 +8,32 @@
 
     <!-- Welcome -->
     <string name="welcome_title">Beyond Borders</string>
-    <string name="welcome_intro">Marque les lieux que tu as visités, ceux où tu as vécu ou ceux où tu veux aller, sur une carte de %1$d lieux. Des territoires comme le Groenland ou Porto Rico comptent à part, séparément du pays dont ils dépendent.</string>
+    <string name="welcome_intro">Marque les lieux que tu as visités, où tu as vécu ou où tu veux aller, sur une carte de %1$d lieux. Des territoires comme le Groenland comptent à part de leur pays.</string>
     <string name="welcome_intro_bare">Marque les lieux que tu as visités, ceux où tu as vécu ou ceux où tu veux aller.</string>
     <string name="welcome_privacy">Rien de ce que tu marques ne nous est envoyé. Pas de compte, pas de serveur. L\'app télécharge seulement des mises à jour publiques des données de visa et des avis aux voyageurs et n\'envoie rien sur toi. (La sauvegarde d\'Android peut quand même inclure tes données si elle est activée.)</string>
-    <string name="welcome_passport_hint">Les conditions de visa s\'affichent pour un passeport à la fois. Choisis le tien ; tu pourras le changer plus tard dans les Paramètres.</string>
+    <string name="welcome_passport_hint">Les infos visa valent pour un seul passeport. Choisis le tien ; tu pourras le changer dans les Paramètres.</string>
     <string name="welcome_get_started">Commencer</string>
 
     <!-- Database recovery -->
     <string name="recovery_title">Tes données de voyage ne peuvent pas être ouvertes</string>
-    <string name="recovery_explanation">Cette version de Beyond Borders ne sait pas lire les données déjà présentes sur ton téléphone. En général, cela veut dire qu\'une ancienne version de l\'app a été installée par-dessus les données d\'une version plus récente.</string>
-    <string name="recovery_reassurance">Rien n\'a été supprimé, et l\'app ne supprimera rien d\'elle-même. Réinstaller la version plus récente devrait ouvrir les données normalement. Si ce n\'est pas possible, enregistre d\'abord une copie des données : elle pourra être relue plus tard, et c\'est la seule copie qui existe sur ce téléphone.</string>
+    <string name="recovery_explanation">Cette version ne sait pas lire les données de ton téléphone, en général parce qu\'une ancienne version a été installée par-dessus une plus récente.</string>
+    <string name="recovery_reassurance">Rien n\'a été supprimé. Réinstaller la version plus récente devrait régler le problème. Sinon, enregistre d\'abord une copie : c\'est la seule sur ce téléphone et elle pourra être relue plus tard.</string>
     <string name="recovery_save_copy">Enregistrer une copie</string>
-    <string name="recovery_no_database">Il n\'y a aucun fichier de base de données à copier.</string>
+    <string name="recovery_no_database">Aucun fichier de données à copier.</string>
     <string name="recovery_saved">Enregistré.</string>
     <string name="recovery_save_failed">Échec de l\'enregistrement : %1$s</string>
     <string name="recovery_open_failed">Impossible d\'ouvrir le fichier choisi.</string>
-    <string name="recovery_wipe_failed">Impossible de supprimer les données. Rien n\'a été modifié de façon fiable ; réessaie, ou vide le stockage de l\'app dans les paramètres d\'Android.</string>
+    <string name="recovery_wipe_failed">Impossible de supprimer les données. Réessaie, ou vide le stockage de l\'app dans les paramètres d\'Android.</string>
     <string name="recovery_delete_start_fresh">Supprimer les données et repartir de zéro</string>
     <string name="recovery_confirm_title">Supprimer tout ce que tu as marqué ?</string>
-    <string name="recovery_confirm_saved">Tu as enregistré une copie, elle pourra donc être relue plus tard. Tous les lieux marqués disparaîtront de l\'app elle-même.</string>
-    <string name="recovery_confirm_unsaved">Tu n\'as pas enregistré de copie. Tous les lieux que tu as marqués seront définitivement perdus, sans possibilité d\'annuler.</string>
+    <string name="recovery_confirm_saved">Tu as enregistré une copie, elle pourra donc être relue plus tard. Tous les lieux marqués seront retirés de l\'app.</string>
+    <string name="recovery_confirm_unsaved">Aucune copie enregistrée. Tous les lieux marqués seront définitivement perdus.</string>
     <string name="recovery_delete">Supprimer</string>
     <string name="recovery_keep">Conserver</string>
 
     <!-- Settings: sections -->
     <string name="settings_title">Paramètres</string>
     <string name="settings_appearance_title">Apparence</string>
-    <string name="settings_appearance_detail">Suit le système, sauf si tu en choisis une.</string>
     <string name="settings_theme_system">Système</string>
     <string name="settings_theme_light">Clair</string>
     <string name="settings_theme_dark">Sombre</string>
@@ -46,17 +45,17 @@
     <string name="settings_language_system">Par défaut du système</string>
 
     <string name="settings_passport_title">Passeport</string>
-    <string name="settings_passport_detail">Les infos visa de la carte et de l\'onglet Passeport valent pour ce passeport.</string>
+    <string name="settings_passport_detail">Les infos visa utilisent ce passeport.</string>
     <string name="settings_second_passport">Deuxième passeport</string>
     <string name="settings_add_second_passport">Ajouter un deuxième passeport</string>
-    <string name="settings_dual_hint">Avec une double nationalité, c\'est le passeport qui donne la réponse la plus simple qui s\'applique</string>
+    <string name="settings_dual_hint">Affiche le passeport à la réponse la plus simple.</string>
     <string name="settings_remove_second_passport">Retirer le deuxième passeport</string>
 
     <string name="settings_haptics_title">Retour haptique</string>
     <string name="settings_haptics_toggle">Vibrer lors du marquage</string>
 
     <string name="settings_colours_title">Couleurs de la carte</string>
-    <string name="settings_colours_detail">Choisir une couleur déjà utilisée échange les deux.</string>
+    <string name="settings_colours_detail">Une couleur déjà utilisée est échangée avec l\'autre.</string>
     <string name="settings_status_been">Visité</string>
     <string name="settings_status_lived">Habité</string>
     <string name="settings_status_want">Envie</string>
@@ -87,17 +86,17 @@
     <string name="settings_data_title">Tes données de voyage</string>
     <string name="settings_export">Exporter</string>
     <string name="settings_import">Importer</string>
-    <string name="settings_data_detail">Un fichier JSON que tu peux ranger où tu veux. À l\'import, l\'entrée la plus récente l\'emporte.</string>
+    <string name="settings_data_detail">Exporte un fichier JSON. À l\'import, l\'entrée la plus récente de chaque lieu est conservée.</string>
     <string name="settings_last_backup">Dernière sauvegarde : %1$s</string>
     <string name="settings_last_backup_never">Dernière sauvegarde : jamais</string>
     <string name="settings_restore_button">Restaurer depuis la sauvegarde d\'Android</string>
-    <string name="settings_restore_detail">La sauvegarde d\'Android a laissé sur ce téléphone un instantané des lieux que tu as marqués. La restauration le fusionne avec les données actuelles, exactement comme l\'import d\'un fichier.</string>
+    <string name="settings_restore_detail">Un instantané de tes lieux issu de la sauvegarde d\'Android. La restauration le fusionne, comme un import.</string>
     <string name="settings_visa_title">Données de visa</string>
-    <string name="settings_visa_detail">Télécharge de petits fichiers depuis GitHub, sans envoyer aucune donnée personnelle. Le commutateur ne commande que la vérification automatique hebdomadaire des données de visa et des avis aux voyageurs, qui ne se fait qu\'en Wi-Fi ou sur un autre réseau sans limite de données. « Vérifier maintenant » met à jour les deux et fonctionne dans les deux cas. Les nouvelles données sont utilisées aussitôt.</string>
+    <string name="settings_visa_detail">Télécharge de petits fichiers publics depuis GitHub ; rien sur toi n\'est envoyé. Le commutateur règle la vérification automatique hebdomadaire (réseau sans limite de données uniquement). « Vérifier maintenant » fonctionne toujours.</string>
     <string name="settings_visa_checking">Vérification…</string>
     <string name="settings_visa_result_current">Les données de visa sont déjà à jour.</string>
-    <string name="settings_visa_result_updated">Données de visa mises à jour et déjà utilisées.</string>
-    <string name="settings_visa_result_offline">Serveur injoignable. Vérifie ta connexion ou réessaie plus tard.</string>
+    <string name="settings_visa_result_updated">Données de visa mises à jour.</string>
+    <string name="settings_visa_result_offline">Serveur injoignable. Vérifie ta connexion.</string>
     <string name="settings_visa_result_unavailable">Mise à jour indisponible pour le moment.</string>
     <string name="settings_visa_auto">Mettre à jour les données de visa et les avis aux voyageurs automatiquement</string>
     <string name="settings_visa_last_checked">Dernière vérification : %1$s</string>
@@ -105,16 +104,16 @@
     <string name="settings_visa_check_now">Vérifier maintenant</string>
     <string name="settings_visa_advisory_as_of">Avis aux voyageurs en date du %1$s</string>
     <string name="settings_advisory_result_current">Les avis aux voyageurs sont déjà à jour.</string>
-    <string name="settings_advisory_result_not_published">Aucune mise à jour des avis aux voyageurs n\'a encore été publiée.</string>
+    <string name="settings_advisory_result_not_published">Aucune mise à jour des avis publiée pour l\'instant.</string>
     <string name="settings_advisory_result_updated">Avis aux voyageurs mis à jour.</string>
     <string name="settings_advisory_result_failed">Impossible d\'actualiser les avis aux voyageurs.</string>
-    <string name="settings_advisory_result_newer_app">Avis aux voyageurs : le dernier fichier nécessite une version plus récente de l\'application.</string>
+    <string name="settings_advisory_result_newer_app">Les avis nécessitent une version plus récente de l\'app.</string>
     <string name="settings_cancel">Annuler</string>
 
     <string name="settings_import_title">Importer ce fichier ?</string>
     <string name="settings_preview_added">Ajoutés</string>
     <string name="settings_preview_updated">Mis à jour</string>
-    <string name="settings_preview_skipped">Ignorés (déjà à jour)</string>
+    <string name="settings_preview_skipped">Inchangés</string>
     <string name="settings_preview_sample">p. ex. %1$s.</string>
     <string name="settings_preview_sample_more">p. ex. %1$s et %2$d autres.</string>
     <!-- The caveat issues are joined with the locale's list wording (ListFormatter) and end with this -->
@@ -139,7 +138,7 @@
     <string name="settings_danger_detail">Irréversible. Exporte d\'abord une sauvegarde.</string>
     <string name="settings_delete_everything">Tout supprimer</string>
     <string name="settings_delete_confirm_title">Tout supprimer ?</string>
-    <string name="settings_delete_confirm_body">Tous les lieux que tu as marqués, tes passeports et tes paramètres d\'affichage sont effacés de ce téléphone, ainsi que l\'instantané conservé par la sauvegarde d\'Android. Google peut encore détenir une sauvegarde plus ancienne jusqu\'à la prochaine sauvegarde d\'Android ; tu peux la supprimer dès maintenant dans les paramètres de sauvegarde d\'Android.</string>
+    <string name="settings_delete_confirm_body">Tes lieux marqués, tes passeports et tes paramètres d\'affichage sont effacés de ce téléphone, y compris l\'instantané de la sauvegarde d\'Android. Google peut garder une sauvegarde plus ancienne jusqu\'à ce qu\'Android en fasse une nouvelle ; supprime-la dans les paramètres de sauvegarde d\'Android.</string>
     <string name="settings_delete">Supprimer</string>
 
     <string name="settings_about_title">À propos</string>
@@ -148,7 +147,7 @@
     <string name="settings_about_data_title">À propos des données</string>
     <string name="settings_about_disclaimer">Une app indépendante, liée à aucun gouvernement et n\'en représentant aucun. Les réponses sur les visas valent par passeport, pour les seuls ressortissants : les titres de séjour et les règles UE/Schengen pour les membres de famille ne sont pas couverts. Les données de visa sont adaptées de Wikipédia (CC BY-SA 4.0) ; les avis aux voyageurs viennent des gouvernements américain, britannique et allemand. Les deux sont intégrés à l\'app et, sauf si tu le désactives, mis à jour chaque semaine depuis GitHub Pages sur un réseau sans limite de données ; les fichiers de visa sont vérifiés par signature, les avis seulement pour leur format et leur date. Les données sont un instantané et peuvent être périmées : confirme les conditions d\'entrée auprès de la source officielle du gouvernement avant de voyager.</string>
     <string name="settings_about_map_title">Données cartographiques</string>
-    <string name="settings_about_map">Frontières de Natural Earth (domaine public), dessinées avec MapLibre. Toute la carte est intégrée à l\'app, elle fonctionne donc sans réseau et sans compte.</string>
+    <string name="settings_about_map">Frontières de Natural Earth (domaine public), dessinées avec MapLibre. La carte est intégrée, elle fonctionne donc hors ligne.</string>
     <string name="settings_about_backup_title">Sauvegardes</string>
     <string name="settings_about_backup">La sauvegarde automatique d\'Android transmet un instantané des lieux que tu as marqués à ton compte Google : c\'est le système qui crée cette copie, l\'app n\'envoie jamais rien elle-même. Un téléphone réinstallé ou neuf démarre vide : rien n\'est remis en place tant que tu n\'appuies pas sur Restaurer. La base de données, tes passeports, tes paramètres et un identifiant propre à chaque installation restent entièrement hors de la sauvegarde. Désactive-la dans les paramètres de sauvegarde d\'Android si tu préfères.</string>
     <string name="settings_licences_button">Sources de données et licences</string>
@@ -172,7 +171,7 @@
     <string name="settings_source_advisory_body">Évaluations de trois gouvernements, affichées pour chaque pays. L\'app montre leur niveau d\'alerte et jusqu\'à trois de leurs propres phrases sur des régions du pays ou déconseillant de voyager, citées mot pour mot ; l\'avis complet se trouve sur le site de chaque gouvernement.</string>
     <string name="settings_source_us">Département d\'État américain (domaine public)</string>
     <string name="settings_source_uk">Foreign, Commonwealth &amp; Development Office britannique. Contains public sector information licensed under the Open Government Licence v3.0.</string>
-    <string name="settings_source_de">Reise- und Sicherheitshinweise: Auswärtiges Amt. L\'app affiche le niveau d\'alerte de l\'Auswärtiges Amt avec son libellé court, sa date et jusqu\'à trois de ses propres phrases déconseillant de voyager, citées mot pour mot ; l\'avis complet se trouve sur le site de l\'Auswärtiges Amt.</string>
+    <string name="settings_source_de">Reise- und Sicherheitshinweise: Auswärtiges Amt. Affichés : niveau d\'alerte, libellé court, date et jusqu\'à trois de ses propres phrases déconseillant de voyager, citées mot pour mot.</string>
     <string name="settings_licence_libraries">Bibliothèques</string>
 
     <!-- Backup transfer results -->
@@ -189,7 +188,7 @@
     <string name="backup_saved">Enregistré : %1$s.</string>
     <string name="backup_saved_with_removals">Enregistré : %1$s et %2$s.</string>
 
-    <string name="backup_import_nothing">Rien à modifier : tout ce qui est dans ce fichier est déjà là.</string>
+    <string name="backup_import_nothing">Rien à importer : tout est déjà là.</string>
     <plurals name="backup_imported_new">
         <item quantity="one">%d nouveau lieu importé.</item>
         <item quantity="many">%d nouveaux lieux importés.</item>
@@ -234,15 +233,15 @@
     <string name="backup_snapshot_gone">Cet instantané n\'existe plus.</string>
     <string name="backup_write_open_failed">Impossible d\'ouvrir le fichier en écriture.</string>
     <string name="backup_read_open_failed">Impossible d\'ouvrir le fichier en lecture.</string>
-    <string name="backup_too_large">Ce fichier est bien trop volumineux pour être une sauvegarde BeyondBorders.</string>
+    <string name="backup_too_large">Ce fichier est trop volumineux pour une sauvegarde.</string>
     <string name="backup_not_json">Ce fichier n\'est pas du JSON.</string>
     <string name="backup_wrong_format">Ce n\'est pas un fichier de sauvegarde BeyondBorders.</string>
-    <string name="backup_newer_version">Cette sauvegarde a été créée par une version plus récente de BeyondBorders (format %1$d).</string>
+    <string name="backup_newer_version">Cette sauvegarde vient d\'une version plus récente de l\'app (format %1$d).</string>
     <string name="backup_no_places">La sauvegarde ne contient aucun lieu.</string>
     <string name="welcome_skip">Passer pour l\'instant</string>
     <string name="settings_passport_unset">Non défini</string>
     <string name="review_title">Tu aimes Beyond Borders ?</string>
-    <string name="review_body">Tu as marqué %1$d lieux comme visités. Beyond Borders est gratuite, sans publicité ni suivi : une note sur Google Play aide d’autres voyageurs à la trouver. Le bouton ouvre la page Play : touche-y les étoiles.</string>
+    <string name="review_body">Tu as marqué %1$d lieux comme visités. Beyond Borders est gratuite, sans publicité ni suivi : une note sur Google Play aide d’autres voyageurs à la trouver.</string>
     <string name="review_rate">Noter</string>
     <string name="review_later">Plus tard</string>
     <string name="review_never">Ne plus demander</string>
@@ -251,5 +250,5 @@
     <string name="settings_partner_passport">Passeport du partenaire de voyage</string>
     <string name="settings_add_partner_passport">Ajouter un passeport de partenaire de voyage</string>
     <string name="settings_remove_partner_passport">Retirer le passeport de partenaire de voyage</string>
-    <string name="settings_partner_hint">La carte et la liste des visas montrent alors où vous pouvez tous les deux voyager facilement. Tu peux saisir un seul passeport de partenaire de voyage : choisis le moins restrictif pour le voyage ; un second passeport n\'est pas combiné. Les titres de séjour et les règles UE/Schengen pour les membres de famille ne sont pas connus de l\'app.</string>
+    <string name="settings_partner_hint">La carte et la liste des visas montrent où vous pouvez tous les deux voyager facilement. Choisis le passeport de partenaire le moins restrictif pour le voyage ; les passeports ne sont pas combinés. Titres de séjour et règles UE/Schengen pour les familles non pris en compte.</string>
 </resources>
