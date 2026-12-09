@@ -246,6 +246,15 @@ jobs:
             gh pr close "$N" --delete-branch --comment "Superseded by $BRANCH."
           done
 
+          # The hold check runs before the PR is written: it appends this week's warning set to the body
+          # (a machine-readable block) and holds only on warnings absent from the last MERGED advisory data PR.
+          # A baseline that cannot be fetched or read holds on any warning, as before.
+          if ! gh pr list --state merged --base main --search 'head:data/advisory-' --limit 10 --json body,mergedAt,headRefName --jq '[.[] | select(.headRefName | startswith("data/advisory-"))]' > "$RUNNER_TEMP/prev-prs.json"; then
+            echo "::notice::Could not read the previous merged advisory data PR; any build warning will hold this PR."
+            echo '[]' > "$RUNNER_TEMP/prev-prs.json"
+          fi
+          python3 -I tools/ci/auto_merge_hold.py advisory "$RUNNER_TEMP/body.md" "$RUNNER_TEMP/quarantine.json" "$RUNNER_TEMP/build.log" --baseline "$RUNNER_TEMP/prev-prs.json" > "$RUNNER_TEMP/hold.txt" || echo "the hold check crashed" > "$RUNNER_TEMP/hold.txt"
+
           if [ -n "$(gh pr list --state open --head "$BRANCH" --json number --jq '.[].number')" ]; then
             gh pr edit "$BRANCH" --body-file "$RUNNER_TEMP/body.md"
           else
@@ -256,9 +265,8 @@ jobs:
           # Start the required checks on the pushed head commit.
           gh workflow run ci.yml --ref "$BRANCH"
 
-          # Data PRs only. A PR that looks unusual is held for a human (the reason goes in its body);
+          # Data PRs only (hold check above). A PR that looks unusual is held for a human (the reason goes in its body);
           # otherwise auto-merge is armed and the PR merges when test and lint pass. Never fails the job.
-          python3 -I tools/ci/auto_merge_hold.py advisory "$RUNNER_TEMP/body.md" "$RUNNER_TEMP/quarantine.json" "$RUNNER_TEMP/build.log" > "$RUNNER_TEMP/hold.txt" || echo "the hold check crashed" > "$RUNNER_TEMP/hold.txt"
           bash tools/ci/enable_auto_merge.sh "$BRANCH" "$RUNNER_TEMP/body.md" "$RUNNER_TEMP/hold.txt"
 
       - name: Explain the failure
