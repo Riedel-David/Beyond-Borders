@@ -1118,7 +1118,7 @@ def main() -> int:
             thin.append(code)
             usage.thin.add(code)
             print(f"SKIPPED {e}")
-        except (SystemExit, KeyError, TypeError, ValueError) as e:
+        except (SystemExit, Exception) as e:
             # One passport failing on its own must not stop the other 197: its
             # published file stays as it is and the build notes say so. A failure
             # in many passports at once is a rules or schema problem, not one odd
@@ -1127,7 +1127,9 @@ def main() -> int:
             try:
                 old = json.loads(asset_path(code).read_text(encoding="utf-8"))["asOf"]
             except (OSError, ValueError, KeyError, TypeError):
-                old = None
+                # A file that exists but cannot be read is as stuck as an old one: a
+                # sentinel makes the age guard fatal. No file at all stays report-only.
+                old = "unreadable" if asset_path(code).exists() else None
             if old is not None:
                 usage.carried_as_of[code] = old
             print(f"FAILED {code} (kept file asOf {old}): {usage.carried[code]}")

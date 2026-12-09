@@ -213,6 +213,36 @@ class FullBuild(unittest.TestCase):
         self.assertEqual(1, len(build_visa.carried_age_problems(
             usage, build_visa.date(2026, 12, 9))))
 
+    def test_any_exception_in_one_passport_carries_it_forward(self):
+        real = build_visa.build
+
+        def flaky(code, *args, **kw):
+            if code == "FR":
+                raise AttributeError("odd shape")
+            return real(code, *args, **kw)
+
+        with mock.patch.object(build_visa, "build", flaky), \
+                contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(0, self.run_main_loud())
+
+    def test_a_carried_file_that_is_unreadable_fails_the_run_but_a_missing_one_does_not(self):
+        real = build_visa.build
+
+        def flaky(code, *args, **kw):
+            if code == "FR":
+                raise SystemExit("forced")
+            return real(code, *args, **kw)
+
+        (self.assets / "visa_fr.json").write_text("not json")
+        with mock.patch.object(build_visa, "build", flaky), \
+                contextlib.redirect_stdout(io.StringIO()):
+            with self.assertRaises(SystemExit):
+                self.run_main_loud()
+        (self.assets / "visa_fr.json").unlink()
+        with mock.patch.object(build_visa, "build", flaky), \
+                contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(0, self.run_main_loud())
+
     def test_many_passports_failing_is_still_fatal_and_writes_nothing(self):
         before = snapshot(self.assets, self.docs)
 
