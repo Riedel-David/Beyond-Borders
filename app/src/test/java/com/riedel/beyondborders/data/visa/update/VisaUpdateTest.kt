@@ -31,13 +31,14 @@ class VisaUpdateTest {
         entries: Map<String, ManifestEntry>,
         manifestVersion: Int = 1,
         dataFormat: Int = 1,
+        generatedAt: String = "2026-11-15T07:00:00Z",
     ): String {
         val p = org.json.JSONObject()
         entries.forEach { (c, e) ->
             p.put(c, org.json.JSONObject().put("file", e.file).put("sha256", e.sha256).put("bytes", e.bytes).put("asOf", e.asOf))
         }
         return org.json.JSONObject().put("manifestVersion", manifestVersion).put("dataFormat", dataFormat)
-            .put("generatedAt", "x").put("passports", p).toString()
+            .put("generatedAt", generatedAt).put("passports", p).toString()
     }
 
     // --- parseManifest ---------------------------------------------------------
@@ -241,6 +242,166 @@ class VisaUpdateTest {
         assertEquals(setOf("FR"), store.codes())
     }
 
+    // --- generatedAt bound (replay) -----------------------------------------------
+
+    private fun parsedAt(generatedAt: String?): Manifest? {
+        val raw = org.json.JSONObject(manifestJson(emptyMap()))
+        if (generatedAt == null) raw.remove("generatedAt") else raw.put("generatedAt", generatedAt)
+        return parseManifest(raw.toString(), TODAY)
+    }
+
+    @Test
+    fun `a fresh generatedAt passes`() {
+        assertTrue(parsedAt("2026-11-14T07:00:00+01:00") != null)
+    }
+
+    @Test
+    fun `a manifest exactly 90 days old passes and 91 days is rejected`() {
+        assertTrue(parsedAt("2026-08-17T12:00:00Z") != null)
+        assertNull(parsedAt("2026-08-16T23:59:59Z"))
+    }
+
+    @Test
+    fun `a missing or garbage generatedAt is rejected`() {
+        assertNull(parsedAt(null))
+        assertNull(parsedAt("x"))
+        assertNull(parsedAt("2026-11-15"))
+    }
+
+    @Test
+    fun `a generatedAt more than two days ahead is rejected and two days passes`() {
+        assertTrue(parsedAt("2026-11-17T23:00:00Z") != null)
+        assertNull(parsedAt("2026-11-18T00:00:00Z"))
+    }
+
+    @Test
+    fun `a stale signed manifest fetches nothing and deletes nothing`() {
+        val store = FakeStore(mapOf("US" to json("US", "2026-01-01")))
+        val files = HashMap(site("FR" to "2026-11-11"))
+        files[MANIFEST_FILE] = manifestJson(
+            mapOf("FR" to entryFor(json("FR", "2026-11-11"), "FR", "2026-11-11")),
+            generatedAt = "2026-01-01T00:00:00Z",
+        ).toByteArray()
+        files[SIGNATURE_FILE] = sign(files[MANIFEST_FILE]!!)
+        val requested = ArrayList<String>()
+        val spy = object : VisaFetcher {
+            override fun fetch(file: String, maxBytes: Int): ByteArray {
+                requested += file
+                return files.getValue(file)
+            }
+        }
+        val r = runUpdate(spy, store, setOf("FR"), { "2026-01-01" }, { TODAY }, publicKeys = testKeys)
+        assertFalse(r.manifestSeen)
+        assertFalse(r.ioFailure)
+        assertTrue(r.applied.isEmpty())
+        assertTrue(r.deleted.isEmpty())
+        assertEquals(setOf("US"), store.codes())
+        assertEquals(listOf(MANIFEST_FILE, SIGNATURE_FILE).toSet(), requested.toSet())
+    }
+
+    // --- highest-seen generatedAt ------------------------------------------------------
+
+    /** A signed manifest for [passports] generated at [generatedAt]. */
+    private fun signedSite(generatedAt: String, vararg passports: Pair<String, String>): Map<String, ByteArray> {
+        val files = HashMap(site(*passports))
+        val entries = passports.associate { (c, a) -> c to entryFor(json(c, a), c, a) }
+        files[MANIFEST_FILE] = manifestJson(entries, generatedAt = generatedAt).toByteArray()
+        files[SIGNATURE_FILE] = sign(files[MANIFEST_FILE]!!)
+        return files
+    }
+
+    private class Seen(var value: String? = null) {
+        var writes = 0
+        val get: () -> String? = { value }
+        val set: (String) -> Unit = { value = it; writes++ }
+    }
+
+    private fun runWith(files: Map<String, ByteArray>, store: FakeStore, seen: Seen, keys: List<String> = testKeys) =
+        runUpdate(FakeFetcher(files), store, setOf("FR"), { "2026-01-01" }, { TODAY }, publicKeys = keys,
+            highestSeen = seen.get, recordHighest = seen.set)
+
+    @Test
+    fun `an older signed manifest is rejected and the stored passports survive`() {
+        // The 60-day-old manifest predates FR being listed; without the rule FR would be deleted.
+        val store = FakeStore(mapOf("FR" to json("FR", "2026-11-11")))
+        val seen = Seen("2026-11-15T07:00:00Z")
+        val r = runWith(signedSite("2026-09-16T07:00:00Z", "US" to "2026-09-10"), store, seen)
+        assertFalse(r.manifestSeen)
+        assertFalse(r.ioFailure)
+        assertTrue(r.deleted.isEmpty())
+        assertEquals(setOf("FR"), store.codes())
+        assertEquals("2026-11-15T07:00:00Z", seen.value)
+    }
+
+    @Test
+    fun `a manifest dated tomorrow is accepted but records nothing and a normal one follows`() {
+        val seen = Seen("2026-11-10T07:00:00Z")
+        val r1 = runWith(signedSite("2026-11-16T07:00:00Z", "FR" to "2026-11-11"), FakeStore(), seen)
+        assertTrue(r1.manifestSeen)
+        assertEquals(0, seen.writes)
+        val r2 = runWith(signedSite("2026-11-15T07:00:00Z", "FR" to "2026-11-11"), FakeStore(), seen)
+        assertTrue(r2.manifestSeen)
+        assertEquals("2026-11-15T07:00:00Z", seen.value)
+    }
+
+    @Test
+    fun `an equal generatedAt is accepted`() {
+        val seen = Seen("2026-11-15T07:00:00Z")
+        val r = runWith(signedSite("2026-11-15T07:00:00Z", "FR" to "2026-11-11"), FakeStore(), seen)
+        assertTrue(r.manifestSeen)
+        assertEquals(listOf("FR"), r.applied)
+    }
+
+    @Test
+    fun `a newer generatedAt is accepted and advances the stored value`() {
+        val seen = Seen("2026-11-10T07:00:00Z")
+        val r = runWith(signedSite("2026-11-15T07:00:00Z", "FR" to "2026-11-11"), FakeStore(), seen)
+        assertTrue(r.manifestSeen)
+        assertEquals("2026-11-15T07:00:00Z", seen.value)
+    }
+
+    @Test
+    fun `a first manifest records its generatedAt`() {
+        val seen = Seen()
+        runWith(signedSite("2026-11-14T08:00:00+01:00", "FR" to "2026-11-11"), FakeStore(), seen)
+        assertEquals("2026-11-14T07:00:00Z", seen.value)
+    }
+
+    @Test
+    fun `the value is recorded even when a download then fails`() {
+        val seen = Seen()
+        val files = signedSite("2026-11-15T07:00:00Z", "FR" to "2026-11-11") - "visa_fr.json"
+        val r = runWith(files, FakeStore(), seen)
+        assertTrue(r.ioFailure)
+        assertEquals("2026-11-15T07:00:00Z", seen.value)
+    }
+
+    @Test
+    fun `a failed signature never advances the stored value`() {
+        val seen = Seen("2026-11-10T07:00:00Z")
+        val other = java.util.Base64.getEncoder().encodeToString(
+            java.security.KeyPairGenerator.getInstance("EC").apply { initialize(java.security.spec.ECGenParameterSpec("secp256r1")) }.generateKeyPair().public.encoded,
+        )
+        runWith(signedSite("2026-11-15T07:00:00Z", "FR" to "2026-11-11"), FakeStore(), seen, keys = listOf(other))
+        assertEquals("2026-11-10T07:00:00Z", seen.value)
+        assertEquals(0, seen.writes)
+    }
+
+    @Test
+    fun `a rejected manifest never advances the stored value`() {
+        val seen = Seen("2026-11-10T07:00:00Z")
+        runWith(signedSite("2026-01-01T07:00:00Z", "FR" to "2026-11-11"), FakeStore(), seen)
+        runWith(signedSite("2026-12-30T07:00:00Z", "FR" to "2026-11-11"), FakeStore(), seen)
+        assertEquals(0, seen.writes)
+        assertEquals("2026-11-10T07:00:00Z", seen.value)
+    }
+
+    @Test
+    fun `resetAll keeps the highest seen key`() {
+        assertTrue(com.riedel.beyondborders.settings.SettingsStore.KEY_VISA_HIGHEST_GENERATED_AT in
+            com.riedel.beyondborders.settings.SettingsStore.KEPT_KEYS)
+    }
+
     @Test
     fun `a missing signature rejects the manifest and keeps stored data`() {
         val store = FakeStore(mapOf("US" to json("US", "2026-01-01")))
@@ -396,7 +557,7 @@ class VisaUpdateTest {
 
     @Test
     fun `a malformed manifest entry keeps the stored copy`() {
-        val raw = """{"manifestVersion":1,"dataFormat":1,"passports":{"FR":{"file":"nope"}}}"""
+        val raw = """{"manifestVersion":1,"dataFormat":1,"generatedAt":"2026-11-15T07:00:00Z","passports":{"FR":{"file":"nope"}}}"""
         val m = parseManifest(raw, TODAY)!!
         val plan = planFetches(m, setOf("FR"), mapOf("FR" to "2026-11-01"), oldBundle, TODAY)
         assertTrue(plan.delete.isEmpty())

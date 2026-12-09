@@ -110,6 +110,17 @@ minutes, so right after a deploy a device can briefly get an old `manifest.json`
 the user sees "offline"): either way nothing is downloaded or deleted, and bundled and stored data stay.
 There is no unsigned fallback. An empty `MANIFEST_PUBLIC_KEYS` would reject everything.
 
+A valid signature alone would let an old signed manifest verify for ever, and a stale one lacks passports
+added since, so the app would delete their stored copies. The manifest's `generatedAt` must therefore be
+ISO-8601 with an offset (`make_site.py` writes it), and the app ignores a manifest whose `generatedAt` is
+missing, unparseable, more than 90 days old or more than 2 days in the future (compared by UTC date). It also
+persists the newest `generatedAt` it has ever accepted (`SettingsStore`, kept by *Delete everything*) and
+ignores any manifest strictly older than that (a manifest dated after today is accepted but never recorded);
+an equal one is fine, so re-running a publish works. An
+ignored manifest behaves like an unrecognised one: nothing is downloaded or deleted and no retry is
+scheduled. Clearing app data or reinstalling loses that mark, and replay protection then falls back to the 90-day bound
+alone. Consequently `make_site.py --generated-at` with an old date produces a manifest that apps ignore.
+
 One-time key setup (on your machine; the private key never goes into the repo):
 
 ```bash

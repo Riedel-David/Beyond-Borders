@@ -3,8 +3,11 @@ package com.riedel.beyondborders.data.visa.update
 import com.riedel.beyondborders.data.visa.VisaRegistry
 import java.io.IOException
 import java.security.MessageDigest
+import java.time.Instant
 import java.time.LocalDate
+import java.time.OffsetDateTime
 import java.time.ZoneOffset
+import java.time.temporal.ChronoUnit
 import org.json.JSONObject
 
 /** Where the published files live. https only; [isHttps] is checked again at fetch time. */
@@ -27,7 +30,10 @@ data class ManifestEntry(val file: String, val sha256: String, val bytes: Int, v
  * present in the manifest, usable or not: only a code missing from [listed] counts as
  * dropped, so a malformed entry means "no fetch", never "delete".
  */
-data class Manifest(val passports: Map<String, ManifestEntry>, val listed: Set<String> = passports.keys)
+data class Manifest(val passports: Map<String, ManifestEntry>, val listed: Set<String> = passports.keys,
+    /** The validated `generatedAt`; null only for a Manifest built by hand (tests). */
+    val generatedAt: Instant? = null,
+)
 
 /** What to do about the passports we know of, given a manifest that was fetched and understood. */
 data class FetchPlan(val fetch: List<String>, val delete: List<String>)
@@ -79,6 +85,10 @@ internal fun runUpdate(
     bundledAsOf: (String) -> String?,
     today: () -> String = ::todayUtc,
     publicKeys: List<String> = MANIFEST_PUBLIC_KEYS,
+    // The newest generatedAt ever accepted (ISO instant) and its writer. Kept outside this pure
+    // function so it never touches Android; a manifest strictly older than it is a replay.
+    highestSeen: () -> String? = { null },
+    recordHighest: (String) -> Unit = {},
 ): UpdateResult {
     val now = today()
     val manifest = try {
@@ -91,7 +101,20 @@ internal fun runUpdate(
         // that, and the outcome reads as offline. Either way nothing is downloaded or deleted.
         val signature = fetcher.fetch(SIGNATURE_FILE, MAX_SIGNATURE_BYTES).toString(Charsets.UTF_8)
         if (!verifyManifestSignature(raw, signature, publicKeys)) return UpdateResult(ioFailure = true)
-        parseManifest(raw.toString(Charsets.UTF_8), now)
+        val text = raw.toString(Charsets.UTF_8)
+        parseManifest(text, now)?.also { m ->
+            // Recorded before any download, so a later network failure cannot lose it, and never
+            // moved backwards. A manifest dated after today (publisher ahead in time zone, up to
+            // 2 days tolerated) is accepted but not recorded: it would otherwise lock out every
+            // normal manifest after it.
+            val at = m.generatedAt
+            if (at != null) {
+                val seen = highestSeen()?.let { v -> runCatching { Instant.parse(v) }.getOrNull() }
+                if (seen != null && at.isBefore(seen)) return UpdateResult()
+                val notAhead = !at.atOffset(ZoneOffset.UTC).toLocalDate().isAfter(LocalDate.parse(now))
+                if (notAhead && (seen == null || at.isAfter(seen))) runCatching { recordHighest(at.toString()) }
+            }
+        }
     } catch (e: IOException) {
         return UpdateResult(ioFailure = true)
     } catch (e: VisaFetchRejected) {
@@ -152,8 +175,11 @@ internal fun outcomeOf(result: UpdateResult): VisaCheckOutcome = when {
 
 /**
  * Null for anything the build should ignore: malformed JSON, a different manifestVersion
- * or dataFormat. A bad entry is skipped on its own rather than failing the lot. The file
- * name must be exactly `visa_<code>.json`, so a manifest cannot point the fetcher at a path.
+ * or dataFormat, or a `generatedAt` that is missing, unparseable, older than
+ * [MANIFEST_MAX_AGE_DAYS] or more than [MANIFEST_MAX_FUTURE_DAYS] ahead (a signed manifest
+ * must not verify for ever). The bound works on UTC dates, so in practice up to 91 days of
+ * wall-clock age pass. A bad entry is skipped on its own rather than failing the lot. The
+ * file name must be exactly `visa_<code>.json`, so a manifest cannot point the fetcher at a path.
  */
 internal fun parseManifest(json: String, today: String): Manifest? = try {
     val root = JSONObject(json)
@@ -161,7 +187,10 @@ internal fun parseManifest(json: String, today: String): Manifest? = try {
         root.optInt("dataFormat", -1) != SUPPORTED_DATA_FORMAT
     ) {
         null
+    } else if (!generatedAtAcceptable(root.optString("generatedAt"), today)) {
+        null
     } else {
+        val generatedAt = generatedAtInstant(root.optString("generatedAt"))
         val passports = root.getJSONObject("passports")
         val out = LinkedHashMap<String, ManifestEntry>()
         val listed = HashSet<String>()
@@ -179,10 +208,33 @@ internal fun parseManifest(json: String, today: String): Manifest? = try {
             if (bytes < 0 || sha.isEmpty() || !DATE_REGEX.matches(asOf) || asOf > latest) continue
             out[code] = ManifestEntry(file, sha, bytes, asOf)
         }
-        Manifest(out, listed)
+        Manifest(out, listed, generatedAt)
     }
 } catch (e: Exception) {
     null
+}
+
+/** The publisher republishes weekly (CI enforces 10 days), so 90 days is generous. */
+internal const val MANIFEST_MAX_AGE_DAYS = 90L
+
+/** Clock skew / time-zone slack for a manifest dated ahead of [todayUtc]. */
+internal const val MANIFEST_MAX_FUTURE_DAYS = 2L
+
+/** [generatedAt] as an instant; null unless it is ISO-8601 with an offset. */
+internal fun generatedAtInstant(generatedAt: String): Instant? =
+    runCatching { OffsetDateTime.parse(generatedAt).toInstant() }.getOrNull()
+
+/**
+ * True when [generatedAt] is, by UTC date, within the bounds relative to [today]. A device clock
+ * more than 2 days behind or 90 days ahead is locked out of updates on purpose: it cannot tell
+ * a fresh manifest from a replayed one.
+ */
+internal fun generatedAtAcceptable(generatedAt: String, today: String): Boolean = try {
+    val date = generatedAtInstant(generatedAt)!!.atOffset(ZoneOffset.UTC).toLocalDate()
+    val age = ChronoUnit.DAYS.between(date, LocalDate.parse(today))
+    age in -MANIFEST_MAX_FUTURE_DAYS..MANIFEST_MAX_AGE_DAYS
+} catch (e: Exception) {
+    false
 }
 
 internal val CODE_REGEX = Regex("[A-Z]{2}")

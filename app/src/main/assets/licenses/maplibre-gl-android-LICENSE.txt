@@ -2,7 +2,7 @@ MapLibre GL Native / MapLibre Native for Android (org.maplibre.gl:android-sdk)
 
 This file is copied verbatim from https://github.com/maplibre/maplibre-native's
 LICENSE.md, as required by its own terms. It is the licence declared by the
-android-sdk 13.4.1 artifact's own POM (<licenses><license><name>BSD</name>
+android-sdk 13.8.0 artifact's own POM (<licenses><license><name>BSD</name>
 <url>https://opensource.org/licenses/BSD-2-Clause</url>) and confirmed against the
 upstream repository's licence file.
 

@@ -3,6 +3,7 @@ package com.riedel.beyondborders.settings
 import android.content.Context
 import androidx.core.content.edit
 import com.riedel.beyondborders.core.Uuid
+import java.time.Instant
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -143,7 +144,7 @@ class SettingsStore(context: Context) {
      * is true again from a blank slate. Only [deviceId] survives, in its own file —
      * it is an install id, not something the user entered. The three review keys also
      * survive, deliberately: the user has already answered the rating prompt, and wiping
-     * their data is not a reason to ask again. So do the two visa-update keys: they
+     * their data is not a reason to ask again. So do the three visa-update keys: they
      * describe reference data, not the user's data. */
     fun resetAll() {
         _themeMode.value = ThemeMode.SYSTEM
@@ -207,6 +208,23 @@ class SettingsStore(context: Context) {
     fun setVisaLastCheckAt(millis: Long) {
         _visaLastCheckAt.value = millis
         prefs.edit { putLong(KEY_VISA_LAST_CHECK_AT, millis) }
+    }
+
+    /**
+     * Newest visa manifest `generatedAt` ever accepted (ISO instant); null = none yet. Survives
+     * [resetAll] so a reset cannot reopen the replay window. Clearing app data or reinstalling
+     * loses it, and replay protection then falls back to the 90-day bound alone. Only runUpdate
+     * writes it, through [performVisaUpdate].
+     */
+    fun visaHighestGeneratedAt(): String? = prefs.getString(KEY_VISA_HIGHEST_GENERATED_AT, null)
+
+    @Synchronized
+    fun setVisaHighestGeneratedAt(value: String) {
+        // Keeps the max: the worker and "Check now" can race, and the mark must never move back.
+        val current = prefs.getString(KEY_VISA_HIGHEST_GENERATED_AT, null)
+            ?.let { runCatching { Instant.parse(it) }.getOrNull() }
+        val new = runCatching { Instant.parse(value) }.getOrNull() ?: return
+        if (current == null || new.isAfter(current)) prefs.edit { putString(KEY_VISA_HIGHEST_GENERATED_AT, new.toString()) }
     }
 
     /**
@@ -349,7 +367,7 @@ class SettingsStore(context: Context) {
         }
     }
 
-    private companion object {
+    internal companion object {
         const val SETTINGS_FILE = "beyondborders.settings"
 
         /** Named in both backup rule files; renaming it here means renaming it there. */
@@ -374,7 +392,8 @@ class SettingsStore(context: Context) {
         val REVIEW_KEYS = setOf(KEY_REVIEW_ASKS, KEY_REVIEW_LAST_ASKED, KEY_REVIEW_DONE)
         const val KEY_VISA_AUTO_UPDATE = "visa_auto_update"
         const val KEY_VISA_LAST_CHECK_AT = "visa_last_check_at"
-        val VISA_KEYS = setOf(KEY_VISA_AUTO_UPDATE, KEY_VISA_LAST_CHECK_AT)
+        const val KEY_VISA_HIGHEST_GENERATED_AT = "visa_highest_generated_at"
+        val VISA_KEYS = setOf(KEY_VISA_AUTO_UPDATE, KEY_VISA_LAST_CHECK_AT, KEY_VISA_HIGHEST_GENERATED_AT)
 
         /** What [resetAll] leaves in place. */
         val KEPT_KEYS = REVIEW_KEYS + VISA_KEYS

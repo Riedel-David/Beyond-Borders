@@ -19,7 +19,7 @@ from pathlib import Path
 
 # -I drops the script directory from sys.path, so add it back for the shared constants.
 sys.path.insert(0, str(Path(__file__).parent))
-from make_site import DATA_FORMAT, MANIFEST_VERSION, MIN_PASSPORTS  # noqa: E402
+from make_site import DATA_FORMAT, MANIFEST_VERSION, MIN_PASSPORTS, validate_generated_at  # noqa: E402
 from manifest_sig import KEYS_FILE, app_keys, openssl_verify  # noqa: E402,F401  (re-exported for callers)
 
 URL = "https://riedel-david.github.io/Beyond-Borders/manifest.json"
@@ -39,13 +39,13 @@ def check(text: str, now: datetime) -> list:
         if m.get(key) != want:
             problems.append(f"{key} is {m.get(key)!r}, expected {want}")
     try:
-        generated = datetime.fromisoformat(str(m.get("generatedAt")).replace("Z", "+00:00"))
-        if generated.tzinfo is None:
-            generated = generated.replace(tzinfo=timezone.utc)
+        generated = validate_generated_at(m.get("generatedAt"))
         if now - generated > MAX_AGE:
             problems.append(f"generatedAt {m['generatedAt']} is older than {MAX_AGE.days} days")
-    except ValueError:
-        problems.append(f"generatedAt {m.get('generatedAt')!r} is not a date")
+        if generated - now > timedelta(days=1):
+            problems.append(f"generatedAt {m['generatedAt']} is in the future")
+    except ValueError as e:
+        problems.append(str(e))
     passports = m.get("passports")
     count = len(passports) if isinstance(passports, dict) else 0
     if count < MIN_PASSPORTS:

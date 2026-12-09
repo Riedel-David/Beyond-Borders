@@ -21,7 +21,7 @@ import hashlib
 import json
 import re
 import sys
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 MANIFEST_VERSION = 1
@@ -63,6 +63,33 @@ def collect(assets: Path) -> dict:
     return out
 
 
+# The grammar of Java's OffsetDateTime.parse as the app uses it: extended format, a `T`
+# separator, and `Z` or `+HH:MM`. Python's fromisoformat alone is looser (space separator,
+# `+0000`, basic format), so this gate runs first.
+GENERATED_AT_RE = re.compile(
+    r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,9})?)?(Z|[+-]\d{2}:\d{2})")
+MAX_PUBLISH_AGE = timedelta(days=90)
+
+
+def validate_generated_at(value: str) -> datetime:
+    """ISO-8601 date-time with `Z` or a `+HH:MM` offset, the only form the app accepts; else ValueError."""
+    text = str(value)
+    if not GENERATED_AT_RE.fullmatch(text):
+        raise ValueError(f"generatedAt {value!r} is not YYYY-MM-DDTHH:MM[:SS[.fraction]] followed by Z or +HH:MM")
+    try:
+        return datetime.fromisoformat(text.replace("Z", "+00:00"))
+    except ValueError:
+        raise ValueError(f"generatedAt {value!r} is not a valid timestamp") from None
+
+
+def validate_publish_bounds(generated: datetime, now: datetime) -> None:
+    """Publishing only: not in the future (no slack) and not older than the app's 90-day bound."""
+    if generated > now:
+        raise ValueError(f"generatedAt {generated.isoformat()} is in the future")
+    if now - generated > MAX_PUBLISH_AGE:
+        raise ValueError(f"generatedAt {generated.isoformat()} is older than {MAX_PUBLISH_AGE.days} days; apps would ignore it")
+
+
 def manifest(files: dict, generated_at: str) -> dict:
     return {
         "manifestVersion": MANIFEST_VERSION,
@@ -86,6 +113,11 @@ def main() -> int:
     ap.add_argument("out", type=Path)
     ap.add_argument("--generated-at", default=datetime.now(timezone.utc).isoformat(timespec="seconds"))
     args = ap.parse_args()
+    try:
+        validate_publish_bounds(validate_generated_at(args.generated_at), datetime.now(timezone.utc))
+    except ValueError as e:
+        print(f"refusing to publish: {e}", file=sys.stderr)
+        return 1
     if args.out.exists() and any(args.out.iterdir()):
         print(f"refusing to publish: {args.out} is not empty", file=sys.stderr)
         return 1
