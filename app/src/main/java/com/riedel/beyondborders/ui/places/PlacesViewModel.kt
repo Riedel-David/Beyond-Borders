@@ -32,6 +32,7 @@ import com.riedel.beyondborders.settings.Denominator
 import com.riedel.beyondborders.settings.ReviewState
 import com.riedel.beyondborders.settings.SettingsStore
 import com.riedel.beyondborders.ui.UiText
+import com.riedel.beyondborders.ui.oldestVisaAsOf
 import com.riedel.beyondborders.ui.theme.RegionSlots
 import java.util.Locale
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -1381,7 +1382,7 @@ internal fun partnerRegistry(visa: VisaRegistry, second: VisaRegistry?, partner:
     val answers = codes.toSet().mapNotNull { code ->
         combineForPartners(combineRequirements(visa[code], second?.get(code))?.winner, partner[code])?.winner
     }
-    val asOf = listOfNotNull(visa.asOf, second?.asOf, partner.asOf).min()
+    val asOf = oldestVisaAsOf(listOfNotNull(visa.asOf, second?.asOf, partner.asOf))
     return visa.withRequirements(answers, asOf)
 }
 

@@ -84,4 +84,14 @@
     <string name="visa_partner_toggle">Режим партнера: куди можемо обоє</string>
     <string name="visa_summary_partner">Спільна відповідь для обох паспортів</string>
     <string name="visa_as_of_notice_partner">Спільна відповідь для обох паспортів, дані станом на %1$s — перевір в офіційних урядових органів перед бронюванням</string>
+    <string name="visa_outdated_soft">Ці дані від %1$s і могли застаріти.</string>
+    <string name="visa_outdated_strong">Цим даним понад рік. Перед поїздкою перевірте офіційне джерело.</string>
+    <string name="visa_outdated_short">Ці дані могли застаріти.</string>
+    <string name="visa_outdated_unknown">Ми не знаємо, наскільки старі ці дані. Перед поїздкою перевірте офіційне джерело.</string>
+    <string name="visa_as_of_notice_undated">Дата даних невідома (%1$s паспорт) — перевір в офіційних урядових органів перед бронюванням</string>
+    <string name="visa_as_of_notice_two_undated">Дата даних невідома (%1$s і %2$s паспорти) — перевір в офіційних урядових органів перед бронюванням</string>
+    <string name="visa_as_of_notice_partner_undated">Спільна відповідь для обох паспортів, дата даних невідома — перевір в офіційних урядових органів перед бронюванням</string>
+    <string name="visa_summary_disclaimer_short_undated">Дата даних невідома — перевір перед бронюванням</string>
+    <string name="visa_outdated_short_strong">Могло застаріти. Перевірте офіційне джерело.</string>
+    <string name="visa_outdated_short_unknown">Вік цих даних невідомий. Перевірте офіційне джерело.</string>
 </resources>

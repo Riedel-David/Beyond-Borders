@@ -22,4 +22,6 @@
     <string name="advisory_label_de_advised_against_no_notes">No formal travel warning, but travel is advised against</string>
     <string name="advisory_label_de_partial">Partial travel warning (Teilreisewarnung)</string>
     <string name="advisory_label_de_warning">Formal travel warning (Reisewarnung)</string>
+    <string name="advisory_outdated_soft">Advisories change quickly, and this data has not been updated in over a month.</string>
+    <string name="advisory_outdated_strong">This data is out of date. Check the official source before you travel.</string>
 </resources>

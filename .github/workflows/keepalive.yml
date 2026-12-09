@@ -1,0 +1,99 @@
+name: Keepalive
+
+# GitHub disables scheduled workflows in a public repo after 60 days without "repository
+# activity" (docs: "Disabling and enabling a workflow"; events-that-trigger-workflows, schedule).
+# Our weekly workflows publish the data the apps install; if they stop, the manifest passes
+# 90 days and every app ignores it. This job keeps them alive with no human involved.
+#
+# Mechanism: once a week, list every workflow and PUT .../actions/workflows/{id}/enable on each
+# one that is `active` or `disabled_inactivity` (never `disabled_manually`, which is a person's
+# decision). Re-enabling a workflow that GitHub disabled for inactivity is the documented way
+# back, and calling it preemptively on active workflows is the approach of liskin/gh-workflow-keepalive,
+# which exists so that no dummy commits are needed. Nothing is committed, so main's history and its
+# ruleset (PR-only, `test` + `lint`) are untouched, and only the built-in GITHUB_TOKEN
+# (`actions: write`) is used: no PAT, no secret to expire. It includes itself, so each run
+# also renews this workflow. It cannot be done with a GITHUB_TOKEN commit anyway: pushes to main
+# are blocked by the ruleset.
+#
+# After the calls it re-reads every state; anything still not `active` (and not manually
+# disabled) opens an issue (one per title, as visa-freshness.yml does) and fails the run.
+#
+# NOT VERIFIED (GitHub documents neither): (1) what exactly counts as "activity"; the docs only
+# say "repository activity". (2) That a preemptive enable on an active workflow restarts the
+# 60-day clock. That is liskin's premise and community-reported, not a GitHub statement. (3) Whether
+# runs of this job themselves count. If (2) is false, the safety net is still the re-enable of
+# `disabled_inactivity` workflows, which works as long as THIS workflow is alive; the weekly
+# visa/advisory PRs a human merges also count as activity in practice.
+# Second, independent source of activity: auto-merged data PRs (a merge commit on main whenever
+# the data changes; planned on another branch). The PUT-enable mechanism itself is unverified.
+# Residual failure mode: if this workflow itself becomes disabled, nothing re-enables it and
+# nothing alerts, because the alerting workflows are scheduled too. Any merged PR / push to main
+# restores it by hand (Actions tab, Enable workflow).
+on:
+  schedule:
+    - cron: "17 5 * * 3"  # Wednesdays, away from the Monday data runs
+  workflow_dispatch:
+
+concurrency:
+  group: keepalive
+  cancel-in-progress: false
+
+permissions:
+  actions: write
+  issues: write
+
+jobs:
+  keepalive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Re-enable workflows GitHub disabled for inactivity
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SELF: ${{ github.workflow }}
+        run: |
+          set -u
+          T="${RUNNER_TEMP:-/tmp}"
+          SUMMARY="${GITHUB_STEP_SUMMARY:-/dev/null}"
+          list() {  # id, state, name; skips dynamic workflows such as Dependabot. Fails if the API call fails.
+            gh api --paginate "repos/$GH_REPO/actions/workflows?per_page=100" \
+              --jq '.workflows[] | select(.path | startswith(".github/workflows/")) | [.id, .state, .name] | @tsv' > "$1"
+          }
+          list "$T/before.tsv" || { echo "::error::listing workflows failed"; exit 1; }
+          [ -s "$T/before.tsv" ] || { echo "::error::workflow list is empty"; exit 1; }
+          FAILED=""
+          while IFS=$'\t' read -r id state name; do
+            case "$state" in
+              active|disabled_inactivity)
+                echo "enable: $name ($state)"
+                gh api -X PUT "repos/$GH_REPO/actions/workflows/$id/enable" || FAILED="$FAILED$name; "
+                ;;
+              *) echo "skip: $name ($state)" ;;
+            esac
+          done < "$T/before.tsv"
+          list "$T/after.tsv" || { echo "::error::re-listing workflows failed"; exit 1; }
+          [ -s "$T/after.tsv" ] || { echo "::error::re-listed workflow list is empty"; exit 1; }
+          cut -f3 "$T/after.tsv" | grep -qxF "$SELF" || { echo "::error::this workflow ($SELF) is missing from the list"; exit 1; }
+          BAD=$(awk -F'\t' '$2 == "disabled_inactivity" {printf "%s (%s); ", $3, $2}' "$T/after.tsv")
+          {
+            echo "### Workflow states"
+            echo "| Workflow | Before | After |"
+            echo "|---|---|---|"
+            awk -F'\t' 'NR==FNR {b[$1]=$2; next} {print "| " $3 " | " b[$1] " | " $2 " |"}' "$T/before.tsv" "$T/after.tsv"
+            [ -z "$FAILED" ] || echo "Enable calls that failed: $FAILED"
+          } >> "$SUMMARY"
+          if [ -n "$BAD" ]; then
+            TITLE="Workflows disabled and could not be re-enabled"
+            echo "::error::$BAD"
+            OPEN=$(gh issue list --state open --limit 200 --json title --jq '.[] | select(.title == "'"$TITLE"'") | .title') \
+              || { echo "::error::could not list issues"; exit 1; }
+            if [ -z "$OPEN" ]; then
+              gh issue create --title "$TITLE" --body "Still not active after the keepalive tried to enable them: $BAD Enable them in the Actions tab. Scheduled data publishing stops while they are off (docs/DATA.md, section Keepalive)."
+            fi
+            exit 1
+          fi
+          if [ -n "$FAILED" ]; then
+            echo "::error::enable calls failed: $FAILED"
+            exit 1
+          fi

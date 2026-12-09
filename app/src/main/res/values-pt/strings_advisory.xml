@@ -22,4 +22,6 @@
     <string name="advisory_label_de_advised_against_no_notes">Sem aviso formal de viagem (Reisewarnung), mas viajar é desaconselhado</string>
     <string name="advisory_label_de_partial">Aviso parcial de viagem (Teilreisewarnung)</string>
     <string name="advisory_label_de_warning">Aviso formal de viagem (Reisewarnung)</string>
+    <string name="advisory_outdated_soft">Os avisos mudam rápido e estes dados não são atualizados há mais de um mês.</string>
+    <string name="advisory_outdated_strong">Estes dados estão desatualizados. Consulte a fonte oficial antes de viajar.</string>
 </resources>

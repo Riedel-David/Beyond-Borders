@@ -83,4 +83,14 @@
     <string name="visa_partner_toggle">Partenaire de voyage : où vous pouvez aller tous les deux</string>
     <string name="visa_summary_partner">Réponse commune aux deux passeports</string>
     <string name="visa_as_of_notice_partner">Réponse commune aux deux passeports, données au %1$s : vérifie auprès des autorités officielles avant de réserver</string>
+    <string name="visa_outdated_soft">Ces données datent du %1$s et sont peut-être périmées.</string>
+    <string name="visa_outdated_strong">Ces données ont plus d’un an. Consultez la source officielle avant de voyager.</string>
+    <string name="visa_outdated_short">Ces données sont peut-être périmées.</string>
+    <string name="visa_outdated_unknown">Nous ne savons pas quel âge ont ces données. Consultez la source officielle avant de voyager.</string>
+    <string name="visa_as_of_notice_undated">Données de date inconnue pour un passeport %1$s : vérifie auprès des autorités officielles avant de réserver</string>
+    <string name="visa_as_of_notice_two_undated">Données de date inconnue pour les passeports %1$s et %2$s : vérifie auprès des autorités officielles avant de réserver</string>
+    <string name="visa_as_of_notice_partner_undated">Réponse commune aux deux passeports, données de date inconnue : vérifie auprès des autorités officielles avant de réserver</string>
+    <string name="visa_summary_disclaimer_short_undated">Données de date inconnue : vérifie avant de réserver</string>
+    <string name="visa_outdated_short_strong">Peut-être périmé. Consultez la source officielle.</string>
+    <string name="visa_outdated_short_unknown">Âge de ces données inconnu. Consultez la source officielle.</string>
 </resources>

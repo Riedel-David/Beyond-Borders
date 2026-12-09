@@ -46,6 +46,8 @@ import com.riedel.beyondborders.data.advisory.AdvisoryData
 import com.riedel.beyondborders.data.advisory.AdvisoryEntry
 import com.riedel.beyondborders.data.advisory.Agreement
 import com.riedel.beyondborders.data.advisory.agreementOf
+import com.riedel.beyondborders.ui.Freshness
+import com.riedel.beyondborders.ui.advisoryFreshness
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -100,6 +102,21 @@ internal fun AdvisorySection(countryCode: String, modifier: Modifier = Modifier)
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        // Soften only, never hide: the as-of line stays, an age note follows it.
+        val asOf = asOfDate(advisory)
+        when (advisoryFreshness(asOf, LocalDate.now())) {
+            Freshness.FRESH, Freshness.UNKNOWN -> Unit
+            Freshness.OUTDATED -> Text(
+                stringResource(R.string.advisory_outdated_soft),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Freshness.VERY_OUTDATED -> Text(
+                stringResource(R.string.advisory_outdated_strong),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         Text(
             stringResource(R.string.advisory_check_official),
             style = MaterialTheme.typography.labelSmall,

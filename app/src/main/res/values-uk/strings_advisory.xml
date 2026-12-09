@@ -22,4 +22,6 @@
     <string name="advisory_label_de_advised_against_no_notes">Офіційного попередження щодо поїздок немає (Reisewarnung), але поїздки не рекомендуються</string>
     <string name="advisory_label_de_partial">Часткове попередження щодо поїздок (Teilreisewarnung)</string>
     <string name="advisory_label_de_warning">Офіційне попередження щодо поїздок (Reisewarnung)</string>
+    <string name="advisory_outdated_soft">Рекомендації швидко змінюються, а ці дані не оновлювалися понад місяць.</string>
+    <string name="advisory_outdated_strong">Ці дані застаріли. Перед поїздкою перевірте офіційне джерело.</string>
 </resources>

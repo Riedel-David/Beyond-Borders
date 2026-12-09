@@ -22,4 +22,6 @@
     <string name="advisory_label_de_advised_against_no_notes">Keine formelle Reisewarnung, aber Reiseabraten</string>
     <string name="advisory_label_de_partial">Teilreisewarnung</string>
     <string name="advisory_label_de_warning">Reisewarnung</string>
+    <string name="advisory_outdated_soft">Reisehinweise ändern sich schnell, und diese Daten wurden seit über einem Monat nicht aktualisiert.</string>
+    <string name="advisory_outdated_strong">Diese Daten sind veraltet. Prüfe vor der Reise die offizielle Quelle.</string>
 </resources>
