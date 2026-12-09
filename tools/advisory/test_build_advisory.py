@@ -660,6 +660,31 @@ class SituationFlagWithholdTest(unittest.TestCase):
         self.assertEqual(len(held), len(codes))
         self.assertTrue(all(r["situationOnly"] for r in held))
 
+    def test_a_mass_flip_of_the_situation_flag_fails_the_build(self):
+        import io
+        from contextlib import redirect_stderr
+        codes = sorted(VALID - {"MX"})
+        feed = {"response": {"lastModified": 1, **{str(i): dict(de(c), situationWarning=True)
+                                                   for i, c in enumerate(codes, 1)},
+                             **{str(i): de("MX") for i in range(20, 24)}}}
+        details = {str(i): page("<p>Alles ruhig.</p>", str(i)) for i in range(1, 24)}
+        with redirect_stderr(io.StringIO()), self.assertRaises(b.BuildError) as cm:
+            b.parse_de(feed, VALID, details)
+        self.assertIn("situation", str(cm.exception))
+
+    def test_an_overdue_carry_with_no_date_says_age_unknown(self):
+        import io
+        from contextlib import redirect_stderr
+        feed = {"response": {"lastModified": 1, "1": dict(de("FR"), situationWarning=True),
+                             **{str(i): de("MX") for i in range(2, 30)}}}
+        details = {str(i): page("<p>Alles ruhig.</p>", str(i)) for i in range(1, 30)}
+        err = io.StringIO()
+        with redirect_stderr(err):
+            b.parse_de(feed, VALID, details, None, [], {"FR": {"stance": 2, "label": "x"}},
+                       datetime.date(2026, 11, 26))
+        self.assertIn("age unknown", err.getvalue())
+        self.assertNotIn("None", err.getvalue())
+
     def test_a_situation_flag_beside_a_formal_warning_leaves_the_entry_published(self):
         out, held = self._run({"situationWarning": True, "warning": True})
         self.assertIn("FR", out)

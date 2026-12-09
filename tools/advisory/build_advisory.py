@@ -542,6 +542,7 @@ DE_NOTE_MAX_CHARS = 1500
 # More than this share of countries without a fetched detail page means the detail endpoint is
 # broken, not that one country hiccuped.
 DE_MAX_MISSING_SHARE = 0.10
+DE_MAX_SITUATION_SHARE = 0.5  # share of the DE feed that may be held only for an unmodelled situation flag
 DE_MAX_QUARANTINE = 15  # countries whose German entry may be withheld in one build
 # A carried-forward German entry keeps its `updated` date (it is copied unchanged), so that date is how
 # long ago the country was last judged from a clean page. Past this many days a person must look.
@@ -1110,6 +1111,10 @@ def parse_de(feed, valid_codes: set, details: dict = None, reviewed: dict = None
                 records.append(dict(r, siblingPublished=True))
     if quarantined is not None:
         quarantined.extend(records)
+    n_situation = len({c for c, rs in held_entries if all(r.get("situationOnly") for r in rs)})
+    if total and n_situation > DE_MAX_SITUATION_SHARE * total:
+        raise BuildError(f"{n_situation} of {total} DE feed entries are withheld only for an unmodelled situation "
+                         f"flag (limit {DE_MAX_SITUATION_SHARE:.0%}); that looks like a changed feed, not a crisis")
     if total and (n_held > DE_MAX_MISSING_SHARE * total or n_held > DE_MAX_QUARANTINE):
         lines = [f"{r['code']} {sha_tag(r)}{r['sentence'][:200]}" for r in records
                  if not r.get("siblingPublished") and not r.get("situationOnly")]
@@ -1154,7 +1159,8 @@ def parse_de(feed, valid_codes: set, details: dict = None, reviewed: dict = None
         tail = (f" - kept last week's German stance {r['previousStance']}, {r['ageDays']} days old"
                 if r.get("carriedForward") else "")
         if r.get("carryOverdue"):
-            tail += f" - OVERDUE, past the {DE_MAX_CARRY_DAYS}-day carry; review needed"
+            age_txt = "age unknown (no readable updated date)" if r.get("ageDays") is None else f"{r['ageDays']} days old"
+            tail += f" - OVERDUE, {age_txt}, past the {DE_MAX_CARRY_DAYS}-day carry; review needed"
         if r.get("carryExpired"):
             when = ("last week's German entry has no readable updated date"
                     if r.get("ageDays") is None else f"last week's German entry is {r['ageDays']} days old")
