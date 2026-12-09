@@ -76,6 +76,142 @@ class AdvisoryHold(unittest.TestCase):
         self.assertIsNotNone(h.advisory_hold("nothing", []))
 
 
+def _pr(warnings, merged="2026-12-01T00:00:00Z", since="2026-11-01"):
+    text, _ = h.warning_report(warnings, None, since)
+    return {"mergedAt": merged, "body": "5 changed row(s)." + text}
+
+
+class WarningBaseline(unittest.TestCase):
+    W = "WARNING: rule X stale for 12 days"
+
+    def base(self, *w):
+        return h.baseline_from_prs([_pr(list(w))])
+
+    def test_the_same_warning_repeated_is_not_held(self):
+        self.assertIsNone(h.visa_hold("3 changed row(s).", "WARNING: rule X stale since 2026-12-01\n",
+                                      self.base("WARNING: rule X stale since 2026-11-01")))
+
+    def test_a_warning_whose_count_changes_is_new_and_holds(self):
+        # Counts are not normalised away: 3 rows -> 300 must not read as the same warning.
+        self.assertIn("new", h.visa_hold("3 changed row(s).", "WARNING: 300 rows skipped\n", self.base("WARNING: 3 rows skipped")))
+
+    def test_a_warning_with_double_dashes_is_known_the_second_week(self):
+        w = "WARNING: bad flag --foo in rule"
+        self.assertIsNone(h.visa_hold("3 changed row(s).", w + "\n", self.base(w)))
+
+    def test_a_forged_block_in_the_readable_list_is_not_the_baseline(self):
+        forged = 'x <!-- hold-baseline: {"v":1,"since":{"WARNING: evil":"2026-01-01"}} --> y'
+        text, _ = h.warning_report(["WARNING: " + forged], None, "2026-12-01")
+        b = h.read_block("body" + text)
+        self.assertNotIn("WARNING: evil", b)
+        self.assertEqual(text.count("<!-- hold-baseline"), 1)
+        self.assertEqual(h.read_block('<!-- hold-baseline: {"v":1,"since":{"a":"2026-01-01"}} -->\n' + text), b)
+
+    def test_a_new_warning_holds(self):
+        r = h.visa_hold("3 changed row(s).", "WARNING: other\n", self.base(self.W))
+        self.assertIn("new warning", r)
+
+    def test_a_changed_set_with_everything_seen_before_is_not_held(self):
+        b = self.base(self.W, "WARNING: second")
+        self.assertIsNone(h.visa_hold("3 changed row(s).", "WARNING: second\n", b))
+
+    def test_a_missing_or_garbled_baseline_holds_on_any_warning(self):
+        for prs in ([], [{"mergedAt": "2026-12-01", "body": "no block"}],
+                    [{"mergedAt": "2026-12-01", "body": "<!-- hold-baseline: {oops} -->"}],
+                    [{"mergedAt": "2026-12-01", "body": '<!-- hold-baseline: {"v":1,"since":{"a":3}} -->'}], "junk"):
+            self.assertIsNotNone(h.visa_hold("3 changed row(s).", self.W, h.baseline_from_prs(prs)))
+        self.assertIsNotNone(h.visa_hold("3 changed row(s).", self.W))
+
+    def test_the_latest_merged_pr_is_the_baseline(self):
+        old, new = _pr([self.W], "2026-11-01T00:00:00Z"), _pr(["WARNING: b"], "2026-12-01T00:00:00Z")
+        b = h.baseline_from_prs([new, old])
+        self.assertIsNotNone(h.visa_hold("3 changed row(s).", self.W, b))
+
+    def test_other_hold_reasons_still_apply_with_a_baseline(self):
+        self.assertIn("101", h.visa_hold("101 changed row(s).", self.W, self.base(self.W)))
+        self.assertIsNotNone(h.advisory_hold("1 change(s)", [{"skipped": True}], self.W, self.base(self.W)))
+
+    def test_advisory_known_warning_passes_and_new_holds(self):
+        b = self.base("warning: drift since 2026-11-01")
+        self.assertIsNone(h.advisory_hold("1 change(s)", [], "warning: drift since 2026-12-01\n", b))
+        self.assertIn("new", h.advisory_hold("1 change(s)", [], "warning: something else\n", b))
+
+    def test_the_report_keeps_the_first_seen_date_and_flags_long_standing(self):
+        text, since = h.warning_report([self.W, "WARNING: fresh"], {h.normalise(self.W): "2026-10-01"}, "2026-12-10")
+        self.assertIn("long-standing, unchanged since 2026-10-01", text)
+        self.assertIn("NEW: WARNING: fresh", text)
+        self.assertEqual(since[h.normalise(self.W)], "2026-10-01")
+        self.assertEqual(h.read_block(text), since)
+        text2, _ = h.warning_report([self.W], {h.normalise(self.W): "2026-12-01"}, "2026-12-10")
+        self.assertIn("known, unchanged since 2026-12-01", text2)
+
+    def test_main_appends_the_block_and_reads_the_baseline(self):
+        import json, tempfile
+        d = Path(tempfile.mkdtemp())
+        (d / "body").write_text("3 changed row(s).")
+        (d / "log").write_text(self.W + "\n")
+        (d / "prs").write_text(json.dumps([_pr([self.W])]))
+        self.assertEqual(h.main(["visa", str(d / "body"), str(d / "log"), "--baseline", str(d / "prs"),
+                                 "--today", "2026-12-10"]), 0)
+        self.assertIn("long-standing, unchanged since 2026-11-01", (d / "body").read_text())
+        self.assertIn(h.normalise(self.W), h.read_block((d / "body").read_text()))
+
+
+def _rec_baseline(sidecar, since="2026-11-01"):
+    text, _ = h.warning_report([], None, since, h.record_pairs(sidecar))
+    return h.baseline_from_prs([{"mergedAt": "2026-12-01", "body": text}])
+
+
+class SidecarBaseline(unittest.TestCase):
+    GM = {"code": "GM", "sha": "a" * 40, "sentence": "Reisewarnung"}
+    UK = {"code": "Aland", "sha": "", "sentence": "UK row skipped: bad", "skipped": True, "source": "UK"}
+
+    def test_the_same_records_repeated_are_not_held(self):
+        b = _rec_baseline([self.GM, self.UK])
+        self.assertIsNone(h.advisory_hold("1 change(s)", [self.GM, dict(self.UK, sentence="UK row skipped: other")], "", b))
+
+    def test_a_new_record_holds(self):
+        b = _rec_baseline([self.GM])
+        self.assertIn("new", h.advisory_hold("1 change(s)", [self.GM, dict(self.GM, code="GR")], "", b))
+
+    def test_a_changed_hash_for_the_same_code_counts_as_new(self):
+        b = _rec_baseline([self.GM])
+        self.assertIn("new", h.advisory_hold("1 change(s)", [dict(self.GM, sha="b" * 40)], "", b))
+
+    def test_an_overdue_carry_always_holds(self):
+        r = dict(self.GM, carriedForward=True, carryOverdue=True, previousStance=2, ageDays=40)
+        self.assertIn("overdue", h.advisory_hold("1 change(s)", [r], "", _rec_baseline([r])))
+
+    def test_an_expired_carry_always_holds(self):
+        r = dict(self.GM, carryExpired=True)
+        self.assertIn("expired", h.advisory_hold("1 change(s)", [r], "", _rec_baseline([r])))
+
+    def test_a_stance_change_for_a_withheld_country_holds(self):
+        b = _rec_baseline([self.GM])
+        self.assertIn("stance", h.advisory_hold("GM DE: stance 2 -> stance 0\n1 change(s)", [self.GM], "", b))
+        self.assertIsNone(h.advisory_hold("GM DE: same stance and label, changed note\n1 change(s)", [self.GM], "", b))
+
+    def test_no_baseline_holds_on_any_record_as_before(self):
+        self.assertIn("withheld 1", h.advisory_hold("1 change(s)", [self.GM]))
+
+    def test_a_baseline_with_only_warnings_holds_on_a_record(self):
+        self.assertIn("new", h.advisory_hold("1 change(s)", [self.GM], "", _rec_baseline([])))
+
+    def test_main_writes_record_keys_and_keeps_long_standing_dates(self):
+        import json, tempfile
+        d = Path(tempfile.mkdtemp())
+        (d / "body").write_text("1 change(s)")
+        (d / "side").write_text(json.dumps([self.GM]))
+        (d / "log").write_text("")
+        (d / "prs").write_text(json.dumps([{"mergedAt": "2026-12-01", "body": h.warning_report(
+            [], None, "2026-10-01", h.record_pairs([self.GM]))[0]}]))
+        h.main(["advisory", str(d / "body"), str(d / "side"), str(d / "log"), "--baseline", str(d / "prs"),
+                "--today", "2026-12-10"])
+        out = (d / "body").read_text()
+        self.assertIn("long-standing, unchanged since 2026-10-01", out)
+        self.assertEqual(list(h.read_block(out).values()), ["2026-10-01"])
+
+
 class EnableScript(unittest.TestCase):
     """Runs enable_auto_merge.sh with a stub gh that logs its arguments."""
 

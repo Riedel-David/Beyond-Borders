@@ -3,14 +3,23 @@
 
     auto_merge_hold.py visa     BODY_FILE BUILD_LOG    prints the reason to hold, nothing when normal
     auto_merge_hold.py advisory BODY_FILE SIDECAR BUILD_LOG   (SIDECAR: build_advisory --quarantine-out)
+    ... [--baseline PRS_JSON] [--today YYYY-MM-DD]
+
+A build warning holds the PR only when it is NEW: absent from the warnings recorded in the body of the last
+merged data PR of the same kind. PRS_JSON is `gh pr list --state merged --json body,mergedAt` output. The
+script appends the warning set to BODY_FILE as a machine-readable block (an HTML comment holding JSON) plus a
+readable list, so next week's run can read it back. No baseline, or a baseline without a valid block, holds on
+any warning, exactly as before.
 
 A held PR stays open for a human; the live Pages publish does not depend on it. Exit 0 either way.
 An input that cannot be read or parsed counts as unusual: a guard that cannot see must not wave through.
 """
 
+import hashlib
 import json
 import re
 import sys
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 # Past visa data PRs (merged, #50 #56 #74 #79 #101) changed about 22, 38, 3 and 48 rows (#56 states no count); 100 is twice
@@ -21,10 +30,95 @@ VISA_MAX_CHANGED_ROWS = 100
 ADVISORY_MAX_CHANGES = 250
 
 
-def visa_hold(body: str, build_log: str):
+BLOCK_RE = re.compile(r"<!-- hold-baseline: (\{.*?\}) -->", re.S)
+LONG_STANDING_DAYS = 28
+
+
+def normalise(warning: str) -> str:
+    """The warning with only dates and whitespace normalised. Counts are deliberately KEPT: a warning that
+    gets much worse (3 rows -> 300) must read as new and hold, and a guard that cannot tell the two apart
+    fails open. The price is that a warning with a drifting count holds weekly; that is the fail-closed side."""
+    w = re.sub(r"\d{4}-\d{2}-\d{2}", "DATE", warning)
+    return re.sub(r"\s+", " ", w).strip()[:600]
+
+
+def _neutral(text: str) -> str:
+    """Upstream-controlled text must not be able to open or close, or forge, the baseline comment."""
+    return text.replace("<!--", "<! --").replace("-->", "-- >")
+
+
+def read_block(body):
+    """{normalised warning: first-seen date} from a PR body, or None when absent or malformed."""
+    found = BLOCK_RE.findall(body if isinstance(body, str) else "")
+    if not found:
+        return None
+    try:
+        d = json.loads(found[-1])  # the last one: ours is appended after everything upstream text can reach
+    except ValueError:
+        return None
+    since = d.get("since") if isinstance(d, dict) else None
+    if d.get("v") != 1 or not isinstance(since, dict) or not all(
+            isinstance(k, str) and isinstance(v, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", v)
+            for k, v in since.items()):
+        return None
+    return since
+
+
+def baseline_from_prs(prs):
+    """The warning baseline of the most recently merged PR in `prs` (parsed `gh pr list` JSON), or None."""
+    try:
+        done = [p for p in prs if isinstance(p, dict) and p.get("mergedAt")]
+        return read_block(max(done, key=lambda p: p["mergedAt"]).get("body")) if done else None
+    except (TypeError, ValueError, AttributeError):
+        return None
+
+
+def new_warnings(warnings, baseline):
+    """Warnings not in last merged week's set. With no readable baseline every warning is new."""
+    if baseline is None:
+        return list(warnings)
+    return [w for w in warnings if normalise(w) not in baseline]
+
+
+def warning_report(warnings, baseline, today, records=()):
+    """(body text, first-seen map): the readable list and the machine-readable block for this PR.
+    `records`: (key, text) pairs for the advisory sidecar, tracked exactly like warnings."""
+    base = baseline or {}
+    items = [(normalise(w), w) for w in warnings] + list(records)
+    since = {k: base.get(k, today) for k, _ in items}
+    lines = []
+    for key, w in items:
+        first = since[key]
+        if key not in base:
+            lines.append(f"- NEW: {_neutral(w[:200])}")
+            continue
+        try:
+            age = (date.fromisoformat(today) - date.fromisoformat(first)).days
+        except ValueError:
+            age = 0
+        tag = f"long-standing, unchanged since {first} ({age // 7} weeks)" if age > LONG_STANDING_DAYS \
+            else f"known, unchanged since {first}"
+        lines.append(f"- {tag}: {_neutral(w[:200])}")
+    text = ""
+    if lines:
+        text = "\n\nBuild warnings and withheld/skipped records (only NEW ones hold the PR):\n" + "\n".join(lines)
+    block = json.dumps({"v": 1, "since": since}, sort_keys=True).replace("-", "\\u002d")  # json.loads restores it unchanged
+    return text + f"\n\n<!-- hold-baseline: {block} -->\n", since
+
+
+def _warning_reason(kind, warnings, baseline):
+    new = new_warnings(warnings, baseline)
+    if not new:
+        return None
+    qual = "" if baseline is None else "new "
+    return f"the {kind} build printed {len(new)} {qual}warning(s); first: {new[0][:160]}"
+
+
+def visa_hold(body: str, build_log: str, baseline=None):
     warnings = [l for l in build_log.splitlines() if l.startswith("WARNING:")]
-    if warnings:
-        return f"the visa build printed {len(warnings)} warning(s); first: {warnings[0][:160]}"
+    reason = _warning_reason("visa", warnings, baseline)
+    if reason:
+        return reason
     m = re.search(r"(\d+) changed row\(s\)\.", body)
     if m is None and "No category or stay changes" not in body:
         return "the changed-row count could not be read from the PR body"
@@ -46,18 +140,63 @@ def advisory_warnings(build_log: str) -> list:
             if l.startswith("warning:") and not _COVERED_BY_SIDECAR.match(l)]
 
 
-def advisory_hold(body: str, sidecar, build_log: str = ""):
+def record_key(r):
+    """Identity of a sidecar record: kind, country code (or row name) and sha12 of the sentence. A reworded
+    sentence therefore counts as new. None for a record that cannot be read (always new)."""
+    if not isinstance(r, dict) or not isinstance(r.get("code"), str):
+        return None
+    if r.get("skipped"):
+        kind = f"{'carried' if r.get('carried') else 'skipped'}:{r.get('source', '?')}"
+        sha = ""  # the text carries dates and counts; the row's name is its identity
+    else:
+        kind = "sibling" if r.get("siblingPublished") else "withheld"
+        sha = str(r.get("sha") or "") or hashlib.sha256(str(r.get("sentence", "")).encode()).hexdigest()
+    return f"rec|{kind}|{r['code']}|{sha[:12]}"
+
+
+def record_pairs(sidecar):
+    return [(k, f"{k.split('|')[1]} {k.split('|')[2]}: {str(r.get('sentence', ''))[:140]}")
+            for r in sidecar if isinstance(r, dict) and (k := record_key(r))]
+
+
+def _always_hold(body, sidecar):
+    """Reasons no baseline may wave through: an overdue or expired German carry, and any change of a
+    withheld country's German entry (a stance change) listed in the PR body."""
+    for r in sidecar:
+        if not isinstance(r, dict):
+            continue
+        if r.get("carryOverdue") or r.get("carryExpired"):
+            what = "an overdue German carry" if r.get("carryOverdue") else "an expired German carry"
+            return f"{what} for {r.get('code')} needs review"
+        code = r.get("code")
+        if (isinstance(code, str) and not r.get("skipped")
+                and re.search(rf"^\s*{re.escape(code)} DE: (?!same stance)", body, re.M)):
+            return f"the German stance of withheld {code} changed"
+    return None
+
+
+def advisory_hold(body: str, sidecar, build_log: str = "", baseline=None):
     """sidecar: the parsed quarantine list, or None when unreadable."""
     if not isinstance(sidecar, list):
         return "the build's withheld/skipped list could not be read"
-    if sidecar:
-        carried = sum(1 for r in sidecar if isinstance(r, dict) and (r.get("carried") or r.get("carriedForward")))
-        skipped = sum(1 for r in sidecar if isinstance(r, dict) and r.get("skipped") and not r.get("carried"))
-        return (f"the build skipped {skipped}, carried {carried} and withheld "
-                f"{len(sidecar) - skipped - carried} (or other) record(s)")
-    warnings = advisory_warnings(build_log)
-    if warnings:
-        return f"the advisory build printed {len(warnings)} warning(s); first: {warnings[0][:160]}"
+    if baseline is None:
+        # No readable baseline: every record holds, with the original message.
+        if sidecar:
+            carried = sum(1 for r in sidecar if isinstance(r, dict) and (r.get("carried") or r.get("carriedForward")))
+            skipped = sum(1 for r in sidecar if isinstance(r, dict) and r.get("skipped") and not r.get("carried"))
+            return (f"the build skipped {skipped}, carried {carried} and withheld "
+                    f"{len(sidecar) - skipped - carried} (or other) record(s)")
+    else:
+        always = _always_hold(body, sidecar)
+        if always:
+            return always
+        new = [r for r in sidecar if (record_key(r) or "") not in baseline]
+        if new:
+            return (f"the build has {len(new)} new withheld/skipped/carried record(s); first: "
+                    f"{(record_key(new[0]) or 'unreadable record')[:160]}")
+    reason = _warning_reason("advisory", advisory_warnings(build_log), baseline)
+    if reason:
+        return reason
     m = re.search(r"(\d+) change\(s\)", body)
     if m is None:
         return "the change count could not be read from the PR body"
@@ -73,8 +212,19 @@ def _read(path):
         return None
 
 
+def _take(a, flag):
+    if flag in a:
+        i = a.index(flag)
+        v = a[i + 1] if i + 1 < len(a) else None
+        del a[i:i + 2]
+        return v
+    return None
+
+
 def main(argv=None) -> int:
     a = list(sys.argv[1:] if argv is None else argv)
+    baseline_path = _take(a, "--baseline")
+    today = _take(a, "--today") or datetime.now(timezone.utc).strftime("%Y-%m-%d")
     if a[:1] not in (["visa"], ["advisory"]) or len(a) != (3 if a[0] == "visa" else 4):
         print(__doc__, file=sys.stderr)
         return 2
@@ -82,18 +232,35 @@ def main(argv=None) -> int:
     if body is None:
         print("the PR body file could not be read")
         return 0
+    baseline = None
+    if baseline_path:
+        try:
+            baseline = baseline_from_prs(json.loads(_read(baseline_path) or ""))
+        except ValueError:
+            baseline = None
+    if baseline is None:
+        print("::notice::No readable warning baseline from the last merged data PR; any warning or record holds.",
+              file=sys.stderr)
+    log = _read(a[2] if a[0] == "visa" else a[3])
     if a[0] == "visa":
-        log = _read(a[2])
-        reason = "the build log could not be read" if log is None else visa_hold(body, log)
+        reason = "the build log could not be read" if log is None else visa_hold(body, log, baseline)
+        warnings = [l for l in (log or "").splitlines() if l.startswith("WARNING:")]
     else:
         try:
             sidecar = json.loads(_read(a[2]) or "")
         except ValueError:
             sidecar = None
-        log = _read(a[3])
-        reason = "the build log could not be read" if log is None else advisory_hold(body, sidecar, log)
+        reason = "the build log could not be read" if log is None else advisory_hold(body, sidecar, log, baseline)
+        warnings = advisory_warnings(log or "")
+    if log is not None:
+        try:
+            recs = record_pairs(sidecar) if a[0] == "advisory" and isinstance(sidecar, list) else ()
+            text, _ = warning_report(warnings, baseline, today, recs)
+            Path(a[1]).write_text(body.rstrip("\n") + text, encoding="utf-8")
+        except OSError:
+            pass  # next week then finds no block and holds on any warning: fail closed
     if reason:
-        print(reason)
+        print(_neutral(reason))  # it is appended to the PR body after the block
     return 0
 
 

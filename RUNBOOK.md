@@ -15,7 +15,7 @@ version needs a human (release.yml plus an upload to Play). Everything else is m
 | `ci.yml` | every push to `main`, every PR, manual | Required checks `test` (python tool tests, Gradle compile, unit tests, release assemble) and `lint`. Data PRs are opened with the default token, which does not trigger PR checks, so the refresh workflows dispatch `ci.yml` on their branch. |
 | `visa-refresh.yml` | Mondays 07:00, manual | Job `refresh`: rebuilds visa assets and opens one `data/visa-YYYY-MM-DD` PR (auto-merge armed unless held). Job `publish`: rebuilds, signs, runs the pre-deploy gate and deploys the whole Pages site. Failed scheduled run: opens or comments on an issue. |
 | `advisory-refresh.yml` | Mondays 08:00, manual | Job `publish`: builds `advisory.json` plus a heartbeat file and deploys the Pages site (carrying the live visa files). Job `pull-request`: a `data/advisory-YYYY-MM-DD` PR for the bundled copy. Failure opens or comments on an issue. It has no pre-deploy gate. |
-| `visa-freshness.yml` | Mondays 09:30, manual | Read-only alarm. Opens issues titled `Visa data: ...` (passport added or removed upstream, schema change, unhealthy published site) and `Advisory data: refresh is not running` (heartbeat missing or older than 10 days). |
+| `visa-freshness.yml` | Mondays 09:30, manual | Read-only alarm. Opens issues titled `Visa data: ...` (passport added or removed upstream, schema change, unhealthy published site) and `Advisory data: refresh is not running` (heartbeat missing or older than 10 days), plus `Upstream data: the visa source has stopped updating` and `Upstream data: the <US|UK|DE> advisory source has stopped updating` (the sources' own dates, visa `asOf` older than 21 days or advisory `updated` older than 45; one issue per kind). |
 | `keepalive.yml` | Wednesdays 05:17, manual | Calls the enable endpoint for every workflow that is `active` or `disabled_inactivity`, never `disabled_manually`. Opens the issue `Workflows disabled and could not be re-enabled` and fails if one stays disabled. |
 | `release.yml` | manual only | Reads `versionName` from `app/build.gradle.kts`, refuses an existing tag, verifies the signer against the pin, builds the signed APK (optionally the AAB), creates a GitHub release (draft by default). Never touches Pages or Play. |
 
@@ -55,8 +55,12 @@ need no secret. GitHub never shows a secret again after it is set, so a lost val
   fetch failure other than 404 also fails it. If the change is real, the owner override is: Run workflow on
   `visa-refresh.yml` with `allow_big_change` ticked. That softens only the comparison against the live site;
   signature and checksum checks stay fatal.
-- **A data PR is held** (its body says why: warnings in the build log, more than 100 changed visa rows, more than 250
-  advisory changes, an unreadable count, or branch rules that do not require `test` and `lint`): review it and merge by
+- **A data PR is held** (its body says why): a build warning or a withheld/skipped/carried advisory record that was
+  NOT in the last merged data PR of the same kind (a repeating one is listed as "known" or "long-standing" and does
+  not hold), an overdue or expired German carry, a change of a withheld country's German stance, more than 100 changed
+  visa rows, more than 250 advisory changes, an unreadable count, or branch rules that do not require `test` and
+  `lint`. The warning set is stored in each PR body as an HTML comment `<!-- hold-baseline: {...} -->`; do not
+  delete it from a PR you merge, it is next week's baseline (without it every warning holds). Review it and merge by
   hand. Published data does not wait for the PR. Only one data PR per kind is open; a newer one closes the older.
 - **Checks never report on a data PR**: the dispatch of `ci.yml` failed; run `ci.yml` on that branch by hand.
 - **`visa-freshness` issue**: a passport added or removed upstream or a schema change needs a human refresh
