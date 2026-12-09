@@ -14,6 +14,7 @@ import predeploy_gate as g
 
 NOW = datetime(2026, 12, 9, tzinfo=timezone.utc)
 GEN = "2026-12-08T04:00:00+00:00"
+OLD = "2026-12-01T04:00:00+00:00"
 
 
 def passports(n=198, size=1000):
@@ -79,11 +80,11 @@ class Compare(unittest.TestCase):
 
     def test_a_normal_week_with_small_growth_passes(self):
         grown = passports(size=1030)
-        self.assertEqual(g.compare(man(grown), man()), [])
+        self.assertEqual(g.compare(man(grown), man(gen=OLD)), [])
 
     def test_a_few_passports_less_passes_many_fail(self):
         p = passports()
-        self.assertEqual(g.compare(man({k: v for k, v in list(p.items())[3:]}), man()), [])
+        self.assertEqual(g.compare(man({k: v for k, v in list(p.items())[3:]}), man(gen=OLD)), [])
         self.assertTrue(any("gone" in x for x in g.compare(man({k: v for k, v in list(p.items())[4:]}), man())))
 
     def test_a_sharp_size_drop_fails(self):
@@ -94,8 +95,11 @@ class Compare(unittest.TestCase):
         p["P000"] = dict(p["P000"], bytes=500)
         self.assertTrue(any("shrank" in x for x in g.compare(man(p), man())))
 
+    def test_an_equal_generatedAt_fails(self):
+        self.assertTrue(any("not newer" in x for x in g.compare(man(), man())))
+
     def test_an_older_generatedAt_fails(self):
-        self.assertTrue(any("older" in x for x in g.compare(man(), man(gen="2026-12-09T04:00:00+00:00"))))
+        self.assertTrue(any("not newer" in x for x in g.compare(man(), man(gen="2026-12-09T04:00:00+00:00"))))
 
     def test_an_empty_live_manifest_fails_closed(self):
         self.assertTrue(g.compare(man(), man({})))
@@ -125,6 +129,12 @@ class FetchLive(unittest.TestCase):
         with self.assertRaises(urllib.error.HTTPError):
             g.fetch_live("https://h", lambda s: None, op)
         self.assertEqual(len(calls), 4)
+
+    def test_a_corrupt_live_manifest_is_not_retried(self):
+        op, calls = self.opener([b"<html>", b"{}"])
+        with self.assertRaises(g.LiveCorrupt):
+            g.fetch_live("https://h", lambda s: None, op)
+        self.assertEqual(len(calls), 1)
 
     def test_404_is_a_first_publish_without_retry(self):
         op, calls = self.opener([urllib.error.HTTPError("u", 404, "x", {}, None)])
@@ -161,7 +171,21 @@ class Override(unittest.TestCase):
     def test_the_override_downgrades_the_comparison(self):
         self.assertEqual(self.run_main({"PREDEPLOY_ALLOW_BIG_CHANGE": "1"}, self.big), 0)
 
-    def test_the_override_does_not_soften_site_checks(self):
+    def run_corrupt(self, env):
+        with mock.patch.object(g, "fetch_live", side_effect=g.LiveCorrupt("the live manifest is not valid JSON")), \
+             mock.patch.object(g, "app_keys", return_value=["k"]), \
+             mock.patch.object(g, "check_site", lambda *a, **k: []), \
+             mock.patch.dict(os.environ, env), mock.patch("sys.stdout", new=io.StringIO()):
+            os.environ.pop("PREDEPLOY_ALLOW_BIG_CHANGE", None) if not env else None
+            return g.main(["g", "/x", "https://h"])
+
+    def test_a_corrupt_live_manifest_fails_without_the_override(self):
+        self.assertEqual(self.run_corrupt({}), 1)
+
+    def test_a_corrupt_live_manifest_is_replaceable_with_the_override(self):
+        self.assertEqual(self.run_corrupt({"PREDEPLOY_ALLOW_BIG_CHANGE": "1"}), 0)
+
+    def test_the_override_does_not_soften_site_site_checks(self):
         with tempfile.TemporaryDirectory() as d:
             write_site(Path(d), sig=False)
             with mock.patch.object(g, "fetch_live", return_value=self.big), \

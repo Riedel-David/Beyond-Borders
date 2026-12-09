@@ -19,7 +19,7 @@ very first publish; any other fetch failure fails the gate):
     ~198 passports x ~200 rows, well under 5 %; asOf alone changes the sha of every file, so hashes
     say nothing and sizes are the usable signal).
   - no single file may shrink by more than MAX_FILE_SHRINK (a half-empty passport file).
-  - generatedAt must not be older than the live one (the app only accepts a strictly newer one).
+  - generatedAt must be strictly newer than the live one (the app only accepts a strictly newer one).
 """
 import json
 import os
@@ -87,14 +87,18 @@ def compare(new: dict, live: dict) -> list:
     if shrunk:
         problems.append(f"{len(shrunk)} file(s) shrank by more than {MAX_FILE_SHRINK:.0%}: {', '.join(sorted(shrunk)[:5])}")
     try:
-        if validate_generated_at(new.get("generatedAt")) < validate_generated_at(live.get("generatedAt")):
-            problems.append("generatedAt is older than the live manifest's")
+        if validate_generated_at(new.get("generatedAt")) <= validate_generated_at(live.get("generatedAt")):
+            problems.append("generatedAt is not newer than the live manifest's")
     except ValueError:
         pass  # check_site already reports an unusable generatedAt of the new one; a bad live one must not block a fix
     return problems
 
 
 BACKOFF = (5, 15, 30)  # seconds before tries 2, 3 and 4; Pages blips (503, resets) last seconds
+
+
+class LiveCorrupt(Exception):
+    """The live manifest answered 200 but is not a JSON object; retrying cannot help."""
 
 
 def fetch_live(base: str, sleep=time.sleep, opener=urllib.request.urlopen):
@@ -107,7 +111,16 @@ def fetch_live(base: str, sleep=time.sleep, opener=urllib.request.urlopen):
             sleep(BACKOFF[attempt - 1])
         try:
             with opener(base.rstrip("/") + "/manifest.json", timeout=20) as r:
-                return json.loads(r.read())
+                body = r.read()
+            try:
+                live = json.loads(body)
+            except ValueError as e:
+                raise LiveCorrupt(f"the live manifest is not valid JSON: {e}")
+            if not isinstance(live, dict):
+                raise LiveCorrupt("the live manifest is not a JSON object")
+            return live
+        except LiveCorrupt:
+            raise
         except urllib.error.HTTPError as e:
             if e.code == 404:
                 return None
@@ -127,13 +140,17 @@ def main(argv: list) -> int:
     if not problems:
         try:
             live = fetch_live(argv[2])
+        except LiveCorrupt as e:
+            # Without the override a corrupt live manifest could never be replaced by a fix.
+            if os.environ.get("PREDEPLOY_ALLOW_BIG_CHANGE") == "1":
+                print(f"::warning::predeploy gate (override): {e}; comparison skipped")
+            else:
+                problems.append(str(e))
         except Exception as e:
             problems.append(f"the live manifest could not be fetched for comparison: {e}")
         else:
             if live is None:
                 print("note: no live manifest (404); first publish, comparison skipped")
-            elif not isinstance(live, dict):
-                problems.append("the live manifest is not a JSON object")
             else:
                 diffs = compare(json.loads((site / "manifest.json").read_bytes()), live)
                 if diffs and os.environ.get("PREDEPLOY_ALLOW_BIG_CHANGE") == "1":

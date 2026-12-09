@@ -6,7 +6,7 @@
 # if it has the shape the build demands (a 'response' object with >= 150 countryCode entries), so a
 # 200 with an error page cannot poison the cache either. With no fresh and no cached copy it fails.
 set -u
-MAX_AGE_DAYS=28
+MAX_AGE_DAYS=10  # = check_published.MAX_AGE: one missed weekly run is tolerated, two are not
 dest=tools/visa/cache/aa-travelwarning.json
 stamp="$dest.fetched"  # UTC date of the last good download; cached together with $dest
 tmp="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/aa-travelwarning.new"
@@ -24,11 +24,12 @@ if curl -fsSL --retry 3 --max-time 120 -o "$tmp" https://www.auswaertiges-amt.de
   date -u +%F > "$stamp"
   echo "AA feed: fresh copy."
 elif [ -s "$dest" ] && valid "$dest" 2>/dev/null; then
-  # A cached copy without a date file (cache saved before this existed) counts as MAX_AGE_DAYS old:
-  # usable now, and the next successful download writes the date. Never the first run's problem,
-  # because the first run has no cached copy and needs the download anyway.
+  # A cached copy without a date file (saved before the stamp existed) is of unknown age: the stamp
+  # is written with today's date on first sight, so it ages out from now (the stamp sits on the
+  # cached path, and the job's end-of-run cache save stores it) rather than being 10 days old forever.
   fetched=$(cat "$stamp" 2>/dev/null || true)
-  if [ -n "$fetched" ] && age=$(( ( $(date -u +%s) - $(date -u -d "$fetched" +%s 2>/dev/null || date -u -j -f %F "$fetched" +%s) ) / 86400 )); then :; else age=$MAX_AGE_DAYS; fi
+  if [ -z "$fetched" ]; then date -u +%F > "$stamp"; fetched=$(cat "$stamp"); fi
+  age=$(( ( $(date -u +%s) - $(date -u -d "$fetched" +%s 2>/dev/null || date -u -j -f %F "$fetched" +%s) ) / 86400 ))
   if [ "$age" -gt "$MAX_AGE_DAYS" ]; then
     echo "::error::AA feed unavailable and the cached copy is $age days old (limit $MAX_AGE_DAYS)."
     exit 1
