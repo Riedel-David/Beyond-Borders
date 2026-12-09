@@ -47,6 +47,20 @@ jobs:
       - name: Compile and unit tests
         run: ./gradlew :app:compileDebugKotlin :app:testDebugUnitTest :app:assembleRelease
 
+      # Play rejects uploads whose native libraries (MapLibre ships some) are not
+      # 16 KB page-size aligned. zipalign -P needs build-tools 35+; the newest
+      # installed version is picked so the step does not depend on a path.
+      - name: Native libraries are 16 KB aligned
+        run: |
+          set -eu
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          ZIPALIGN="$(ls -d "$SDK"/build-tools/*/zipalign | sort -V | tail -1)"
+          echo "Using $ZIPALIGN"
+          APK="$(ls app/build/outputs/apk/release/*.apk | head -1)"
+          echo "Checking $APK"
+          "$ZIPALIGN" -c -P 16 -v 4 "$APK" | grep -E '\.so' || true
+          "$ZIPALIGN" -c -P 16 4 "$APK"
+
   lint:
     runs-on: ubuntu-latest
     steps:

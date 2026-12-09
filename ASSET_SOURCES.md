@@ -1,11 +1,10 @@
 # Bundled asset provenance
 
-The app is offline-first: every reference-data asset under `app/src/main/assets/`
-is bundled at build time (the visa files and `advisory.json` can later be replaced by newer ones from the app's updaters, see docs/DATA.md; the bundled copy stays the fallback), so there is no source or checksum
-recorded anywhere a rebuild could check against. This file is that record. SHA-256
-and byte size were computed directly from the files currently in the repo
-(`shasum -a 256`); "source" is what the generator scripts in `tools/` say they were
-built from, not a guess.
+Every reference-data asset under `app/src/main/assets/` is bundled at build time (the
+visa files and `advisory.json` can later be replaced by newer ones from the app's updaters,
+see docs/DATA.md; the bundled copy stays the fallback). This file records where each came
+from. SHA-256 and byte size were computed from the files in the repo (`shasum -a 256`);
+"source" is what the generator scripts in `tools/` say they were built from.
 
 The `glyphs/` directory is covered in its own section below; the full third-party
 licence texts are in `THIRD_PARTY_NOTICES.md`. `licenses/` holds three files: `Inter-OFL.txt`
@@ -54,9 +53,9 @@ revision <id>" — the article URL and revision of each passport are in its asse
 (`dataset.sourceUrl`, `dataset.sourceRevision`), and the article's page history lists
 the contributors.
 
-The upstream repository's `LICENSE-DATA.md` sets the same terms (credit "Wikipedia contributors", link the
+The upstream `LICENSE-DATA.md` sets the same terms (credit "Wikipedia contributors", link the
 article and the licence, indicate changes, share adaptations under CC BY-SA 4.0); each asset records the
-licence in `dataset.licence` / `dataset.licenceUrl`. `advisory.json` is not Wikipedia-derived and is not under this licence.
+licence in `dataset.licence` / `dataset.licenceUrl`. `advisory.json` is not under this licence.
 
 `build_visa.py` always downloads the latest publication into `tools/visa/cache/`
 (gitignored), so a rebuild is not reproducible from this repository alone. What the

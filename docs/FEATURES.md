@@ -6,20 +6,14 @@ export. For the short version, see the [README](../README.md).
 ## Choosing the map colours
 
 Settings → **Map colours** repaints Been, Lived and Want to. Six presets each, not a
-colour picker: the reason this app has a hand-picked palette at all is that the four
-map states have to stay tellable apart, and a free picker can land on three shades
-of one hue just as easily as Material You can.
+colour picker: the four map states have to stay tellable apart, and a free picker can
+land on three shades of one hue just as easily as Material You can.
 
-Two things follow from that, both deliberate:
+- **Picking a colour another status holds swaps the two.** A swap always works and is its
+  own undo, so the three colours are distinct by construction rather than by validation.
+- **Each preset is a light/dark pair**; a single hex would look chosen for daylight.
 
-- **Picking a colour another status holds swaps the two.** With six colours and
-  three statuses, refusing the tap would leave you to work out unprompted that the
-  *other* status has to move first. A swap always works and is its own undo, so the
-  three colours are distinct by construction rather than by validation.
-- **Each preset is a light/dark pair.** A single hex would look chosen-for-daylight
-  the first evening you saw it.
-
-The palette's claim to be readable is a test rather than a promise:
+Readability is a test rather than a promise:
 [`MapColorsTest`](../app/src/test/java/com/riedel/beyondborders/settings/MapColorsTest.kt)
 computes each preset's WCAG contrast against unmarked land and open water in both
 themes and fails below 3:1, and separately checks that no two presets sit within 40°
@@ -35,11 +29,10 @@ passports. A German passport gets the full 252-destination answer (the dataset's
 other passport gets a generic, programme-based answer wherever a rule applies, and an
 honest grey gap where none does.
 
-The interesting part is not the dataset — it is the places per passport that the
-dataset does not cover. The dataset follows Wikipedia's per-nationality articles, which
-cover most territories only patchily; Beyond Borders has 252 places, because the whole point of this app is that Greenland is not
-Denmark. Those are hand-written in [`tools/visa/rules.py`](../tools/visa/rules.py), one
-entry at a time, and they are exactly the ones other apps get wrong:
+The dataset follows Wikipedia's per-nationality articles, which cover most territories
+only patchily, while Beyond Borders has 252 places because Greenland is not Denmark. The
+gaps are hand-written in [`tools/visa/rules.py`](../tools/visa/rules.py), one entry at a
+time, and they are exactly the ones other apps get wrong:
 
 - **Greenland** is outside the EU *and* outside Schengen — a Schengen visa is not valid
   there, and an ID card is not enough.
@@ -48,9 +41,9 @@ entry at a time, and they are exactly the ones other apps get wrong:
   freedom of movement does not have one.
 - **American Samoa** does not accept an ESTA even though Guam does.
 
-Every one of those carries a note written for a traveller and a **confidence** the app
-displays — presented as uncertain rather than in the same authoritative voice as the
-rest. A bundled dataset is a navigation aid, not an authority.
+Each carries a traveller-facing note and a **confidence** the app displays, so these
+read as uncertain rather than authoritative. A bundled dataset is a navigation aid, not an
+authority.
 
 ## Getting the data out
 
@@ -95,8 +88,7 @@ for 12 seconds (no further mark, no place sheet or Quick add open, app in front,
 adding several countries in a row. It quotes your count and says what Rate does.
 **Rate** opens the Play page, **Later** asks again after 30 days, **Don't ask again**
 ends it; it never asks more than twice. Dismissing it by back or tapping outside is
-not an answer, but it waits 30 days too. The app uses no Google library for this, so it
-stays free of Google dependencies. Settings →
+not an answer, but it waits 30 days too. The app uses no Google library for this. Settings →
 **Rate on Google Play** opens the same page at any time. The answer is kept on the device
 only, survives *Delete everything* and is not part of the JSON export.
 
