@@ -106,10 +106,14 @@ def withheld_lines(entries, limit=DEFAULT_LIMIT):
             sha = str(r.get("sha", ""))[:12]
             tag = f"[{sha}] " if sha else ""
             note = " (sibling entry published)" if r.get("siblingPublished") else ""
+            if r.get("carryExpired"):
+                note = " \u2014 GERMAN ENTRY DROPPED, carry expired" + (
+                    f" (last entry {short(str(r['ageDays']))} days old)" if r.get("ageDays") is not None else "")
             if r.get("carriedForward"):
                 age = r.get("ageDays")
                 note = (f" \u2014 kept last week's German stance {short(str(r.get('previousStance', '')))}"
-                        + (f", {short(str(age))} days old" if age is not None else ""))
+                        + (f", {short(str(age))} days old" if age is not None else "")
+                        + (" \u2014 OVERDUE, past the carry limit" if r.get("carryOverdue") else ""))
             lines.append(f"{short(r['code'])} {tag}{short(r.get('sentence', ''), 200)}{note}")
     if len(lines) > limit:
         lines = lines[:limit] + [f"... and {len(lines) - limit} more"]
@@ -130,14 +134,36 @@ def skipped_lines(entries, limit=DEFAULT_LIMIT):
 
 
 def withheld_notice(entries):
-    """One loud line per country that is shown with no German advice at all (withheld and not carried
-    forward). Carried-forward and sibling-published countries still show German advice."""
+    """Loud lines, most urgent first: an OVERDUE carry (a stance 2+ German entry still published past the carry
+    limit), then one per country shown with no German advice at all (withheld and not carried forward), then
+    one per entry dropped because its stance-1 carry expired. A code gets exactly one of the last two.
+    Carried-forward and sibling-published countries still show German advice."""
     if not isinstance(entries, list):
         return []
-    codes = sorted({r["code"] for r in entries if isinstance(r, dict) and isinstance(r.get("code"), str)
-                    and not r.get("siblingPublished") and not r.get("carriedForward")
-                    and not r.get("skipped")})
-    return [f"NO GERMAN ADVICE IS SHOWN for {short(c)} until the withheld sentence is reviewed." for c in codes]
+    recs = [r for r in entries if isinstance(r, dict) and isinstance(r.get("code"), str) and not r.get("skipped")]
+    overdue = {}
+    for r in recs:
+        if r.get("carryOverdue"):
+            overdue[r["code"]] = r
+    out = []
+    for c in sorted(overdue):
+        r = overdue[c]
+        age = r.get("ageDays")
+        out.append(f"OVERDUE GERMAN CARRY (stance {short(str(r.get('previousStance', '?')))}, "
+                   f"{short(str(age)) if age is not None else 'unknown'} days old) for {short(c)}: needs a person to review.")
+    expired = {r["code"] for r in recs if r.get("carryExpired") and not r.get("siblingPublished")}
+    nothing = {}
+    for r in recs:
+        if (not r.get("siblingPublished") and not r.get("carriedForward") and r["code"] not in expired):
+            nothing.setdefault(r["code"], []).append(r)
+    for c in sorted(nothing):
+        if all(r.get("situationOnly") for r in nothing[c]):
+            out.append(f"NO GERMAN ADVICE IS SHOWN for {short(c)}: withheld because the AA situation flag is set "
+                       "and not modelled; clears itself when the AA clears it.")
+        else:
+            out.append(f"NO GERMAN ADVICE IS SHOWN for {short(c)} until the withheld sentence is reviewed.")
+    out += [f"GERMAN ENTRY DROPPED, carry expired, for {short(c)}: needs a person to review." for c in sorted(expired)]
+    return out
 
 
 def withheld_codes(entries):

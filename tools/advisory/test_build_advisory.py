@@ -602,11 +602,93 @@ class DeTripwireTest(unittest.TestCase):
         from contextlib import redirect_stderr
         e = de("FR")
         e["situationWarning"] = True
-        feed = {"response": {"lastModified": 1, "contentList": ["1"], "1": e}}
+        feed = {"response": {"lastModified": 1, "1": e, **{str(i): de("MX") for i in range(2, 30)}}}
+        details = {str(i): page("<p>Alles ruhig.</p>", str(i)) for i in range(1, 30)}
         buf = io.StringIO()
         with redirect_stderr(buf):
-            b.parse_de(feed, VALID, {"1": page("<p>Alles ruhig.</p>")})
+            b.parse_de(feed, VALID, details)
         self.assertIn("FR", buf.getvalue())
+
+
+class SituationFlagWithholdTest(unittest.TestCase):
+    def _run(self, flags, previous=None, today=datetime.date(2026, 11, 26), **kw):
+        e = dict(de("FR"), **flags)
+        feed = {"response": {"lastModified": 1, "1": e, **{str(i): de("MX") for i in range(2, 30)}}}
+        details = {str(i): page("<p>Alles ruhig.</p>", str(i)) for i in range(1, 30)}
+        held = []
+        import io
+        from contextlib import redirect_stderr
+        with redirect_stderr(io.StringIO()):
+            out = b.parse_de(feed, VALID, details, None, held, previous, today)
+        return out, held
+
+    def test_a_situation_flag_on_a_calm_entry_withholds_it_rather_than_shipping_no_warning(self):
+        for flag in ("situationWarning", "situationPartWarning"):
+            out, held = self._run({flag: True})
+            self.assertNotIn("FR", out)
+            self.assertIn("not modelled", held[0]["sentence"])
+
+    def test_a_situation_flag_carries_last_weeks_stance_then_expires_without_failing(self):
+        prev = {"FR": {"stance": 2, "label": "x", "updated": "2026-11-16"}}
+        out, held = self._run({"situationWarning": True}, prev)
+        self.assertEqual(out["FR"], prev["FR"])
+        self.assertTrue(held[0]["carriedForward"])
+        old = {"FR": {"stance": 2, "label": "x", "updated": "2026-01-01"}}
+        out, held = self._run({"situationWarning": True}, old)
+        self.assertEqual(out["FR"], old["FR"])  # stance 2+ keeps publishing, marked overdue
+        self.assertTrue(held[0]["carryOverdue"])
+        old = {"FR": {"stance": 1, "label": "x", "updated": "2026-01-01"}}
+        out, held = self._run({"situationWarning": True}, old)
+        self.assertNotIn("FR", out)
+        self.assertTrue(held[0]["carryExpired"])
+
+    def test_many_flagged_calm_entries_do_not_trip_the_feed_wide_stop(self):
+        import io
+        from contextlib import redirect_stderr
+        # places.json has too few codes for 20 distinct ones, so the count limit is lowered instead
+        codes = sorted(VALID - {"MX"})
+        self.assertGreater(len(codes), 5)
+        feed = {"response": {"lastModified": 1, **{str(i): dict(de(c), situationWarning=True)
+                                                   for i, c in enumerate(codes, 1)},
+                             **{str(i): de("MX") for i in range(21, 100)}}}
+        details = {str(i): page("<p>Alles ruhig.</p>", str(i)) for i in range(1, 100)}
+        held = []
+        with redirect_stderr(io.StringIO()), __import__("unittest.mock").mock.patch.object(b, "DE_MAX_QUARANTINE", 3):
+            out = b.parse_de(feed, VALID, details, None, held)
+        self.assertIn("MX", out)
+        self.assertFalse(set(codes) & set(out))
+        self.assertEqual(len(held), len(codes))
+        self.assertTrue(all(r["situationOnly"] for r in held))
+
+    def test_a_mass_flip_of_the_situation_flag_fails_the_build(self):
+        import io
+        from contextlib import redirect_stderr
+        codes = sorted(VALID - {"MX"})
+        feed = {"response": {"lastModified": 1, **{str(i): dict(de(c), situationWarning=True)
+                                                   for i, c in enumerate(codes, 1)},
+                             **{str(i): de("MX") for i in range(20, 24)}}}
+        details = {str(i): page("<p>Alles ruhig.</p>", str(i)) for i in range(1, 24)}
+        with redirect_stderr(io.StringIO()), self.assertRaises(b.BuildError) as cm:
+            b.parse_de(feed, VALID, details)
+        self.assertIn("situation", str(cm.exception))
+
+    def test_an_overdue_carry_with_no_date_says_age_unknown(self):
+        import io
+        from contextlib import redirect_stderr
+        feed = {"response": {"lastModified": 1, "1": dict(de("FR"), situationWarning=True),
+                             **{str(i): de("MX") for i in range(2, 30)}}}
+        details = {str(i): page("<p>Alles ruhig.</p>", str(i)) for i in range(1, 30)}
+        err = io.StringIO()
+        with redirect_stderr(err):
+            b.parse_de(feed, VALID, details, None, [], {"FR": {"stance": 2, "label": "x"}},
+                       datetime.date(2026, 11, 26))
+        self.assertIn("age unknown", err.getvalue())
+        self.assertNotIn("None", err.getvalue())
+
+    def test_a_situation_flag_beside_a_formal_warning_leaves_the_entry_published(self):
+        out, held = self._run({"situationWarning": True, "warning": True})
+        self.assertIn("FR", out)
+        self.assertEqual(held, [])
 
 
 class WireGuidanceTest(unittest.TestCase):
@@ -810,19 +892,43 @@ class DeQuarantineTest(unittest.TestCase):
         self.assertEqual(held[0]["previousStance"], 3)
         self.assertEqual(held[0]["ageDays"], 14)
 
-    def test_a_carried_entry_older_than_35_days_fails_the_build_naming_country_and_hash(self):
-        sha = b.sentence_sha("Meiden Sie das betroffene Gebiet.")[:12]
-        ok = {"stance": 3, "label": "x", "updated": "2026-10-22"}  # exactly 35 days: still carried
+    def test_a_stance_1_carry_older_than_35_days_is_dropped_and_listed_not_failed(self):
+        import io
+        from contextlib import redirect_stderr
+        ok = {"stance": 1, "label": "x", "updated": "2026-10-22"}  # exactly 35 days: still carried
         out, held = self._tripping({"FR": ok})
         self.assertEqual(held[0]["ageDays"], 35)
+        self.assertNotIn("carryExpired", held[0])
         for updated in ("2026-10-21", None, "soon"):
-            prev = {"stance": 3, "label": "x"}
+            prev = {"stance": 1, "label": "x"}
             if updated:
                 prev["updated"] = updated
-            with self.assertRaises(b.BuildError) as cm:
-                self._tripping({"FR": prev})
-            self.assertIn("FR", str(cm.exception))
-            self.assertIn(sha, str(cm.exception))
+            err = io.StringIO()
+            with redirect_stderr(err):
+                out, held = self._tripping({"FR": prev})
+            self.assertNotIn("FR", out)  # no German entry at all, never a calm one
+            self.assertIn("MX", out)  # the rest of the build stands
+            self.assertTrue(held[0]["carryExpired"])
+            self.assertNotIn("carriedForward", held[0])
+            self.assertIn("carry expired", err.getvalue())
+
+    def test_a_stance_2_or_more_carry_past_35_days_is_still_published_and_marked_overdue(self):
+        import io
+        from contextlib import redirect_stderr
+        for stance in (2, 3):
+            for updated in ("2026-10-21", None):
+                prev = {"stance": stance, "label": "x"}
+                if updated:
+                    prev["updated"] = updated
+                err = io.StringIO()
+                with redirect_stderr(err):
+                    out, held = self._tripping({"FR": prev})
+                self.assertEqual(out["FR"], prev)
+                self.assertTrue(held[0]["carryOverdue"])
+                self.assertTrue(held[0]["carriedForward"])
+                self.assertEqual(held[0]["previousStance"], stance)
+                self.assertNotIn("carryExpired", held[0])
+                self.assertIn("OVERDUE", err.getvalue())
 
     def test_the_withheld_warning_line_carries_the_age(self):
         import io

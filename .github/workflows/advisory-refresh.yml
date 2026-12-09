@@ -27,8 +27,9 @@ name: Advisory data refresh
 # countries, and at most 20 % of a source's rows skipped). A single bad row (an unmapped name, a bad
 # link host, a malformed entry) is skipped and listed in the summary, the PR and the issue, never
 # guessed; an unreadable UK page or unknown FCDO flag carries last week's UK row for up to 35 days.
-# The one remaining hard stop for a German entry is a carried-forward withheld sentence older than 35
-# days. The site assembly refuses unless the live visa files verify, so a bad run
+# A German entry whose withheld sentence is still unreviewed after the 35-day carry never stops the build:
+# a stance-1 entry is dropped and listed, a stance 2+ entry stays published marked OVERDUE, and either one
+# shows at the top of the data PR (which stays held). The site assembly refuses unless the live visa files verify, so a bad run
 # deploys nothing and the previous site stays live. A failed scheduled run opens (or comments on)
 # one issue, like visa-refresh.yml, carrying the build's own error text.
 #
@@ -143,7 +144,7 @@ jobs:
           # Backticks are removed so the text cannot close the issue's code fence, and it sits in a
           # fence so a feed sentence containing an @name pings nobody.
           TEXT="$( { [ -f "$RUNNER_TEMP/build.log" ] && tail -n 25 "$RUNNER_TEMP/build.log" || echo "(no build output: the failure was before the build ran, or in a step that does not log)"; } | tr -d '`' | cut -c1-600 | head -c 3000)"
-          # The sentences the build withheld before it failed (the over-limit and too-old errors), when it wrote them.
+          # The sentences the build withheld before it failed (the over-limit error), when it wrote them.
           if [ -f "$RUNNER_TEMP/quarantine.json" ]; then
             Q="$(python3 -I tools/advisory/data_pr.py withheld "$RUNNER_TEMP/quarantine.json" | tr -d '`' | cut -c1-300 | head -n 20)"
             [ -n "$Q" ] && TEXT="$(printf '%s\n\nWithheld German sentences:\n%s' "$TEXT" "$Q" | head -c 5000)"
@@ -265,7 +266,7 @@ jobs:
         if: failure()
         run: |
           TEXT="$( { [ -f "$RUNNER_TEMP/build.log" ] && tail -n 25 "$RUNNER_TEMP/build.log" || echo "(no build output: the failure was before the build ran, or in a step that does not log)"; } | tr -d '`' | cut -c1-600 | head -c 3000)"
-          # The sentences the build withheld before it failed (the over-limit and too-old errors), when it wrote them.
+          # The sentences the build withheld before it failed (the over-limit error), when it wrote them.
           if [ -f "$RUNNER_TEMP/quarantine.json" ]; then
             Q="$(python3 -I tools/advisory/data_pr.py withheld "$RUNNER_TEMP/quarantine.json" | tr -d '`' | cut -c1-300 | head -n 20)"
             [ -n "$Q" ] && TEXT="$(printf '%s\n\nWithheld German sentences:\n%s' "$TEXT" "$Q" | head -c 5000)"
