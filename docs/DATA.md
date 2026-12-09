@@ -306,3 +306,20 @@ The weekly data PR keeps the bundled asset current, so a fresh install without n
 current data once it is merged. Before a release, check that no `data/advisory-` PR is waiting; if the PR
 job is broken, refresh by hand as the fallback: run the build (`--previous` the live file) and commit
 `advisory.json`.
+
+## Keepalive
+
+GitHub disables scheduled workflows after 60 days without repository activity, which would stop
+the weekly data publishing (and after 90 days every app ignores the manifest). `keepalive.yml` runs
+weekly and calls the enable API on every workflow in `.github/workflows`; a workflow found in state
+`disabled_inactivity` that stays that way, or an enable call that fails, fails the run and opens the
+issue "Workflows disabled and could not be re-enabled". It commits nothing and uses only the
+built-in token.
+
+Two premises are unverified (GitHub documents neither): that an enable call on an active workflow
+restarts the 60-day clock, and what exactly counts as "activity". Auto-merged data PRs (a merge
+commit on main whenever the data changes) are a second, independent source of activity.
+
+Manual recovery: Actions tab, pick the workflow, "Enable workflow"; or merge any PR. If
+`keepalive.yml` itself is the disabled one, nothing alerts, so check the Actions tab when the
+published data stops updating.
