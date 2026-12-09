@@ -80,4 +80,14 @@
     <string name="visa_partner_toggle">Partner mode: where we both can go</string>
     <string name="visa_summary_partner">Combined answer for both passports</string>
     <string name="visa_as_of_notice_partner">Combined answer for both passports, as of %1$s — check official government sources before booking</string>
+    <string name="visa_outdated_soft">This data is from %1$s and may be out of date.</string>
+    <string name="visa_outdated_strong">This data is more than a year old. Check the official source before you travel.</string>
+    <string name="visa_outdated_short">This data may be out of date.</string>
+    <string name="visa_outdated_unknown">We can\'t tell how old this data is. Check the official source before you travel.</string>
+    <string name="visa_as_of_notice_undated">Data of unknown age for a %1$s passport — check official government sources before booking</string>
+    <string name="visa_as_of_notice_two_undated">Data of unknown age for %1$s and %2$s passports — check official government sources before booking</string>
+    <string name="visa_as_of_notice_partner_undated">Combined answer for both passports, data of unknown age — check official government sources before booking</string>
+    <string name="visa_summary_disclaimer_short_undated">Data of unknown age — verify before booking</string>
+    <string name="visa_outdated_short_strong">May be out of date. Check the official source.</string>
+    <string name="visa_outdated_short_unknown">Age of this data unknown. Check the official source.</string>
 </resources>

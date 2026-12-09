@@ -82,4 +82,14 @@
     <string name="visa_partner_toggle">Reisebegleitung: wohin wir beide können</string>
     <string name="visa_summary_partner">Gemeinsame Antwort für beide Reisepässe</string>
     <string name="visa_as_of_notice_partner">Gemeinsame Antwort für beide Reisepässe, Stand %1$s – vor der Buchung bei offiziellen Regierungsstellen prüfen</string>
+    <string name="visa_outdated_soft">Diese Daten stammen vom %1$s und sind möglicherweise veraltet.</string>
+    <string name="visa_outdated_strong">Diese Daten sind über ein Jahr alt. Prüfe vor der Reise die offizielle Quelle.</string>
+    <string name="visa_outdated_short">Diese Daten sind möglicherweise veraltet.</string>
+    <string name="visa_outdated_unknown">Wir können nicht sagen, wie alt diese Daten sind. Prüfe vor der Reise die offizielle Quelle.</string>
+    <string name="visa_as_of_notice_undated">Stand unbekannt (%1$s Reisepass) – vor der Buchung bei offiziellen Regierungsstellen prüfen</string>
+    <string name="visa_as_of_notice_two_undated">Stand unbekannt (%1$s und %2$s Reisepass) – vor der Buchung bei offiziellen Regierungsstellen prüfen</string>
+    <string name="visa_as_of_notice_partner_undated">Gemeinsame Antwort für beide Reisepässe, Stand unbekannt – vor der Buchung bei offiziellen Regierungsstellen prüfen</string>
+    <string name="visa_summary_disclaimer_short_undated">Stand unbekannt – vor Buchung prüfen</string>
+    <string name="visa_outdated_short_strong">Möglicherweise veraltet. Prüfe die offizielle Quelle.</string>
+    <string name="visa_outdated_short_unknown">Alter der Daten unbekannt. Prüfe die offizielle Quelle.</string>
 </resources>

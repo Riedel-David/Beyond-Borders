@@ -131,7 +131,9 @@ import com.riedel.beyondborders.data.visa.VisaRegistry
 import com.riedel.beyondborders.data.visa.VisaRequirement
 import com.riedel.beyondborders.ui.Motion
 import com.riedel.beyondborders.ui.UiText
+import com.riedel.beyondborders.ui.VisaAgeNote
 import com.riedel.beyondborders.ui.asString
+import com.riedel.beyondborders.ui.visaAsOfOf
 import com.riedel.beyondborders.ui.passport.QuickAddDialog
 import com.riedel.beyondborders.ui.passport.SearchField
 import com.riedel.beyondborders.ui.places.MapCamera
@@ -560,6 +562,7 @@ fun MapScreen(
                             noDataCount = visaNoData.size,
                             labeled = kind == MapLegendKind.VISA_LABELED,
                             partnerMode = partnerMode,
+                            partnerSources = partnerSources,
                         )
                         MapLegendKind.REGION_OFFICIAL ->
                             RegionLegend(palette.region, palette.unvisited, RegionMode.OFFICIAL, stats)
@@ -1541,6 +1544,7 @@ private fun VisaLegend(
     noDataCount: Int,
     labeled: Boolean,
     partnerMode: Boolean = false,
+    partnerSources: PartnerSources? = null,
 ) {
     // The combined bands, as painted: with two passports the primary's own counts
     // would leave a drawn band without a legend entry.
@@ -1627,15 +1631,17 @@ private fun VisaLegend(
             )
         }
         if (visa != null) {
+            val asOf = visaAsOfOf(visa, secondVisa, partnerSources)
             Text(
                 (when {
-                    partnerMode -> partnerAsOfNoticeText(visa)
+                    partnerMode -> partnerAsOfNoticeText(visa, asOf)
                     secondVisa != null -> asOfNoticeText(visa, secondVisa)
                     else -> asOfNoticeText(visa)
                 }).asString(),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            VisaAgeNote(asOf)
         }
     }
 }

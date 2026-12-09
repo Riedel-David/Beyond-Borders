@@ -54,10 +54,12 @@ import com.riedel.beyondborders.data.visa.VisaConfidence
 import com.riedel.beyondborders.data.visa.VisaOrigin
 import com.riedel.beyondborders.data.visa.VisaRegistry
 import com.riedel.beyondborders.data.visa.band
-import com.riedel.beyondborders.ui.Motion
 import com.riedel.beyondborders.ui.InfoButton
+import com.riedel.beyondborders.ui.Motion
 import com.riedel.beyondborders.ui.UiText
+import com.riedel.beyondborders.ui.VisaAgeNote
 import com.riedel.beyondborders.ui.asString
+import com.riedel.beyondborders.ui.visaAsOfOf
 import com.riedel.beyondborders.ui.places.CombinedRequirement
 import com.riedel.beyondborders.ui.places.VisaFilter
 import com.riedel.beyondborders.ui.places.VisaRow
@@ -71,6 +73,7 @@ import com.riedel.beyondborders.ui.places.rowSource
 import com.riedel.beyondborders.ui.visa.PartnerRows
 import com.riedel.beyondborders.ui.visa.asOfNoticeText
 import com.riedel.beyondborders.ui.visa.partnerAsOfNoticeText
+import com.riedel.beyondborders.ui.visa.summaryDisclaimerText
 import com.riedel.beyondborders.ui.visa.requirementSummaryText
 
 /**
@@ -312,17 +315,19 @@ private fun VisaSummaryCard(
                     modifier = Modifier.padding(top = 8.dp),
                 )
             }
-            // With two passports the staler date is the honest one, as in asOfNoticeText.
-            val asOf = if (secondVisa != null) minOf(visa.asOf, secondVisa.asOf) else visa.asOf
+            // With two passports the staler date is the honest one, as in asOfNoticeText; in partner
+            // mode the answer is limited by the oldest dataset of the pair.
+            val asOf = visaAsOfOf(visa, secondVisa, partnerSources)
             // The info button is a 48 dp touch target, taller than this one line of text. Centred, the
             // two share a line; top-aligned, the text sat above the icon with an empty strip under it.
+            // Soften only, never hide: the as-of line stays, an age note sits under it.
             Row(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    stringResource(R.string.visa_summary_disclaimer_short, asOf),
+                    summaryDisclaimerText(asOf).asString(),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f),
@@ -334,7 +339,7 @@ private fun VisaSummaryCard(
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
                                 (when {
-                                    partnerMode -> partnerAsOfNoticeText(visa)
+                                    partnerMode -> partnerAsOfNoticeText(visa, asOf)
                                     secondVisa != null -> asOfNoticeText(visa, secondVisa)
                                     else -> asOfNoticeText(visa)
                                 }).asString(),
@@ -354,6 +359,8 @@ private fun VisaSummaryCard(
                     },
                 )
             }
+            // The full age note, once; the rows below carry only a short form.
+            VisaAgeNote(asOf)
         }
     }
 }
@@ -620,9 +627,10 @@ internal fun VisaDetail(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+        val rowAsOf = visaAsOfOf(visa, secondVisa, partnerSources)
         Text(
             (when {
-                partner != null -> partnerAsOfNoticeText(visa)
+                partner != null -> partnerAsOfNoticeText(visa, rowAsOf)
                 secondVisa != null -> asOfNoticeText(visa, secondVisa)
                 else -> asOfNoticeText(visa)
             }).asString(),
@@ -635,6 +643,8 @@ internal fun VisaDetail(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 4.dp),
         )
+        // Rows can be read without the summary card in view, so they carry the short form.
+        VisaAgeNote(rowAsOf, Modifier.padding(top = 2.dp), short = true)
         if (source !== visa) {
             source.sourceUrl?.let { LinkText(stringResource(R.string.visa_source_link, source.passport), it) }
         }
