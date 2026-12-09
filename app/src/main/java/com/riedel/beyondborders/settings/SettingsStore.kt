@@ -4,9 +4,13 @@ import android.content.Context
 import androidx.core.content.edit
 import com.riedel.beyondborders.core.Uuid
 import java.time.Instant
+import java.time.LocalDate
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+
+/** Which of the user's own passports an expiry date belongs to. The travel partner's is not one. */
+enum class PassportSlot { PRIMARY, SECOND }
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
@@ -90,6 +94,8 @@ class SettingsStore(context: Context) {
     val nationality: StateFlow<String?> = _nationality.asStateFlow()
 
     fun setNationality(value: String) {
+        // A different country is a different document: its expiry date does not carry over.
+        if (shouldClearExpiry(_nationality.value, value)) setPassportExpiry(PassportSlot.PRIMARY, null)
         _nationality.value = value
         prefs.edit { putString(KEY_NATIONALITY, value) }
         dropPartnerIfOwn(value)
@@ -99,6 +105,7 @@ class SettingsStore(context: Context) {
     val secondNationality: StateFlow<String?> = _secondNationality.asStateFlow()
 
     fun setSecondNationality(value: String?) {
+        if (shouldClearExpiry(_secondNationality.value, value)) setPassportExpiry(PassportSlot.SECOND, null)
         _secondNationality.value = value
         dropPartnerIfOwn(value)
         prefs.edit {
@@ -109,6 +116,26 @@ class SettingsStore(context: Context) {
             }
         }
     }
+
+    // Optional expiry dates, kept on this device only: not in the backup export, so a restore
+    // never brings one back. Stored as ISO yyyy-MM-dd; an unparseable value reads as unset.
+    private val _primaryExpiry = MutableStateFlow(readExpiry(KEY_EXPIRY_PRIMARY))
+    private val _secondExpiry = MutableStateFlow(readExpiry(KEY_EXPIRY_SECOND))
+
+    fun passportExpiry(slot: PassportSlot): StateFlow<LocalDate?> =
+        (if (slot == PassportSlot.PRIMARY) _primaryExpiry else _secondExpiry).asStateFlow()
+
+    fun setPassportExpiry(slot: PassportSlot, date: LocalDate?) {
+        val (flow, key) = when (slot) {
+            PassportSlot.PRIMARY -> _primaryExpiry to KEY_EXPIRY_PRIMARY
+            PassportSlot.SECOND -> _secondExpiry to KEY_EXPIRY_SECOND
+        }
+        flow.value = date
+        prefs.edit { if (date != null) putString(key, date.toString()) else remove(key) }
+    }
+
+    private fun readExpiry(key: String): LocalDate? =
+        prefs.getString(key, null)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
 
     /** A partner who now shares the user's passport is no partner; clear it here so Settings
      * never shows one the rest of the app silently ignores. */
@@ -157,6 +184,8 @@ class SettingsStore(context: Context) {
         _nationality.value = null
         _secondNationality.value = null
         _partnerNationality.value = null
+        _primaryExpiry.value = null
+        _secondExpiry.value = null
         _collapsedHeaders.value = emptySet()
         _seenAchievements.value = null
         _lastBackupAt.value = null
@@ -382,6 +411,8 @@ class SettingsStore(context: Context) {
         const val KEY_NATIONALITY = "nationality"
         const val KEY_SECOND_NATIONALITY = "second_nationality"
         const val KEY_PARTNER_NATIONALITY = "partner_nationality"
+        const val KEY_EXPIRY_PRIMARY = "passport_expiry_primary"
+        const val KEY_EXPIRY_SECOND = "passport_expiry_second"
         const val KEY_COLLAPSED_HEADERS = "collapsed_headers"
         const val KEY_SEEN_ACHIEVEMENTS = "seen_achievements"
         const val KEY_LAST_BACKUP_AT = "last_backup_at"
@@ -406,3 +437,6 @@ class SettingsStore(context: Context) {
 /** The stored partner after the user's own passport became [own]: dropped when they are the same. */
 internal fun partnerAfterOwnChange(partner: String?, own: String?): String? =
     if (partner != null && partner == own) null else partner
+
+/** A different country, or none, is a different document, so its expiry date must not carry over. */
+internal fun shouldClearExpiry(current: String?, new: String?): Boolean = new == null || new != current

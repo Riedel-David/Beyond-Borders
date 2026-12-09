@@ -251,4 +251,10 @@
     <string name="settings_add_partner_passport">Adicionar passaporte do acompanhante</string>
     <string name="settings_remove_partner_passport">Remover passaporte do acompanhante</string>
     <string name="settings_partner_hint">Assim o mapa e a lista de vistos mostram para onde podem viajar os dois com facilidade. Escolhe o passaporte de acompanhante menos restritivo para a viagem; os passaportes não são combinados. Autorizações de residência e regras da UE/Schengen para familiares não são consideradas.</string>
+    <string name="settings_expiry_hint">Fica neste telemóvel, não nas cópias de segurança. Muitos países exigem 6 meses ou mais de validade.</string>
+    <string name="settings_expiry_unset">Não definida</string>
+    <string name="settings_expiry_watch">Atenção</string>
+    <string name="settings_expiry_renew">Renovar</string>
+    <string name="settings_expiry_clear">Remover data</string>
+    <string name="settings_expiry_title">Validade do passaporte</string>
 </resources>

@@ -251,4 +251,10 @@
     <string name="settings_add_partner_passport">Ajouter un passeport de partenaire de voyage</string>
     <string name="settings_remove_partner_passport">Retirer le passeport de partenaire de voyage</string>
     <string name="settings_partner_hint">La carte et la liste des visas montrent où vous pouvez tous les deux voyager facilement. Choisis le passeport de partenaire le moins restrictif pour le voyage ; les passeports ne sont pas combinés. Titres de séjour et règles UE/Schengen pour les familles non pris en compte.</string>
+    <string name="settings_expiry_hint">Reste sur ce téléphone, pas dans les sauvegardes. De nombreux pays exigent 6 mois de validité ou plus.</string>
+    <string name="settings_expiry_unset">Non renseignée</string>
+    <string name="settings_expiry_watch">À surveiller</string>
+    <string name="settings_expiry_renew">À renouveler</string>
+    <string name="settings_expiry_clear">Supprimer la date</string>
+    <string name="settings_expiry_title">Expiration du passeport</string>
 </resources>

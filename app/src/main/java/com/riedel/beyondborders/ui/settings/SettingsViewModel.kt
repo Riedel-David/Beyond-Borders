@@ -25,6 +25,7 @@ import com.riedel.beyondborders.settings.MapBase
 import com.riedel.beyondborders.settings.MapColors
 import com.riedel.beyondborders.settings.MapHue
 import com.riedel.beyondborders.settings.MapSlot
+import com.riedel.beyondborders.settings.PassportSlot
 import com.riedel.beyondborders.settings.SettingsStore
 import com.riedel.beyondborders.settings.ThemeMode
 import com.riedel.beyondborders.ui.UiText
@@ -107,6 +108,8 @@ class SettingsViewModel(
     val nationality: StateFlow<String?> = settings.nationality
     val secondNationality: StateFlow<String?> = settings.secondNationality
     val partnerNationality: StateFlow<String?> = settings.partnerNationality
+    val primaryExpiry: StateFlow<LocalDate?> = settings.passportExpiry(PassportSlot.PRIMARY)
+    val secondExpiry: StateFlow<LocalDate?> = settings.passportExpiry(PassportSlot.SECOND)
     val lastBackupAt: StateFlow<Long?> = settings.lastBackupAt
     val visaAutoUpdate: StateFlow<Boolean> = settings.visaAutoUpdate
     val visaLastCheckAt: StateFlow<Long?> = settings.visaLastCheckAt
@@ -235,6 +238,10 @@ class SettingsViewModel(
     fun setSecondNationality(value: String?) = settings.setSecondNationality(value)
 
     fun setPartnerNationality(value: String?) = settings.setPartnerNationality(value)
+
+    fun setPassportExpiry(slot: PassportSlot, date: LocalDate?) = settings.setPassportExpiry(slot, date)
+
+    fun todayDate(): LocalDate = today()
 
     /** What the save dialog opens with. The user can rename it. */
     fun suggestedFileName(): String = TravelBackup.suggestedFileName(today().toString())
@@ -647,3 +654,26 @@ internal enum class AppLanguage(val tag: String) {
         }
     }
 }
+
+/** How much validity a passport has left, measured from today with no per-country rules. */
+enum class ExpiryStatus { GOOD, WATCH, RENEW }
+
+/**
+ * Calendar months via [LocalDate.plusMonths], not a day count, so month ends and leap years come
+ * out right. 9 months or more is [ExpiryStatus.GOOD], 6 up to but excluding 9 is WATCH, and anything
+ * less, including expired or expiring today, is RENEW. [today] is passed in so the answer is
+ * testable and never reads the clock itself.
+ */
+internal fun expiryStatus(expiry: LocalDate, today: LocalDate): ExpiryStatus = when {
+    !today.plusMonths(9).isAfter(expiry) -> ExpiryStatus.GOOD
+    !today.plusMonths(6).isAfter(expiry) -> ExpiryStatus.WATCH
+    else -> ExpiryStatus.RENEW
+}
+
+/** [items] with the most urgent first; equal statuses keep their given order. */
+internal fun <T> worstFirst(items: List<T>, status: (T) -> ExpiryStatus): List<T> =
+    items.sortedByDescending { status(it) }
+
+/** The expiry date as shown next to the status, in the user's locale. */
+internal fun formatExpiryDate(date: LocalDate, locale: Locale): String =
+    DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale).format(date)

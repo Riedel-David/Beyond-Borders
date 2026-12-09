@@ -132,6 +132,8 @@ import kotlinx.coroutines.delay
 import com.riedel.beyondborders.data.place.Place
 import com.riedel.beyondborders.data.place.PlaceStatus
 import com.riedel.beyondborders.ui.places.Grouping
+import com.riedel.beyondborders.ui.places.expiryAlerts
+import java.time.LocalDate
 import com.riedel.beyondborders.ui.places.PlaceRow
 import com.riedel.beyondborders.ui.places.PassportMode
 import com.riedel.beyondborders.ui.places.PlacesViewModel
@@ -194,6 +196,9 @@ fun PassportScreen(
     val selectedCode by viewModel.selectedCode.collectAsStateWithLifecycle()
     val wishlistEasyText by viewModel.wishlistEasyText.collectAsStateWithLifecycle()
     val nationality by viewModel.nationality.collectAsStateWithLifecycle()
+    val expiryEntries by viewModel.expiryEntries.collectAsStateWithLifecycle()
+    // Read per composition: a screen left open past midnight updates on its next recomposition.
+    val expiryAlerts = expiryAlerts(expiryEntries, LocalDate.now())
     val passportNames by viewModel.passportNames.collectAsStateWithLifecycle()
     val englishPassportNames by viewModel.englishPassportNames.collectAsStateWithLifecycle()
     // Same test as the map's nudge pill (see mapLegendKind), so the two prompts for
@@ -388,6 +393,8 @@ fun PassportScreen(
                 partnerMode = partnerMode,
                 onPartnerMode = viewModel::setPartnerMode,
                 partnerSources = partnerSources,
+                expiryAlerts = expiryAlerts,
+                passportNames = passportNames,
             )
             return@LazyColumn
         }

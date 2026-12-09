@@ -240,4 +240,10 @@
     <string name="settings_add_partner_passport">Reisepass der Reisebegleitung hinzufügen</string>
     <string name="settings_remove_partner_passport">Reisepass der Reisebegleitung entfernen</string>
     <string name="settings_partner_hint">Zeigt auf Karte und Visa-Liste, wohin ihr beide leicht reisen könnt. Wähle den Partnerpass, der für die Reise am wenigsten einschränkt; Pässe werden nicht kombiniert. Aufenthaltstitel und EU/Schengen-Familienregeln sind nicht berücksichtigt.</string>
+    <string name="settings_expiry_hint">Bleibt auf diesem Handy, nicht in Sicherungen. Viele Länder verlangen mindestens 6 Monate Gültigkeit.</string>
+    <string name="settings_expiry_unset">Nicht festgelegt</string>
+    <string name="settings_expiry_watch">Aufpassen</string>
+    <string name="settings_expiry_renew">Erneuern</string>
+    <string name="settings_expiry_clear">Datum entfernen</string>
+    <string name="settings_expiry_title">Ablauf des Passes</string>
 </resources>

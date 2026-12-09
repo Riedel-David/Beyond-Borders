@@ -251,4 +251,10 @@
     <string name="settings_add_partner_passport">Agregar pasaporte del acompañante</string>
     <string name="settings_remove_partner_passport">Quitar pasaporte del acompañante</string>
     <string name="settings_partner_hint">Así el mapa y la lista de visados muestran adónde pueden viajar fácilmente los dos. Elige el pasaporte de acompañante menos restrictivo para el viaje; los pasaportes no se combinan. No se contemplan permisos de residencia ni normas de la UE/Schengen para familiares.</string>
+    <string name="settings_expiry_hint">Se queda en este teléfono, no en las copias de seguridad. Muchos países exigen 6 meses o más de validez.</string>
+    <string name="settings_expiry_unset">Sin definir</string>
+    <string name="settings_expiry_watch">Atención</string>
+    <string name="settings_expiry_renew">Renovar</string>
+    <string name="settings_expiry_clear">Quitar fecha</string>
+    <string name="settings_expiry_title">Caducidad del pasaporte</string>
 </resources>

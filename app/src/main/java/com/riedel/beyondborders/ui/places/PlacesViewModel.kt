@@ -29,9 +29,13 @@ import com.riedel.beyondborders.data.visa.VisaRepository
 import com.riedel.beyondborders.data.visa.VisaRequirement
 import com.riedel.beyondborders.data.visa.band
 import com.riedel.beyondborders.settings.Denominator
+import com.riedel.beyondborders.settings.PassportSlot
 import com.riedel.beyondborders.settings.ReviewState
 import com.riedel.beyondborders.settings.SettingsStore
 import com.riedel.beyondborders.ui.UiText
+import com.riedel.beyondborders.ui.settings.ExpiryStatus
+import com.riedel.beyondborders.ui.settings.expiryStatus
+import com.riedel.beyondborders.ui.settings.worstFirst
 import com.riedel.beyondborders.ui.oldestVisaAsOf
 import com.riedel.beyondborders.ui.theme.RegionSlots
 import java.util.Locale
@@ -755,6 +759,18 @@ class PlacesViewModel(
     val nationality: StateFlow<String?> = settings.nationality
 
     fun setNationality(code: String) = settings.setNationality(code)
+
+    /** The user's own passports that have an expiry date, primary first; empty when none is set. */
+    val expiryEntries: StateFlow<List<ExpiryEntry>> =
+        combine(
+            settings.nationality, settings.secondNationality,
+            settings.passportExpiry(PassportSlot.PRIMARY), settings.passportExpiry(PassportSlot.SECOND),
+        ) { primary, second, primaryDate, secondDate ->
+            listOfNotNull(
+                primary?.let { c -> primaryDate?.let { ExpiryEntry(PassportSlot.PRIMARY, c, it) } },
+                second?.let { c -> secondDate?.let { ExpiryEntry(PassportSlot.SECOND, c, it) } },
+            )
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     companion object {
         private const val TAG = "PlacesViewModel"
@@ -1692,3 +1708,14 @@ internal fun sheetNestedFraction(fraction: Float, dy: Float, userInput: Boolean,
 internal fun sheetBodyAlpha(fraction: Float, expandedBody: Boolean): Float =
     if (expandedBody) (fraction / 0.25f).coerceIn(0f, 1f)
     else ((0.25f - fraction) / 0.25f).coerceIn(0f, 1f)
+
+/** One own passport with an expiry date set. */
+data class ExpiryEntry(val slot: PassportSlot, val code: String, val date: java.time.LocalDate)
+
+/** A passport that needs the Passport tab's banner, with how urgent it is. */
+data class ExpiryAlert(val entry: ExpiryEntry, val status: ExpiryStatus)
+
+/** Entries that are WATCH or RENEW as of [today], most urgent first; empty (no banner) when all are fine. */
+internal fun expiryAlerts(entries: List<ExpiryEntry>, today: java.time.LocalDate): List<ExpiryAlert> =
+    worstFirst(entries.map { ExpiryAlert(it, expiryStatus(it.date, today)) }) { it.status }
+        .filter { it.status != ExpiryStatus.GOOD }
