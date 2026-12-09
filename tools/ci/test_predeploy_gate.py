@@ -2,7 +2,11 @@ import hashlib
 import json
 import sys
 import tempfile
+import io
+import os
 import unittest
+import urllib.error
+from unittest import mock
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -95,6 +99,76 @@ class Compare(unittest.TestCase):
 
     def test_an_empty_live_manifest_fails_closed(self):
         self.assertTrue(g.compare(man(), man({})))
+
+
+class FetchLive(unittest.TestCase):
+    def opener(self, results):
+        calls = []
+        def op(url, timeout=0):
+            calls.append(url)
+            r = results[len(calls) - 1]
+            if isinstance(r, Exception):
+                raise r
+            return _Resp(r)
+        return op, calls
+
+    def test_backs_off_between_tries_then_succeeds(self):
+        sleeps = []
+        op, calls = self.opener([urllib.error.HTTPError("u", 503, "x", {}, None), OSError("reset"), b'{"a":1}'])
+        self.assertEqual(g.fetch_live("https://h/", sleeps.append, op), {"a": 1})
+        self.assertEqual(sleeps, [5, 15])
+        self.assertEqual(calls[0], "https://h/manifest.json")
+
+    def test_repeated_503_fails(self):
+        e = urllib.error.HTTPError("u", 503, "x", {}, None)
+        op, calls = self.opener([e] * 4)
+        with self.assertRaises(urllib.error.HTTPError):
+            g.fetch_live("https://h", lambda s: None, op)
+        self.assertEqual(len(calls), 4)
+
+    def test_404_is_a_first_publish_without_retry(self):
+        op, calls = self.opener([urllib.error.HTTPError("u", 404, "x", {}, None)])
+        self.assertIsNone(g.fetch_live("https://h", lambda s: None, op))
+        self.assertEqual(len(calls), 1)
+
+
+class _Resp:
+    def __init__(self, b): self.b = b
+    def read(self): return self.b
+    def __enter__(self): return self
+    def __exit__(self, *a): return False
+
+
+class Override(unittest.TestCase):
+    def run_main(self, env, live):
+        with tempfile.TemporaryDirectory() as d:
+            write_site(Path(d))
+            with mock.patch.object(g, "fetch_live", return_value=live), \
+                 mock.patch.object(g, "app_keys", return_value=["k"]), \
+                 mock.patch.object(g, "openssl_verify", ok), \
+                 mock.patch.object(g, "check_site", lambda *a, **k: []), \
+                 mock.patch.dict(os.environ, env, clear=False):
+                if "PREDEPLOY_ALLOW_BIG_CHANGE" not in env:
+                    os.environ.pop("PREDEPLOY_ALLOW_BIG_CHANGE", None)
+                with mock.patch("sys.stdout", new=io.StringIO()):
+                    return g.main(["g", d, "https://h"])
+
+    big = man(passports(size=100))  # live is far bigger than the new site: a sharp drop
+
+    def test_a_sharp_drop_fails_without_the_override(self):
+        self.assertEqual(self.run_main({}, self.big), 1)
+
+    def test_the_override_downgrades_the_comparison(self):
+        self.assertEqual(self.run_main({"PREDEPLOY_ALLOW_BIG_CHANGE": "1"}, self.big), 0)
+
+    def test_the_override_does_not_soften_site_checks(self):
+        with tempfile.TemporaryDirectory() as d:
+            write_site(Path(d), sig=False)
+            with mock.patch.object(g, "fetch_live", return_value=self.big), \
+                 mock.patch.object(g, "app_keys", return_value=["k"]), \
+                 mock.patch.dict(os.environ, {"PREDEPLOY_ALLOW_BIG_CHANGE": "1"}), \
+                 mock.patch("sys.stdout", new=io.StringIO()):
+                self.assertEqual(g.main(["g", d, "https://h"]), 1)
 
 
 if __name__ == "__main__":

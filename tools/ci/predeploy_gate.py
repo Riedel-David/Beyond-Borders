@@ -6,7 +6,7 @@
 Prints one problem per line and exits 1 if there is any (fail closed); exits 0 and prints a summary
 otherwise. A Pages deployment replaces the whole site and the app trusts whatever manifest it finds,
 so this is the last chance to stop a truncated or unsigned publication. The previous deployment stays
-up when this fails.
+up when this fails. PREDEPLOY_ALLOW_BIG_CHANGE=1 downgrades only the live comparison to warnings.
 
 Checks on the assembled site: manifest.json is sound (same rules visa-freshness applies to the live
 one), manifest.sig exists and verifies against the keys the app trusts, every listed passport file is
@@ -22,7 +22,9 @@ very first publish; any other fetch failure fails the gate):
   - generatedAt must not be older than the live one (the app only accepts a strictly newer one).
 """
 import json
+import os
 import sys
+import time
 import urllib.error
 import urllib.request
 from datetime import datetime, timezone
@@ -92,12 +94,19 @@ def compare(new: dict, live: dict) -> list:
     return problems
 
 
-def fetch_live(base: str):
-    """Parsed live manifest, None for 404 (first publish); raises for anything else."""
+BACKOFF = (5, 15, 30)  # seconds before tries 2, 3 and 4; Pages blips (503, resets) last seconds
+
+
+def fetch_live(base: str, sleep=time.sleep, opener=urllib.request.urlopen):
+    """Parsed live manifest, None for 404 (first publish); raises after four tries for anything else
+    (repeated 503 included: unlike advisory's fetch_live there is no other URL to probe, and
+    publishing without the comparison would fail open)."""
     last = None
-    for _ in range(3):
+    for attempt in range(len(BACKOFF) + 1):
+        if attempt:
+            sleep(BACKOFF[attempt - 1])
         try:
-            with urllib.request.urlopen(base.rstrip("/") + "/manifest.json", timeout=20) as r:
+            with opener(base.rstrip("/") + "/manifest.json", timeout=20) as r:
                 return json.loads(r.read())
         except urllib.error.HTTPError as e:
             if e.code == 404:
@@ -126,7 +135,13 @@ def main(argv: list) -> int:
             elif not isinstance(live, dict):
                 problems.append("the live manifest is not a JSON object")
             else:
-                problems += compare(json.loads((site / "manifest.json").read_bytes()), live)
+                diffs = compare(json.loads((site / "manifest.json").read_bytes()), live)
+                if diffs and os.environ.get("PREDEPLOY_ALLOW_BIG_CHANGE") == "1":
+                    # Owner override (workflow_dispatch input): only this comparison is softened.
+                    for d in diffs:
+                        print(f"::warning::predeploy gate (override): {d}")
+                else:
+                    problems += diffs
     for p in problems:
         print(f"::error::predeploy gate: {p}")
     if not problems:

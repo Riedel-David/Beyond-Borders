@@ -37,6 +37,11 @@ on:
   schedule:
     - cron: "0 7 * * 1"
   workflow_dispatch:
+    inputs:
+      allow_big_change:
+        description: "Let the pre-deploy gate publish a large size or passport-count change (signature and checksum checks stay fatal)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -60,7 +65,9 @@ jobs:
       # Last good AA feed, the fallback when the Foreign Office is down (tools/ci/fetch_aa_feed.sh).
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: tools/visa/cache/aa-travelwarning.json
+          path: |
+            tools/visa/cache/aa-travelwarning.json
+            tools/visa/cache/aa-travelwarning.json.fetched
           key: aa-feed-${{ github.run_id }}
           restore-keys: aa-feed-
 
@@ -171,7 +178,9 @@ jobs:
       # Last good AA feed, the fallback when the Foreign Office is down (tools/ci/fetch_aa_feed.sh).
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: tools/visa/cache/aa-travelwarning.json
+          path: |
+            tools/visa/cache/aa-travelwarning.json
+            tools/visa/cache/aa-travelwarning.json.fetched
           key: aa-feed-${{ github.run_id }}
           restore-keys: aa-feed-
 
@@ -244,6 +253,8 @@ jobs:
       # Sanity gate before anything goes live: the data PR has its own hold check, but this deploy
       # replaces the whole site. Compares against the live manifest; thresholds in the script.
       - name: Pre-deploy gate
+        env:
+          PREDEPLOY_ALLOW_BIG_CHANGE: ${{ inputs.allow_big_change && '1' || '0' }}
         run: python3 -I tools/ci/predeploy_gate.py "$RUNNER_TEMP/site" https://riedel-david.github.io/Beyond-Borders
 
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0

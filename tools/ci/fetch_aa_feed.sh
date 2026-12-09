@@ -6,7 +6,9 @@
 # if it has the shape the build demands (a 'response' object with >= 150 countryCode entries), so a
 # 200 with an error page cannot poison the cache either. With no fresh and no cached copy it fails.
 set -u
+MAX_AGE_DAYS=28
 dest=tools/visa/cache/aa-travelwarning.json
+stamp="$dest.fetched"  # UTC date of the last good download; cached together with $dest
 tmp="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/aa-travelwarning.new"
 mkdir -p "$(dirname "$dest")"
 valid() {
@@ -19,9 +21,19 @@ PY
 }
 if curl -fsSL --retry 3 --max-time 120 -o "$tmp" https://www.auswaertiges-amt.de/opendata/travelwarning 2>/dev/null && valid "$tmp" 2>/dev/null; then
   mv "$tmp" "$dest"
+  date -u +%F > "$stamp"
   echo "AA feed: fresh copy."
 elif [ -s "$dest" ] && valid "$dest" 2>/dev/null; then
-  echo "::warning::AA feed unavailable or malformed; building with the last cached copy."
+  # A cached copy without a date file (cache saved before this existed) counts as MAX_AGE_DAYS old:
+  # usable now, and the next successful download writes the date. Never the first run's problem,
+  # because the first run has no cached copy and needs the download anyway.
+  fetched=$(cat "$stamp" 2>/dev/null || true)
+  if [ -n "$fetched" ] && age=$(( ( $(date -u +%s) - $(date -u -d "$fetched" +%s 2>/dev/null || date -u -j -f %F "$fetched" +%s) ) / 86400 )); then :; else age=$MAX_AGE_DAYS; fi
+  if [ "$age" -gt "$MAX_AGE_DAYS" ]; then
+    echo "::error::AA feed unavailable and the cached copy is $age days old (limit $MAX_AGE_DAYS)."
+    exit 1
+  fi
+  echo "::warning::AA feed unavailable or malformed; building with the cached copy from $age day(s) ago."
 else
   echo "::error::AA feed unavailable or malformed and no cached copy to fall back on."
   exit 1
