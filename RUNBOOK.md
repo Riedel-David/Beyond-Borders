@@ -1,0 +1,81 @@
+# Runbook: keeping the pipelines alive
+
+For whoever maintains this repo when the owner is not around. Names of secrets and variables only; values
+live in GitHub (Settings > Secrets and variables > Actions) and the owner's password manager. Deeper
+detail: `docs/DATA.md` (data refresh, manifest signing and its rotation). This file is checked by
+`tools/ci/test_runbook.py`: it must name every workflow file and contain no secret material.
+
+Installed apps get new data only from the GitHub Pages site, which the data workflows publish. A new app
+version needs a human (release.yml plus an upload to Play). Everything else is meant to run unattended.
+
+## The six workflows (`.github/workflows/`)
+
+| File | When (UTC) | What it does |
+|---|---|---|
+| `ci.yml` | every push to `main`, every PR, manual | Required checks `test` (python tool tests, Gradle compile, unit tests, release assemble) and `lint`. Data PRs are opened with the default token, which does not trigger PR checks, so the refresh workflows dispatch `ci.yml` on their branch. |
+| `visa-refresh.yml` | Mondays 07:00, manual | Job `refresh`: rebuilds visa assets and opens one `data/visa-YYYY-MM-DD` PR (auto-merge armed unless held). Job `publish`: rebuilds, signs, runs the pre-deploy gate and deploys the whole Pages site. Failed scheduled run: opens or comments on an issue. |
+| `advisory-refresh.yml` | Mondays 08:00, manual | Job `publish`: builds `advisory.json` plus a heartbeat file and deploys the Pages site (carrying the live visa files). Job `pull-request`: a `data/advisory-YYYY-MM-DD` PR for the bundled copy. Failure opens or comments on an issue. It has no pre-deploy gate. |
+| `visa-freshness.yml` | Mondays 09:30, manual | Read-only alarm. Opens issues titled `Visa data: ...` (passport added or removed upstream, schema change, unhealthy published site) and `Advisory data: refresh is not running` (heartbeat missing or older than 10 days). |
+| `keepalive.yml` | Wednesdays 05:17, manual | Calls the enable endpoint for every workflow that is `active` or `disabled_inactivity`, never `disabled_manually`. Opens the issue `Workflows disabled and could not be re-enabled` and fails if one stays disabled. |
+| `release.yml` | manual only | Reads `versionName` from `app/build.gradle.kts`, refuses an existing tag, verifies the signer against the pin, builds the signed APK (optionally the AAB), creates a GitHub release (draft by default). Never touches Pages or Play. |
+
+Both refresh publishers share the concurrency group `pages-publish` so they never deploy at the same time.
+Merging a data PR changes only `main`; it releases nothing.
+
+## Secrets and variables (names only)
+
+| Name | Kind | Used by | Purpose |
+|---|---|---|---|
+| `MANIFEST_SIGNING_KEY` | secret | `visa-refresh.yml` (publish) only; `advisory-refresh.yml` carries the live signature over | Signs `manifest.sig`. Apps reject an unsigned or wrongly signed manifest. Rotation needs an app release (see `docs/DATA.md`). |
+| `MANIFEST_SIGNING_LIVE` | variable | `advisory-refresh.yml` | When `true`, adds `--require-signature` to the advisory site check. |
+| `RELEASE_KEYSTORE_B64` | secret | `release.yml` | Base64 of the release keystore. |
+| `RELEASE_KEYSTORE_PASSWORD` | secret | `release.yml` | Keystore password. |
+| `RELEASE_KEY_ALIAS` | secret | `release.yml` | Key alias. |
+| `RELEASE_KEY_SHA256` | variable | `release.yml` | Pinned digest of the release key; unset or a different signer fails the release. |
+
+Everything else uses the built-in workflow token with per-job permissions. `keepalive.yml` and `ci.yml`
+need no secret. GitHub never shows a secret again after it is set, so a lost value must come from the owner's offline copy.
+
+## Failures and the first step
+
+- **A Pages deploy failed** (visa-refresh `publish` or advisory-refresh `publish`): start a NEW run
+  (Actions > the workflow > Run workflow on `main`). Do not use "Re-run failed jobs": it uploads a second
+  `github-pages` artifact and `deploy-pages` refuses duplicates. The previous site stays live meanwhile.
+- **Scheduled workflows stopped** (GitHub disables schedules after 60 days without repo activity): run
+  `keepalive.yml` by hand, or open the Actions tab and press Enable workflow. If `keepalive.yml` itself is
+  disabled nothing re-enables it and nothing alerts, because the alerting workflows are scheduled too. Re-enable it by hand (Actions tab,
+  Enable workflow); whether repo activity clears the disabled state is unverified. Check the live `manifest.json` `generatedAt` now and then; the
+  freshness check cannot warn you when it is itself disabled.
+- **Refresh build failed** (red `refresh` or `publish`, issue opened): read the build's own error text in the
+  issue. The builds fail closed and write nothing, so the last publication stays up. Fix upstream or the tool
+  and run the workflow again; do not hand-edit generated assets under `app/src/main/assets`.
+- **Pre-deploy gate failed** (`tools/ci/predeploy_gate.py`, visa-refresh `publish`): it fails closed on an
+  unsound or unsigned manifest, a bad checksum, more than 3 passports lost, total size changing more than 20
+  percent, any file shrinking more than 40 percent, or a `generatedAt` that is not strictly newer than the live one. A live
+  fetch failure other than 404 also fails it. If the change is real, the owner override is: Run workflow on
+  `visa-refresh.yml` with `allow_big_change` ticked. That softens only the comparison against the live site;
+  signature and checksum checks stay fatal.
+- **A data PR is held** (its body says why: warnings in the build log, more than 100 changed visa rows, more than 250
+  advisory changes, an unreadable count, or branch rules that do not require `test` and `lint`): review it and merge by
+  hand. Published data does not wait for the PR. Only one data PR per kind is open; a newer one closes the older.
+- **Checks never report on a data PR**: the dispatch of `ci.yml` failed; run `ci.yml` on that branch by hand.
+- **`visa-freshness` issue**: a passport added or removed upstream or a schema change needs a human refresh
+  (`docs/DATA.md`). The heartbeat issue means advisory-refresh has not run for two Mondays: check it is enabled, then run it.
+- **Release failed**: tag exists (bump `versionName`), `RELEASE_KEY_SHA256` unset or not a 64-hex digest, signer
+  mismatch (the keystore secret was swapped), or a signature that does not verify. Never publish around the pin.
+
+## What the app does with stale data
+
+The app never hides data; it softens what it says. Weekly publication exists so this rarely shows.
+- Installed apps accept a manifest only if its signature verifies, `generatedAt` is at most 90 days old and
+  its data is strictly newer than what the device has. Past 90 days of silence the apps ignore the site and
+  fall back to the data bundled in their release, which stays frozen until a new release.
+- Visa data is marked outdated after 120 days and very outdated after 365 days from its `asOf` date;
+  advisories after 30 and 90 days from `generatedAt`.
+- A broken or unsigned publication is therefore not trusted by the app; the risk is staleness, not wrong data.
+
+## Not in this repo
+
+Play Console state (declarations, target SDK deadline each year, account contact), the offline copies of the
+release keystore and manifest key, and the F-Droid or Izzy listings are the owner's. They cannot be checked from
+here and are not covered by any workflow.

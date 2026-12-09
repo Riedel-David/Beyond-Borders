@@ -35,8 +35,7 @@ request listing the changed rows. A failed build opens nothing. Merging it does 
 anything. The manual steps above remain the fallback (for example when the job is red or
 the territory CORRECTIONS need a re-review); the workflow needs "Allow GitHub Actions to
 create and approve pull requests" enabled under Settings > Actions > General.
-An open `data/visa-` PR means a check failed, auto-merge is blocked, or it was held for review
-(the body says why; see "Data PRs arm auto-merge" below): fix or merge by hand, or close it.
+An open `data/visa-` PR needs attention: see "Data PRs and auto-merge" below.
 
 It refuses to write unless every one of the 252 places resolves to exactly one answer
 and every rule is still live — so the day the dataset starts covering a territory
@@ -90,9 +89,8 @@ its passport and has requirements, and at least 150 passports are present. The m
 `dataFormat` must be bumped together with any change to the shape of a visa file.
 
 The app side lives in `app/src/main/java/com/riedel/beyondborders/data/visa/update/`; the manifest's
-`dataFormat` is checked against `SUPPORTED_DATA_FORMAT` in `VisaUpdate.kt`. Pages must be set to
-Source = GitHub Actions and the workflow run once (Actions tab, "Run workflow" on main) before a release,
-or the app has nothing to fetch. The publish job rebuilds from upstream independently of the data PR, so
+`dataFormat` is checked against `SUPPORTED_DATA_FORMAT` in `VisaUpdate.kt`. Before a release, run the workflow once
+(Actions tab, "Run workflow" on main) or the app has nothing to fetch. The publish job rebuilds from upstream independently of the data PR, so
 published data can be newer than what is on main until the PR merges. That is intentional: ship as
 published, no app-side curation. `visa-freshness.yml` also checks the published `manifest.json` (reachable,
 versions 1, generated within 10 days, at least 150 passports).
@@ -258,8 +256,7 @@ code at all, so both are matched by name against `places.json`).
 of changed countries, capped at 40 lines). Only one such PR is open at a time, an older one is closed in
 favour of the new one, and a stale one is closed when main already matches; merging it releases nothing.
 The two jobs do not wait for each other, so a failed PR job does not stop the publication, and the other
-way round; either failing opens the same issue. The PR job needs the same repo setting as the visa one
-(Settings > Actions > General > "Allow GitHub Actions to create and approve pull requests"); its
+way round; either failing opens the same issue. The PR job needs the same repo setting as the visa one; its
 branches start `data/advisory-`, the visa ones `data/visa-`, and each workflow closes only its own.
 Pages deployments replace the whole site, so `tools/advisory/make_site.py` copies
 the live visa files (verified against the live manifest) into the same deployment, and
@@ -325,6 +322,8 @@ commit on main whenever the data changes) are a second, independent source of ac
 Manual recovery: Actions tab, pick the workflow, "Enable workflow"; or merge any PR. If
 `keepalive.yml` itself is the disabled one, nothing alerts, so check the Actions tab when the
 published data stops updating.
+
+## Data PRs and auto-merge
 
 **Data PRs arm auto-merge.** After opening or updating its PR, each refresh workflow runs `tools/ci/enable_auto_merge.sh`, which runs `gh pr merge --auto --merge` on its `data/` branch only (never Dependabot), so the PR merges once `test` and `lint` pass. A PR that looks unusual is not armed and says why in its body ("Not auto-merged: ..."): `tools/ci/auto_merge_hold.py` holds it for any build warning (visa), more than `VISA_MAX_CHANGED_ROWS` changed rows (visa; past PRs changed 3 to 48), any skipped, carried or withheld advisory record, or more than `ADVISORY_MAX_CHANGES` changed entries (past PRs 12 and 122). The publish job does not depend on the PR, so holding costs nothing. This needs Settings > General > "Allow auto-merge" (while it is off the step only warns) and a `main` ruleset requiring `test` and `lint`, readable with the workflow token; if the rules cannot be read or lack either check, the PR is held ("fail closed"). A hold also switches off an auto-merge armed by an earlier run the same day, and fails the job if that cannot be confirmed. The checks come from the `workflow_dispatch` run of `ci.yml` on the branch; their check runs attach to the PR head commit.
 

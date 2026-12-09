@@ -21,7 +21,7 @@ without a visa. Works offline, no account; visa data and government travel advis
   </tr>
 </table>
 
-[Install](#install) · [Features](docs/FEATURES.md) · [Privacy](docs/PRIVACY.md) · [Data](docs/DATA.md) · [Contributing](CONTRIBUTING.md)
+[Install](#install) · [Features](docs/FEATURES.md) · [Privacy](docs/PRIVACY.md) · [Data](docs/DATA.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Asset sources](ASSET_SOURCES.md)
 
 ## Why
 
@@ -34,40 +34,33 @@ so a cascade is not a bug that was fixed, it is a thing the code cannot express.
 
 ## Features
 
-- **Travel map** — 252 places, tap to select, Been / Lived / Want, a visa lens and a
+- **Travel map**: 252 places, tap to select, Been / Lived / Want, a visa lens and a
   region-completion heatmap.
-- **Passport list and stats** — search, filters, a passport card whose headline number
-  opens a stats screen: per-continent bars, your least-covered continent, the next milestone.
-- **Passport visas** — where any of about 200 passports goes, offline. DE gets a full
-  252-place curated answer; a second passport is optional, and the easier of its two
-  answers wins. A snapshot that can be out of date: confirm entry rules with
+- **Passport list and stats**: search, filters, a stats screen with per-continent bars,
+  your least-covered continent, the next milestone and achievement badges.
+- **Passport visas**: where any of about 200 passports goes, offline; DE gets a full
+  252-place curated answer. A snapshot that can be out of date: confirm entry rules with
   [the official source](#data-and-licences) before you travel.
-- **Travel advisories** — the US, UK and German governments' travel advisories for a country side by
-  side, from the country row or the map's country sheet, with each government's own date and a link to its country page. A
-  snapshot too: check the official source before you travel.
-- **Partner mode** — pick a travel partner's passport and the Visa tab and the map's Visa
-  lens show the stricter of your two passports, and who sets the limit.
-- **Visa data updater** — a weekly check on an unmetered network such as Wi-Fi for newer visa files for the passports you have set (a partner passport included)
-  and for the travel advisories, over HTTPS, verified before use (the visa files via a signed manifest, the advisory file by format, date and plausibility); the bundled data is the fallback. The weekly check can be switched off in Settings; *Check now* still works.
-- **Rating prompt** — once or twice the app asks for a Google Play rating, and Settings has a
-  *Rate on Google Play* row.
-- **Share** — your travels as an image in one of three styles: the map with a caption bar,
-  the map with a corner badge, or a numbers-only stats card.
-- **Home-screen widget** — configurable per instance: headline metric and card background.
-  It adds the logo, wordmark and stat tiles as it is resized. Tapping it opens the map, or
-  the stats screen for the percent and continents widgets.
-- **Settings** — theme (including a pure black option for OLED screens), map colours, *Visa data*
-  (automatic updates, *Check now*), *Data sources and licences*, a *Partner passport*, JSON export / import, restoring from Android's backup
-  after a reinstall, and *Delete everything*, which clears your places, passports and
-  display settings.
+- **Partner mode**: a second passport; the Visa tab and the map's Visa lens show the
+  stricter of the two and who sets the limit.
+- **Travel advisories**: the US, UK and German governments' advisories side by side, each
+  with its own date and a link to its country page.
+- **Updater**: a weekly check on an unmetered network for newer visa files and advisories
+  (HTTPS, verified before use; the bundled data is the fallback). Switch it off in
+  Settings; *Check now* still works.
+- **Share** (three image styles), a configurable **home-screen widget**, a rating prompt
+  (once or twice), JSON export / import, restore from Android's backup, themes (including
+  pure black for OLED) and seven languages.
 
-More detail in [docs/FEATURES.md](docs/FEATURES.md).
+How each of these works: [docs/FEATURES.md](docs/FEATURES.md).
 
 ## Privacy
 
-Everything stays on your phone. The app has no account, no
-basemap, no tile server and no API key; the geometry is bundled in the APK. Its only network use is a weekly download of public visa data and travel advisories from GitHub Pages, on an unmetered network, with nothing about you sent; Settings → Visa data switches the weekly check off, and *Check now* contacts GitHub Pages only when tapped. Details in
-the [privacy policy](docs/PRIVACY.md).
+Everything stays on your phone: no account, no basemap, no tile server, no API key; the
+geometry is bundled. The only network use is the weekly download of public visa data and
+travel advisories from GitHub Pages, with nothing about you sent; Settings → Visa data
+switches it off, and *Check now* contacts GitHub Pages only when tapped. Details in the
+[privacy policy](docs/PRIVACY.md).
 
 ## Install
 
@@ -113,14 +106,6 @@ contrast, so they catch a broken dataset without launching anything.
 Manual dependency injection, no Hilt. Reference data is generated by Python scripts under
 `tools/` and bundled as assets.
 
-## Guides
-
-- [Features in depth](docs/FEATURES.md) — map colours, how passport answers work,
-  export and import.
-- [Data and regenerating assets](docs/DATA.md) — rebuilding the geo and visa assets.
-- [Asset sources](ASSET_SOURCES.md) — provenance and checksums of every bundled asset.
-- [Contributing](CONTRIBUTING.md), [Security](SECURITY.md), [Privacy policy](docs/PRIVACY.md).
-
 ## Data and licences
 
 Visa rules change often and the visa data is bundled with each release, so it can be out
@@ -138,4 +123,4 @@ text, are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Licence
 
-The code is licensed under the [GNU GPL v3](LICENSE). The bundled data keeps its own licences, listed above. Licence texts and upstream copyright notices are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+The code is licensed under the [GNU GPL v3](LICENSE); the bundled data keeps its own licences, listed above.
