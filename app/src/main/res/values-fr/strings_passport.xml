@@ -86,7 +86,7 @@
     <string name="badge_closest">Bientôt débloqués</string>
     <string name="badge_section_title">Succès</string>
     <string name="badge_section_info_label">Afficher l\'aide sur les succès</string>
-    <string name="badge_section_hint">Les badges suivent ta carte telle qu\'elle est maintenant : décoche un lieu et un badge peut disparaître.</string>
+    <string name="badge_section_hint">Les badges suivent ta carte actuelle : décocher un lieu peut en retirer un.</string>
     <string name="badge_group_header">%1$s · %2$d sur %3$d</string>
     <string name="badge_show_details">Afficher les détails</string>
     <string name="badge_unlocked">Débloqué</string>
@@ -219,7 +219,7 @@
     <string name="quick_add_close">Fermer</string>
     <string name="quick_add_been_desc">Visité : %1$s</string>
     <string name="passport_start_title">Commence par marquer quelques lieux</string>
-    <string name="passport_start_body">Coche d\'un coup les pays que tu as visités, ou touche un lieu sur la carte.</string>
+    <string name="passport_start_body">Coche les pays que tu as visités, ou touche un lieu sur la carte.</string>
     <string name="passport_pick_title">Choisis ton passeport pour voir les conditions de visa</string>
     <string name="passport_card_stats_link">Statistiques et succès</string>
 </resources>

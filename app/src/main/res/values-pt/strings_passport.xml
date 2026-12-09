@@ -86,7 +86,7 @@
     <string name="badge_closest">Mais perto de desbloquear</string>
     <string name="badge_section_title">Conquistas</string>
     <string name="badge_section_info_label">Mostrar ajuda sobre as conquistas</string>
-    <string name="badge_section_hint">As conquistas acompanham o seu mapa como ele está agora: desmarque um lugar e uma conquista pode ser perdida.</string>
+    <string name="badge_section_hint">As conquistas acompanham o seu mapa atual: desmarcar um lugar pode remover uma.</string>
     <string name="badge_group_header">%1$s · %2$d de %3$d</string>
     <string name="badge_show_details">Mostrar detalhes</string>
     <string name="badge_unlocked">Desbloqueada</string>
@@ -219,7 +219,7 @@
     <string name="quick_add_close">Fechar</string>
     <string name="quick_add_been_desc">Já estive em %1$s</string>
     <string name="passport_start_title">Comece marcando alguns lugares</string>
-    <string name="passport_start_body">Marque de uma vez os países onde você já esteve, ou toque em qualquer lugar do mapa.</string>
+    <string name="passport_start_body">Marque os países onde você já esteve, ou toque em um lugar do mapa.</string>
     <string name="passport_pick_title">Escolha seu passaporte para ver os requisitos de visto</string>
     <string name="passport_card_stats_link">Estatísticas e conquistas</string>
 </resources>

@@ -1,19 +1,16 @@
-Beyond Borders ist ein Reisetracker und eine Karte besuchter Länder mit Visa-Checker für deinen Reisepass. Sie funktioniert offline: kein Konto, keine Werbung, kein Tracking. Einzige Netzwerknutzung: ein optionaler wöchentlicher Download neuer Visa-Daten und Reisehinweise von GitHub Pages (HTTPS, in unbegrenzten Netzen oder per „Jetzt prüfen“), abschaltbar in den Einstellungen; nur Pass-Dateinamen werden gesendet.
+Beyond Borders ist ein Reisetracker und eine Karte besuchter Länder mit Visa-Checker für deinen Reisepass. Sie funktioniert offline: kein Konto, keine Werbung, kein Tracking, keine Analyse. Einzige Netzwerknutzung: ein optionaler wöchentlicher Download von Visa-Daten und Reisehinweisen von GitHub Pages über HTTPS (in unbegrenzten Netzen, plus „Jetzt prüfen“). Nur Pass-Dateinamen werden gesendet. In den Einstellungen abschaltbar.
 
-Es gibt sie wegen eines Ärgernisses: Die meisten Reisetracker wählen mehr aus, als du antippst. Tippst du auf Dänemark, bekommst du Grönland dazu. Hier sind das getrennte Orte, die App kennt keine Eltern-Kind-Beziehung und kann eine Auswahl nicht versehentlich weitergeben.
+Tippst du auf Dänemark, bekommst du nur Dänemark: Grönland, Französisch-Guayana und andere Gebiete sind getrennte Orte, nichts wird versehentlich mitgewählt.
 
 REISEKARTE
-• Länder-Tracker mit 252 Orten auf einer Weltkarte, zum Auswählen antippen
-• Jeden Ort als Besucht, Gelebt oder Wunsch markieren, auch als Wunschliste nutzbar
+• Länder-Tracker mit 252 Orten auf einer Weltkarte: zum Auswählen antippen, jeden Ort als Besucht, Gelebt oder Wunsch markieren, auch als Wunschliste nutzbar
 • Länderkarte nach oben wischen: Status, komplette Visa-Antwort und Reisehinweise
 • Schnell eintragen: Hake die 15 meistbesuchten Länder auf einmal ab
 • Die Regionen-Heatmap zeigt, wo du noch am meisten vor dir hast
-• Funktioniert im Flugmodus: Die Karte ist eingebaut
 
 VISA-LENS
 • Sieh, wohin dein Reisepass dich bringt, aus fast 200 Reisepässen
 • Die Karte nach Einreisebestimmung einfärben: visumfrei, Reisegenehmigung, Visum bei Ankunft, eVisum, Visum erforderlich, Bestimmungen prüfen
-• Wo deine eigene Regierung die Reise verbietet, zeigt die Karte „Bestimmungen prüfen“ mit diesem Hinweis statt einer Visa-Regel
 • Mit zwei Reisepässen gilt jeweils die einfachere Antwort
 • Füge den Reisepass einer Reisebegleitung hinzu und sieh, wohin ihr beide reisen könnt: Es gilt die strengere Antwort
 • Reisehinweise des US-Außenministeriums, des britischen FCDO und des Auswärtigen Amts nebeneinander, offline gebündelt und wöchentlich mit den Visa-Daten aktualisiert
@@ -27,23 +24,16 @@ QUELLEN FÜR VISA- UND REISEINFORMATIONEN
 • Reisehinweise: US-Außenministerium (travel.state.gov, gemeinfrei); britisches Foreign, Commonwealth & Development Office (GOV.UK, Open Government Licence v3.0); Auswärtiges Amt, https://www.auswaertiges-amt.de/de/reiseundsicherheit/reise-und-sicherheitshinweise
 • Verbindliche Einreisebestimmungen: offizielle Stelle des Reiselandes (Außenministerium, Botschaft).
 
-REISEPASSLISTE UND STATISTIK
-• Durchsuchbare Liste mit Filtern, Wunschlisten-Schalter und A-Z-Leiste
-• Fortschritt je Kontinent, dein am wenigsten bereister Kontinent und der nächste Meilenstein
-• Abzeichen für Anzahl, Kontinente, Regionen, Gebiete, Binnenländer und Inselstaaten
-
-TEILEN
-• Exportiere deine Karte als Bild mit deinen Zahlen, in drei Stilen
-• Geteilt wird nur, wenn du es willst, über das Android-Teilen-Menü
-
-HOMESCREEN-WIDGET
-• Wähle für jedes Widget die Kennzahl und den Kartenhintergrund
+MEHR
+• Durchsuchbare Liste mit Filtern und A-Z-Leiste
+• Fortschritt je Kontinent und Abzeichen
+• Exportiere deine Karte als Bild in drei Stilen
+• Homescreen-Widget
 
 DEINE DATEN BLEIBEN DEINE
-• Alles wird auf deinem Gerät gespeichert
 • Verlauf als JSON exportieren und importieren
 • "Alles löschen" setzt mit einem Fingertipp zurück
-• Bei aktivem Android-Auto-Backup ist eine Momentaufnahme deiner Daten im Geräte-Backup enthalten und wird nach einer Neuinstallation angeboten. In den Android-Einstellungen abschaltbar.
+• Alles wird auf deinem Gerät gespeichert. Bei aktivem Android-Auto-Backup ist eine Momentaufnahme deiner Daten im Geräte-Backup enthalten und wird nach einer Neuinstallation angeboten. In den Android-Einstellungen abschaltbar.
 
 SPRACHEN UND DESIGN
 • English, Deutsch, Español, Français, Português, Русский, Українська

@@ -55,7 +55,7 @@
     <string name="visa_empty_wishlist">Adicione lugares à sua lista de desejos.</string>
     <string name="visa_empty_wishlist_filter">Nenhum lugar da sua lista de desejos corresponde ao filtro “%1$s”.</string>
     <string name="visa_unavailable_title">Sem dados de visto</string>
-    <string name="visa_unavailable_body">Não foi possível ler a lista de vistos incluída no app, então este modo não tem o que mostrar. Seu mapa de viagens não é afetado.</string>
+    <string name="visa_unavailable_body">Não foi possível ler a lista de vistos. Seu mapa não é afetado.</string>
 
     <!-- Summary card -->
     <string name="visa_summary_visa_free_of">"  de %1$d lugares sem visto"</string>
@@ -78,11 +78,10 @@
     <string name="visa_partner_blocker_you">O seu passaporte define o limite aqui</string>
     <string name="visa_partner_blocker_partner">O passaporte do acompanhante define o limite aqui</string>
     <string name="visa_partner_blocker_none">Igual para os dois</string>
-    <string name="visa_partner_caveat">Apenas por passaporte: autorizações de residência e regras da UE/Schengen para familiares não são consideradas.</string>
+    <string name="visa_partner_caveat">Apenas passaportes; autorizações de residência e regras da UE/Schengen para familiares são ignoradas.</string>
     <string name="visa_partner_toggle">Modo acompanhante: para onde podemos ir os dois</string>
-    <string name="visa_summary_partner">Resposta conjunta para os dois passaportes</string>
+    <string name="visa_summary_partner">Os dois passaportes combinados</string>
     <string name="visa_as_of_notice_partner">Resposta conjunta para os dois passaportes, dados de %1$s: confirme junto das autoridades oficiais antes de reservar</string>
-    <string name="visa_outdated_soft">Estes dados são de %1$s e podem estar desatualizados.</string>
     <string name="visa_outdated_strong">Estes dados têm mais de um ano. Consulte a fonte oficial antes de viajar.</string>
     <string name="visa_outdated_short">Estes dados podem estar desatualizados.</string>
     <string name="visa_outdated_unknown">Não sabemos a idade destes dados. Consulte a fonte oficial antes de viajar.</string>

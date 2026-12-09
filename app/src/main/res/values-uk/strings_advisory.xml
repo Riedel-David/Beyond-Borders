@@ -2,8 +2,8 @@
 <resources>
     <string name="advisory_title">Рекомендації урядів для мандрівників</string>
     <string name="advisory_agreement">Джерел, що не радять їхати до всієї країни: %1$d із %2$d</string>
-    <string name="advisory_partial_data">Дані про це місце є лише в %1$d із %2$d джерел.</string>
-    <string name="advisory_none">Жодне джерело не має рекомендацій для цього місця.</string>
+    <string name="advisory_partial_data">Дані є в %1$d із %2$d джерел.</string>
+    <string name="advisory_none">Для цього місця немає рекомендацій.</string>
     <string name="advisory_no_data">Немає даних</string>
     <string name="advisory_tags">Теги ризику: %1$s</string>
     <string name="advisory_updated">Оновлено: %1$s</string>
@@ -22,6 +22,6 @@
     <string name="advisory_label_de_advised_against_no_notes">Офіційного попередження щодо поїздок немає (Reisewarnung), але поїздки не рекомендуються</string>
     <string name="advisory_label_de_partial">Часткове попередження щодо поїздок (Teilreisewarnung)</string>
     <string name="advisory_label_de_warning">Офіційне попередження щодо поїздок (Reisewarnung)</string>
-    <string name="advisory_outdated_soft">Рекомендації швидко змінюються, а ці дані не оновлювалися понад місяць.</string>
-    <string name="advisory_outdated_strong">Ці дані застаріли. Перед поїздкою перевірте офіційне джерело.</string>
+    <string name="advisory_outdated_soft">Рекомендації швидко змінюються; цим даним понад місяць.</string>
+    <string name="advisory_outdated_strong">Ці дані застаріли.</string>
 </resources>

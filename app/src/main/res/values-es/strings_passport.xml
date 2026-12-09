@@ -86,7 +86,7 @@
     <string name="badge_closest">Casi desbloqueadas</string>
     <string name="badge_section_title">Logros</string>
     <string name="badge_section_info_label">Mostrar ayuda de los logros</string>
-    <string name="badge_section_hint">Las insignias siguen el mapa actual: si desmarcas un lugar, una insignia puede desaparecer.</string>
+    <string name="badge_section_hint">Las insignias siguen tu mapa actual: desmarcar un lugar puede quitar una.</string>
     <string name="badge_group_header">%1$s · %2$d de %3$d</string>
     <string name="badge_show_details">Mostrar detalles</string>
     <string name="badge_unlocked">Desbloqueada</string>
@@ -219,7 +219,7 @@
     <string name="quick_add_close">Cerrar</string>
     <string name="quick_add_been_desc">He estado en %1$s</string>
     <string name="passport_start_title">Empieza marcando algunos lugares</string>
-    <string name="passport_start_body">Marca de una vez los países en los que has estado, o toca cualquier lugar del mapa.</string>
+    <string name="passport_start_body">Marca los países en los que has estado, o toca un lugar del mapa.</string>
     <string name="passport_pick_title">Elige tu pasaporte para ver los requisitos de visado</string>
     <string name="passport_card_stats_link">Estadísticas y logros</string>
 </resources>

@@ -53,7 +53,7 @@
     <string name="visa_empty_wishlist">Add places to your wishlist.</string>
     <string name="visa_empty_wishlist_filter">No wishlist places match the “%1$s” filter.</string>
     <string name="visa_unavailable_title">No visa data</string>
-    <string name="visa_unavailable_body">The bundled visa list could not be read, so this mode has nothing to show. Your travel map is unaffected.</string>
+    <string name="visa_unavailable_body">The visa list couldn\'t be read. Your map is unaffected.</string>
 
     <!-- Summary card -->
     <string name="visa_summary_visa_free_of">"  of %1$d places visa-free"</string>
@@ -76,11 +76,10 @@
     <string name="visa_partner_blocker_you">Your passport sets the limit here</string>
     <string name="visa_partner_blocker_partner">Your partner\'s passport sets the limit here</string>
     <string name="visa_partner_blocker_none">Same for both of you</string>
-    <string name="visa_partner_caveat">Per passport only: residence permits and EU/Schengen family-member rules are not taken into account.</string>
+    <string name="visa_partner_caveat">Passports only; residence permits and EU/Schengen family rules are ignored.</string>
     <string name="visa_partner_toggle">Partner mode: where we both can go</string>
-    <string name="visa_summary_partner">Combined answer for both passports</string>
+    <string name="visa_summary_partner">Both passports combined</string>
     <string name="visa_as_of_notice_partner">Combined answer for both passports, as of %1$s — check official government sources before booking</string>
-    <string name="visa_outdated_soft">This data is from %1$s and may be out of date.</string>
     <string name="visa_outdated_strong">This data is more than a year old. Check the official source before you travel.</string>
     <string name="visa_outdated_short">This data may be out of date.</string>
     <string name="visa_outdated_unknown">We can\'t tell how old this data is. Check the official source before you travel.</string>
