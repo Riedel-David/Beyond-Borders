@@ -117,10 +117,42 @@ class FullBuild(unittest.TestCase):
         self.assertTrue((self.assets / "visa.json").exists())
         self.assertTrue((self.docs / "gap.txt").exists())
 
-    def test_a_shipped_passport_the_dataset_lost_is_a_failure(self):
+    def test_a_shipped_passport_the_dataset_lost_is_deleted_not_a_failure(self):
+        # Changed from "is a failure": a dataset that dropped a passport needed a
+        # human to delete the asset; devices fall back to the bundled copy anyway.
         (self.assets / "visa_zz.json").write_text("{}")
-        with self.assertRaises(SystemExit):
-            self.run_main()
+        self.run_main()
+        self.assertFalse((self.assets / "visa_zz.json").exists())
+
+    def test_one_passport_failing_carries_its_published_file_forward(self):
+        before = (self.assets / "visa_fr.json").read_bytes()
+        real = build_visa.build
+
+        def flaky(code, *args, **kw):
+            if code == "FR":
+                raise SystemExit("FR: forced odd value")
+            return real(code, *args, **kw)
+
+        out = io.StringIO()
+        with mock.patch.object(build_visa, "build", flaky), \
+                contextlib.redirect_stdout(out):
+            self.assertEqual(0, self.run_main_loud())
+        self.assertEqual(before, (self.assets / "visa_fr.json").read_bytes())
+        self.assertIn("WARNING: FR could not be built (FR: forced odd value); its "
+                      "previously published file is carried forward", out.getvalue())
+        self.assertIn("FR ", (self.docs / "rev.txt").read_text())
+        self.assertIn("carried forward", (self.docs / "rev.txt").read_text())
+
+    def test_many_passports_failing_is_still_fatal_and_writes_nothing(self):
+        before = snapshot(self.assets, self.docs)
+
+        def always(code, *args, **kw):
+            raise SystemExit(f"{code}: systemic")
+
+        with mock.patch.object(build_visa, "build", always):
+            with self.assertRaises(SystemExit):
+                self.run_main()
+        self.assertEqual(before, snapshot(self.assets, self.docs))
 
 
 class SinglePassport(unittest.TestCase):
@@ -328,9 +360,26 @@ class TravelBan(unittest.TestCase):
         row, _ = self.row(status="special", notes="Travel banned in most areas.")
         self.assertEqual(("CHECK", "special"), (row.category, row.status))
 
-    def test_a_status_outside_the_vocabulary_still_fails_the_build(self):
-        with self.assertRaises(SystemExit):
-            self.row(status="travel_forbidden")
+    def test_a_status_outside_the_vocabulary_ships_as_a_low_confidence_check_and_is_reported(self):
+        row, usage = self.row(status="travel_forbidden")
+        self.assertEqual(("CHECK", None, True), (row.category, row.days, row.noted))
+        self.assertEqual(build_visa.rules.SPECIAL_FALLBACK_NOTE, row.note)
+        self.assertEqual({"travel_forbidden": 1}, usage.unknown_statuses)
+        self.assertTrue(any("'travel_forbidden'" in w
+                            for w in build_visa.tolerated_warnings(usage)))
+
+    def test_an_unknown_status_keeps_the_upstream_note_and_never_gets_days(self):
+        row, _ = self.row(status="travel_forbidden", notes="New rule.", days=30)
+        self.assertEqual(("CHECK", None, "New rule."), (row.category, row.days, row.note))
+
+    def test_x_codes_and_unknown_destinations_are_skipped_not_fatal(self):
+        recs = [dict(self.rec(status="visa_free"), destination=d, area=None)
+                for d in ("XQ", "QQ", "FR")]
+        doc = {"passport": "KR", "records": recs}
+        usage = build_visa.Usage()
+        rows = build_visa.load_row(doc, {"FR"}, usage)
+        self.assertEqual({"FR"}, set(rows))
+        self.assertEqual({"QQ": 1}, usage.unknown_dests)  # XQ is silent: upstream's namespace
 
     def test_both_1_0_0_and_1_1_0_datasets_open(self):
         for version in ("1.0.0", "1.1.0"):
