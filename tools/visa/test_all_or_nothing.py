@@ -46,6 +46,9 @@ class FullBuild(unittest.TestCase):
             mock.patch.object(build_visa, "ASSETS", self.assets),
             mock.patch.object(build_visa, "REVISIONS_FILE", self.docs / "rev.txt"),
             mock.patch.object(build_visa, "GAP_FILE", self.docs / "gap.txt"),
+            # The bundled assets age; the carry-forward age limit must not make these
+            # tests date-dependent.
+            mock.patch.object(build_visa, "_today", lambda: build_visa.date(2026, 12, 9)),
         ]
         # A real GITHUB_STEP_SUMMARY (CI) must not receive these tests' warnings.
         env = mock.patch.dict("os.environ")
@@ -141,6 +144,74 @@ class FullBuild(unittest.TestCase):
                       "previously published file is carried forward", out.getvalue())
         self.assertIn("FR ", (self.docs / "rev.txt").read_text())
         self.assertIn("carried forward", (self.docs / "rev.txt").read_text())
+
+    def test_a_carried_passports_gap_excuses_survive_and_do_not_warn(self):
+        pair = next(iter(sorted(build_visa.rules.SOVEREIGN_GAP_PAIRS)))
+        real = build_visa.build
+
+        def flaky(code, *args, **kw):
+            if code == pair[0]:
+                raise SystemExit("forced")
+            return real(code, *args, **kw)
+
+        out = io.StringIO()
+        with mock.patch.object(build_visa, "build", flaky), \
+                contextlib.redirect_stdout(out):
+            self.assertEqual(0, self.run_main_loud())
+        self.assertIn(f"pair {pair[0]} {pair[1]}", (self.docs / "gap.txt").read_text())
+        self.assertNotIn(f"SOVEREIGN_GAP_PAIRS{pair}", out.getvalue())
+
+    def test_a_failing_passport_leaves_no_partial_usage_and_key_errors_are_caught(self):
+        real = build_visa.build
+        seen = {}
+
+        def flaky(code, ds, advice, usage):
+            if code == "FR":
+                usage.eta_rules.add("partial")
+                usage.sov_gaps.add(("FR", "ZZ"))
+                usage.unknown_statuses["partial"] = 1
+                raise KeyError("odd shape")
+            return real(code, ds, advice, usage)
+
+        orig = build_visa.write_gap_allowlist
+        def spy(usage):
+            seen.update(eta=set(usage.eta_rules), gaps=set(usage.sov_gaps),
+                        st=dict(usage.unknown_statuses))
+            return orig(usage)
+
+        with mock.patch.object(build_visa, "build", flaky), \
+                mock.patch.object(build_visa, "write_gap_allowlist", spy), \
+                contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(0, self.run_main_loud())
+        self.assertNotIn("partial", seen["eta"])
+        self.assertNotIn(("FR", "ZZ"), seen["gaps"])
+        self.assertEqual({}, seen["st"])
+
+    def test_the_carried_files_old_as_of_is_recorded_in_the_notes(self):
+        real = build_visa.build
+        old = json.loads((self.assets / "visa_fr.json").read_text())["asOf"]
+        out = io.StringIO()
+
+        def flaky(code, *args, **kw):
+            if code == "FR":
+                raise SystemExit("forced")
+            return real(code, *args, **kw)
+
+        with mock.patch.object(build_visa, "build", flaky), \
+                contextlib.redirect_stdout(out):
+            self.run_main_loud()
+        self.assertIn(f"asOf {old}", out.getvalue())
+        self.assertIn(f"carried forward, asOf {old}", (self.docs / "rev.txt").read_text())
+
+    def test_a_carried_file_older_than_28_days_fails_the_run(self):
+        usage = build_visa.Usage()
+        usage.carried_as_of = {"FR": "2026-01-01", "DE": "2026-12-01"}
+        problems = build_visa.carried_age_problems(usage, build_visa.date(2026, 12, 9))
+        self.assertEqual(1, len(problems))
+        self.assertIn("FR", problems[0])
+        usage.carried_as_of = {"FR": "not a date"}
+        self.assertEqual(1, len(build_visa.carried_age_problems(
+            usage, build_visa.date(2026, 12, 9))))
 
     def test_many_passports_failing_is_still_fatal_and_writes_nothing(self):
         before = snapshot(self.assets, self.docs)
