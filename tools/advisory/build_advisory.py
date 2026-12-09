@@ -1156,7 +1156,8 @@ def parse_de(feed, valid_codes: set, details: dict = None, reviewed: dict = None
             r["carryExpired"] = True
             if expired[r["code"]] is not None:
                 r["ageDays"] = expired[r["code"]]
-        tail = (f" - kept last week's German stance {r['previousStance']}, {r['ageDays']} days old"
+        tail = (f" - kept last week's German stance {r['previousStance']}, "
+                f"{'age unknown' if r['ageDays'] is None else str(r['ageDays']) + ' days old'}"
                 if r.get("carriedForward") else "")
         if r.get("carryOverdue"):
             age_txt = "age unknown (no readable updated date)" if r.get("ageDays") is None else f"{r['ageDays']} days old"
