@@ -215,9 +215,14 @@ class Row:
 class Usage:
     """Which fallback rules fired across the whole run.
 
-    Read after the run by check_rules_live (fatal: a stale entry could hide wrong or
-    missing data) and rules_unused_warnings (hygiene only: an unused rule changes no
-    output). A maintainer adding a rule puts its check in whichever fits.
+    Read after the run by rules_unused_warnings (hygiene only: an unused rule changes
+    no output) and write_gap_allowlist. A stale hand-kept rule is a warning, never a
+    failure; a check that guards upstream data or its schema stays a hard failure.
+    Stale-rule cases that deliberately stay fatal: a CORRECTIONS entry with no dataset
+    row (ignoring it would leave the place unanswered and the resolve step with no
+    row to read), an OVERRIDES entry shadowing a special or travel_ban row, any table
+    entry naming a non-place, and EXPECTED entries for the documented generic-tier
+    traps and ETA anchors.
     """
 
     generic: set = field(default_factory=set)
@@ -227,6 +232,11 @@ class Usage:
     gap_fills: set = field(default_factory=set)
     sov_gaps: set = field(default_factory=set)   # (passport, place) with no dataset row
     esta_unclassified: list = field(default_factory=list)
+    # Stale hand-kept rules found while building, which were ignored rather than
+    # failing the run; main() hands them to report_warnings().
+    warnings: list = field(default_factory=list)
+    built: set = field(default_factory=set)            # passports built this run
+    thin: set = field(default_factory=set)             # passports skipped as too thin
 
 
 class TooThin(Exception):
@@ -394,6 +404,22 @@ def load_advice_links(advice: Path) -> dict[str, str]:
     return links
 
 
+# An EXPECTED mismatch is fatal when our own generic or curated tier produced the
+# wrong answer, and always for the anchors (every ETA entry, DE FR, DE DE: they check
+# the parser and HOME handling). Where upstream's own row differs it only warns and
+# ships as published, as does DE CN / DE RU whatever produced them (world facts).
+EXPECTED_WARN_ONLY = {("DE", "CN"), ("DE", "RU")}
+
+
+def is_expected_anchor(passport: str, code: str, expected: str | None) -> bool:
+    """Fatal whatever produced the answer: the ETA entries and the parser/HOME checks."""
+    return expected == "ETA" or (passport, code) in {("DE", "FR"), ("DE", "DE")}
+
+
+def is_expected_guard(passport: str, code: str) -> bool:
+    return (passport, code) not in EXPECTED_WARN_ONLY
+
+
 def fail(problems: list[str], hint: str) -> None:
     """Report every problem found in one pass, then stop."""
     if not problems:
@@ -432,8 +458,9 @@ def build(passport: str, ds: Dataset, advice: Path | None, usage: Usage) -> str:
               f"programs (curated)")
     else:
         # A fallback, so it yields to a dataset row or a correction (see rules.py,
-        # guiding rule 1). The curated tier gets no such leniency: a program entry
-        # that shadows a row fails the hygiene check below.
+        # guiding rule 1). For the curated tier a program entry that shadows a row
+        # is warned about and ignored below (fatal if the row is a special or
+        # travel_ban stand-in).
         overrides = {c: e for c, e in overrides.items()
                      if c not in row and c not in corrections}
         for code, entry in rules.GAP_FILLS.get(passport, {}).items():
@@ -482,26 +509,52 @@ def build(passport: str, ds: Dataset, advice: Path | None, usage: Usage) -> str:
             if not note or not note.strip():
                 problems.append(f"{table_name}[{code}] has no note; the app shows it")
 
-    annotations = rules.ANNOTATIONS.get(passport, {})
-    for code, (confidence, src, note) in annotations.items():
+    # Corrections upstream has caught up with are dropped first, so the annotation
+    # check below sees only the corrections that will actually apply.
+    stale_corrections = {
+        c for c, e in corrections.items()
+        if len(e) == 5 and c in row and not row[c].noted
+        and (row[c].category, row[c].days) == (e[0], e[1])}
+    corrections_before = corrections
+    corrections = {c: e for c, e in corrections.items() if c not in stale_corrections}
+
+    annotations = dict(rules.ANNOTATIONS.get(passport, {}))
+    for code, (confidence, src, note) in list(annotations.items()):
         if code not in names:
             problems.append(f"ANNOTATIONS[{passport}][{code}] is not a place")
         elif code not in row or row[code].noted or code in corrections:
-            problems.append(
+            # Our own annotation is what is stale here, so it is the one dropped:
+            # the row ships exactly as upstream says it (the resolve step below
+            # already never reads an annotation for these cases; this keeps it so).
+            usage.warnings.append(
                 f"ANNOTATIONS[{passport}][{code}] needs a plain dataset row to "
-                f"annotate (not missing, not special or travel_ban, not corrected)")
+                f"annotate (not missing, not special or travel_ban, not corrected); "
+                f"ignored, delete it")
+            del annotations[code]
         if confidence not in rules.CONFIDENCE or src not in rules.SOURCES or not note:
             problems.append(f"ANNOTATIONS[{passport}][{code}] is malformed")
 
     # An override that shadows a dataset row is a correction and must live in the
     # other table, where the build can notice once upstream agrees.
-    for code in overrides:
-        if code in row:
+    for code in list(overrides):
+        if code in row and row[code].noted:
+            # A special / travel_ban row's category is a stand-in; letting it beat a
+            # curated answer would be a wrong answer, so this one stays fatal.
             problems.append(
-                f"OVERRIDES[{code}] shadows a dataset row ({row[code].status!r}). "
-                f"Delete it if upstream is as good, else move it to CORRECTIONS "
-                f"so it expires when upstream fixes it."
+                f"OVERRIDES[{code}] shadows a {row[code].status!r} dataset row, "
+                f"whose category is a stand-in. Resolve by hand in rules.py."
             )
+        elif code in row:
+            # The dataset wins, as the generic tier does silently above.
+            agrees = (row[code].category, row[code].days) == (overrides[code][0],
+                                                              overrides[code][1])
+            verdict = ("upstream agrees, delete the override" if agrees else
+                       "upstream differs, shipping upstream (move the override to "
+                       "CORRECTIONS if ours is better)")
+            usage.warnings.append(
+                f"OVERRIDES[{code}] shadows a dataset row ({row[code].status!r}); "
+                f"{verdict}")
+            del overrides[code]
     # And the reverse: a correction with nothing to correct.
     for code, entry in corrections.items():
         if code not in row:
@@ -509,11 +562,17 @@ def build(passport: str, ds: Dataset, advice: Path | None, usage: Usage) -> str:
                 f"CORRECTIONS[{passport}][{code}] has no dataset row to correct — "
                 f"it belongs in OVERRIDES."
             )
-        elif (row[code].category, row[code].days) == (entry[0], entry[1]):
-            problems.append(
-                f"CORRECTIONS[{passport}][{code}] now agrees with the dataset "
-                f"({row[code].category}). Delete it; upstream has caught up."
-            )
+    # Designed expiry: our opinion must not outlive its reason, so the dataset row
+    # ships and the correction is ignored (dropped above).
+    for code in sorted(stale_corrections):
+        note = corrections_before[code][4]
+        dropped = ("" if note == row[code].note else
+                   f" Its note was discarded: {note[:80]!r}")
+        usage.warnings.append(
+            f"CORRECTIONS[{passport}][{code}] now agrees with the dataset "
+            f"({row[code].category}); ignored. Delete it; upstream has caught up."
+            + dropped
+        )
 
     # ---------------- the link-out table (DE only) ----------------
     # Every place must reach a Foreign Office page, whether its own or its
@@ -529,17 +588,19 @@ def build(passport: str, ds: Dataset, advice: Path | None, usage: Usage) -> str:
                     f"Office page in the feed"
                 )
             if code in advice_links:
-                problems.append(
+                # The resolve step prefers the place's own page, so this is inert.
+                usage.warnings.append(
                     f"AA_PAGE[{code}] is redundant — {code} has its own Foreign "
-                    f"Office page now. Delete the entry."
+                    f"Office page now; ignored. Delete the entry."
                 )
         for code in rules.AA_NONE:
             if code not in names:
                 problems.append(f"AA_NONE has {code}, which is not a place")
             elif code in advice_links:
-                problems.append(
+                # Same: the own page wins, so the entry changes nothing.
+                usage.warnings.append(
                     f"AA_NONE has {code}, but the Foreign Office does have a page "
-                    f"for it now. Delete the entry."
+                    f"for it now; ignored. Delete the entry."
                 )
         for code in codes:
             if code not in advice_links and code not in rules.AA_PAGE and code not in rules.AA_NONE:
@@ -649,28 +710,45 @@ def build(passport: str, ds: Dataset, advice: Path | None, usage: Usage) -> str:
     # ---------------- the promise to users ----------------
     resolved = {e["code"]: e for e in entries}
     for code, (expected, why) in rules.EXPECTED.get(passport, {}).items():
+        guard = is_expected_guard(passport, code)
         if expected is None:
-            # This assertion is about an intended gap, not an answer.
+            # This assertion is about an intended gap, not an answer. A dataset row
+            # for it is upstream catching up, not a bug in our generic tier.
             if code in resolved:
-                problems.append(
-                    f"{code} {names[code]} resolved to "
-                    f"{resolved[code]['category']}, but is expected to have "
-                    f"no generic answer ({why})"
-                )
+                msg = (f"{code} {names[code]} resolved to "
+                       f"{resolved[code]['category']}, but is expected to have "
+                       f"no generic answer ({why})")
+                if resolved[code]["source"] == "dataset":
+                    usage.warnings.append(
+                        f"EXPECTED[{passport}][{code}]: {msg}; the dataset now has "
+                        f"a row, which ships as upstream says")
+                else:
+                    problems.append(msg)
             continue
         if code not in resolved:
             # Either the code is not in the registry at all, or it is one of the
             # unresolved above — which is already reported, so say which.
-            problems.append(
-                f"EXPECTED names {code}, which "
-                + ("did not resolve" if code in names else "is not a place")
-            )
+            msg = (f"EXPECTED names {code}, which "
+                   + ("did not resolve" if code in names else "is not a place"))
+            if code in names and not guard:
+                usage.warnings.append(f"EXPECTED[{passport}]: {msg}; ignored")
+            else:
+                problems.append(msg)
             continue
         got = resolved[code]["category"]
         if got != expected:
-            problems.append(
-                f"{code} {names[code]} came out {got}, expected {expected} ({why})"
-            )
+            msg = f"{code} {names[code]} came out {got}, expected {expected} ({why})"
+            if is_expected_anchor(passport, code, expected):
+                problems.append(msg)
+            elif not guard or resolved[code]["source"] == "dataset":
+                # Upstream's row (or a plain world fact that went out of date) differs
+                # from what we recorded: it ships as published.
+                usage.warnings.append(
+                    f"EXPECTED[{passport}][{code}]: upstream's row differs from the "
+                    f"recorded expectation, shipped as published ({msg}); update "
+                    f"rules.EXPECTED")
+            else:
+                problems.append(msg)
 
     fail(problems, "see tools/visa/rules.py")
 
@@ -731,32 +809,29 @@ def build(passport: str, ds: Dataset, advice: Path | None, usage: Usage) -> str:
     return text
 
 
-def check_rules_live(usage: Usage) -> list[str]:
-    """Fatal after a full build: a stale rule that could hide wrong or missing data.
-
-    The sovereign-gap tables feed the allowlist the coverage test trusts; a stale
-    entry there would excuse a row that should exist, so it stops the build. The
-    merely unused fallbacks are rules_unused_warnings(): they cannot change output.
-    """
-    problems = []
-    for pair in sorted(set(rules.SOVEREIGN_GAP_PAIRS) - usage.sov_gaps):
-        problems.append(f"SOVEREIGN_GAP_PAIRS{pair} is not a gap any more; delete it")
-    gap_places = {c for _, c in usage.sov_gaps}
-    for code in sorted(set(rules.SOVEREIGN_GAP_DESTINATIONS) - gap_places):
-        problems.append(f"SOVEREIGN_GAP_DESTINATIONS[{code}] is answered for every "
-                        f"passport now; delete it")
-    return problems
-
-
 def rules_unused_warnings(usage: Usage) -> list[str]:
-    """Hygiene only: a fallback rule no passport needed any more.
+    """Hygiene only: a hand-kept rule no passport needed any more.
 
     The per-passport shadow checks cannot cover the generic tier, whose entries are
     skipped wherever a passport has a row; this is the same look over the whole run.
     An unused fallback changes no output, so it is reported, not fatal: a scheduled
-    refresh must not go red because upstream caught up with a rule.
+    refresh must not go red because upstream caught up with a rule. Stale
+    sovereign-gap entries are here too: write_gap_allowlist() writes only the gaps
+    actually observed, so a stale entry cannot excuse a missing row.
     """
     warnings = []
+    for pair in sorted(set(rules.SOVEREIGN_GAP_PAIRS) - usage.sov_gaps):
+        if pair[0] in usage.built:
+            warnings.append(f"SOVEREIGN_GAP_PAIRS{pair} is not a gap any more; ignored, delete it")
+        elif pair[0] not in usage.thin:
+            warnings.append(f"SOVEREIGN_GAP_PAIRS{pair}: passport {pair[0]} is not in the "
+                            f"dataset any more; ignored, delete it")
+    gap_places = {c for _, c in usage.sov_gaps}
+    # A thin passport ships no asset, so the coverage test never reads an excuse for
+    # it: only the built passports decide whether a destination is still a gap.
+    for code in sorted(set(rules.SOVEREIGN_GAP_DESTINATIONS) - gap_places):
+        warnings.append(f"SOVEREIGN_GAP_DESTINATIONS[{code}] is answered for every built "
+                        f"passport now; ignored, delete it")
     g = rules.GENERIC_RULE
     defined = set(g["eu_membership"]["places"]) | set(g["uk_eta"]["places"])
     defined |= set(g["universal"]) | set(g["uninhabited"])
@@ -785,7 +860,7 @@ def report_warnings(warnings: list[str]) -> None:
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if warnings and summary:
         with open(summary, "a", encoding="utf-8") as f:
-            f.write("### Visa build warnings (unused rules in tools/visa/rules.py)\n")
+            f.write("### Visa build warnings (stale or unused rules in tools/visa/rules.py)\n")
             f.writelines(f"- {w}\n" for w in warnings)
 
 
@@ -800,16 +875,23 @@ def asset_path(passport: str) -> Path:
     return ASSETS / ("visa.json" if passport == "DE" else f"visa_{passport.lower()}.json")
 
 
-def write_gap_allowlist() -> None:
+def write_gap_allowlist(usage: Usage) -> None:
     """The sovereign-coverage exceptions, for VisaAssetCoverageTest to read.
 
     Generated so the host test and rules.py cannot drift apart: the test used to
-    carry its own copy of the list.
+    carry its own copy of the list. Only gaps this run observed are written, so a
+    stale rules.py entry is dropped rather than excusing a row that should exist.
     """
     lines = ["# Sovereign places a shipped passport may lack a row for. Written by",
              "# tools/visa/build_visa.py from rules.SOVEREIGN_GAP_*; read by VisaAssetCoverageTest."]
-    lines += [f"destination {c}" for c in sorted(rules.SOVEREIGN_GAP_DESTINATIONS)]
-    lines += [f"pair {p} {c}" for p, c in sorted(rules.SOVEREIGN_GAP_PAIRS)]
+    # Observed gaps only, but an entry for a passport skipped as too thin this run is
+    # kept as it is: nothing was observed for it either way.
+    seen_places = {c for _, c in usage.sov_gaps}
+    keep_dest = set(rules.SOVEREIGN_GAP_DESTINATIONS) & seen_places
+    keep_pairs = {pc for pc in rules.SOVEREIGN_GAP_PAIRS
+                  if pc in usage.sov_gaps or pc[0] in usage.thin}
+    lines += [f"destination {c}" for c in sorted(keep_dest)]
+    lines += [f"pair {p} {c}" for p, c in sorted(keep_pairs)]
     GAP_FILE.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
@@ -919,6 +1001,10 @@ def main() -> int:
             text = build(a.passport, ds, a.advice if a.passport == "DE" else None, usage)
         except TooThin as e:
             raise SystemExit(str(e))
+        except SystemExit:
+            report_warnings(usage.warnings)
+            raise
+        report_warnings(usage.warnings)
         fail(check_esta(usage), "see tools/visa/rules.py")
         out.write_text(text, encoding="utf-8")
         return 0
@@ -938,14 +1024,20 @@ def main() -> int:
         try:
             texts[code] = build(code, ds, a.advice if code == "DE" else None, usage)
             built.append(code)
+            usage.built.add(code)
         except TooThin as e:
             thin.append(code)
+            usage.thin.add(code)
             print(f"SKIPPED {e}")
+        except SystemExit:
+            # Warnings gathered before a fatal check must still reach the summary.
+            report_warnings(usage.warnings)
+            raise
         print()
-    # Fatal problems stop the build; warnings (rules_unused_warnings) never do, but
-    # are printed first so they show even when the build fails for another reason.
-    problems = check_rules_live(usage)
-    warnings = rules_unused_warnings(usage)
+    # Fatal problems stop the build; warnings (stale hand-kept rules, ignored) never
+    # do, but are printed first so they show even when the build fails for another reason.
+    problems: list[str] = []
+    warnings = usage.warnings + rules_unused_warnings(usage)
     report_warnings(warnings)
     shipped = {("DE" if p.name == "visa.json" else p.stem[5:].upper())
                for p in ASSETS.glob("visa*.json")}
@@ -964,7 +1056,7 @@ def main() -> int:
             stale.unlink()
             print(f"deleted {stale.name} (too thin to ship)")
     write_revisions(ds, built, thin)
-    write_gap_allowlist()
+    write_gap_allowlist(usage)
     print(f"sovereign (passport, place) pairs with no dataset row: "
           f"{len(usage.sov_gaps)}")
     print(f"{REVISIONS_FILE.relative_to(REPO)} written; "

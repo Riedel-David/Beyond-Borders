@@ -78,7 +78,7 @@ class FullBuild(unittest.TestCase):
         (self.assets / "visa_xn.json").write_text("{}")
         before = snapshot(self.assets, self.docs)
         with self.assertRaises(SystemExit):
-            self.run_main(check_rules_live=lambda usage: ["forced failure"])
+            self.run_main(check_esta=lambda usage: ["forced failure"])
         self.assertEqual(before, snapshot(self.assets, self.docs))
         self.assertTrue((self.assets / "visa_xn.json").exists())
 
@@ -99,14 +99,16 @@ class FullBuild(unittest.TestCase):
             build_visa.report_warnings(["something unused"])
         self.assertIn("- something unused", summary.read_text())
 
-    def test_a_stale_sovereign_gap_entry_is_still_fatal_and_writes_nothing(self):
-        before = snapshot(self.assets, self.docs)
+    def test_a_stale_sovereign_gap_entry_warns_is_left_out_of_the_allowlist_and_the_build_writes(self):
         pair = ("DE", "ZZ")
         with mock.patch.object(build_visa.rules, "SOVEREIGN_GAP_PAIRS",
                                set(build_visa.rules.SOVEREIGN_GAP_PAIRS) | {pair}):
-            with self.assertRaises(SystemExit):
-                self.run_main()
-        self.assertEqual(before, snapshot(self.assets, self.docs))
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                self.assertEqual(0, self.run_main_loud())
+        self.assertIn("WARNING: SOVEREIGN_GAP_PAIRS('DE', 'ZZ')", out.getvalue())
+        self.assertNotIn("pair DE ZZ", (self.docs / "gap.txt").read_text())
+        self.assertTrue((self.assets / "visa.json").exists())
 
     def test_a_too_thin_passports_stale_asset_is_deleted_by_a_good_build(self):
         (self.assets / "visa_xn.json").write_text("{}")

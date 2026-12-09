@@ -21,11 +21,13 @@ Guiding rules
 -------------
 1. The dataset wins wherever it has an answer. An override that shadows a
    dataset row is a CORRECTION and must say so, so that the day upstream fixes
-   it, the build tells us the correction is dead instead of quietly preserving a
-   stale opinion forever. The generic tier is the one exception: it is a
-   fallback applied to ~200 passports with different gaps, so it is silently
-   skipped where a passport has a row, and the build checks instead that every
-   generic rule still fires for at least one passport.
+   it, the build warns that the correction is dead (and ignores it) instead of
+   quietly preserving a stale opinion forever. A plain OVERRIDES entry that
+   shadows a row is likewise warned about and ignored: delete it. The generic
+   tier is the one exception: it is a fallback applied to ~200 passports with
+   different gaps, so it is silently skipped where a passport has a row, and the
+   build checks instead that every generic rule still fires for at least one
+   passport.
 2. Every override cites a source, by key into SOURCES. Keys are shared because
    most of these entries rest on the same handful of documents: "EU outermost
    region" settles five places at once, and pretending otherwise would mean five
@@ -855,9 +857,9 @@ def _generic_overrides_for(
 # CORRECTIONS: overrides that shadow a row the dataset *does* have.
 #
 # Keyed by passport, then place. Every entry is a running disagreement with
-# upstream, so the build fails once upstream agrees (same category and days),
-# forcing the entry out again rather than letting our opinion outlive the reason
-# for it. Same 5-tuple shape as PROGRAMS.
+# upstream, so once upstream agrees (same category and days) the build warns and
+# ignores the entry, and it should be deleted, rather than letting our opinion
+# outlive the reason for it. Same 5-tuple shape as PROGRAMS.
 #
 # When upstream started covering places that were hand-curated for DE, an entry
 # was deleted if upstream's answer was the same or better, and kept here only if
