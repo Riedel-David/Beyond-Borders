@@ -117,12 +117,11 @@ class FullBuild(unittest.TestCase):
         self.assertTrue((self.assets / "visa.json").exists())
         self.assertTrue((self.docs / "gap.txt").exists())
 
-    def test_a_shipped_passport_the_dataset_lost_is_deleted_not_a_failure(self):
-        # Changed from "is a failure": a dataset that dropped a passport needed a
-        # human to delete the asset; devices fall back to the bundled copy anyway.
+    def test_a_shipped_passport_the_dataset_lost_is_a_failure(self):
         (self.assets / "visa_zz.json").write_text("{}")
-        self.run_main()
-        self.assertFalse((self.assets / "visa_zz.json").exists())
+        with self.assertRaises(SystemExit):
+            self.run_main()
+        self.assertTrue((self.assets / "visa_zz.json").exists())
 
     def test_one_passport_failing_carries_its_published_file_forward(self):
         before = (self.assets / "visa_fr.json").read_bytes()
@@ -379,7 +378,8 @@ class TravelBan(unittest.TestCase):
         usage = build_visa.Usage()
         rows = build_visa.load_row(doc, {"FR"}, usage)
         self.assertEqual({"FR"}, set(rows))
-        self.assertEqual({"QQ": 1}, usage.unknown_dests)  # XQ is silent: upstream's namespace
+        self.assertEqual({"QQ": 1}, usage.unknown_dests)
+        self.assertEqual({"XQ"}, usage.x_skipped)
 
     def test_both_1_0_0_and_1_1_0_datasets_open(self):
         for version in ("1.0.0", "1.1.0"):

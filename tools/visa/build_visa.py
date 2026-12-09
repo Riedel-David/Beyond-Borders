@@ -239,6 +239,7 @@ class Usage:
     thin: set = field(default_factory=set)             # passports skipped as too thin
     # Upstream values we tolerate rather than fail on; each is reported once per run.
     unknown_statuses: dict = field(default_factory=dict)   # status -> rows mapped to CHECK
+    x_skipped: set = field(default_factory=set)            # X* codes seen and skipped
     unknown_dests: dict = field(default_factory=dict)      # code -> passports naming it
     carried: dict = field(default_factory=dict)            # passport -> why it kept its old file
 
@@ -368,7 +369,7 @@ def load_row(doc: dict, places: set[str], usage: Usage) -> dict[str, Row]:
             elif dest.startswith("X"):
                 # ISO 3166's user-assigned range is upstream's own namespace (XA, XO,
                 # XT, XW today); it never names a place of ours.
-                pass
+                usage.x_skipped.add(dest)
             else:
                 # No place in the registry, so no user-visible loss; list it.
                 usage.unknown_dests[dest] = usage.unknown_dests.get(dest, 0) + 1
@@ -1089,20 +1090,19 @@ def main() -> int:
     problems: list[str] = []
     warnings = usage.warnings + tolerated_warnings(usage) + rules_unused_warnings(usage)
     report_warnings(warnings)
+    if usage.x_skipped:  # informational, deliberately not a WARNING: line
+        print(f"skipped upstream X* codes: {' '.join(sorted(usage.x_skipped))}")
     shipped = {("DE" if p.name == "visa.json" else p.stem[5:].upper())
                for p in ASSETS.glob("visa*.json")}
     # Too-thin passports are deliberately not built; their stale asset is deleted
     # below, so only a shipped asset that is neither built nor thin is a problem.
-    gone = sorted(shipped - set(built) - set(thin) - set(usage.carried))
+    for stale in sorted(shipped - set(built) - set(thin) - set(usage.carried)):
+        problems.append(f"asset for {stale} is shipped but the dataset no longer "
+                        f"has that passport; delete it")
     problems += check_esta(usage)
     fail(problems, "see tools/visa/rules.py")
     for code, text in texts.items():
         asset_path(code).write_text(text, encoding="utf-8")
-    for code in gone:
-        # The dataset lost this passport: a device falls back to its bundled copy once
-        # the manifest omits it, so deleting is safe and needs no human.
-        asset_path(code).unlink()
-        print(f"WARNING: deleted {asset_path(code).name} (the dataset no longer has {code})")
     for code in thin:
         stale = asset_path(code)
         if stale.exists():
