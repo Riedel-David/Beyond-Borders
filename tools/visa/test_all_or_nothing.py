@@ -46,6 +46,9 @@ class FullBuild(unittest.TestCase):
             mock.patch.object(build_visa, "ASSETS", self.assets),
             mock.patch.object(build_visa, "REVISIONS_FILE", self.docs / "rev.txt"),
             mock.patch.object(build_visa, "GAP_FILE", self.docs / "gap.txt"),
+            # The bundled assets age; the carry-forward age limit must not make these
+            # tests date-dependent.
+            mock.patch.object(build_visa, "_today", lambda: build_visa.date(2026, 12, 9)),
         ]
         # A real GITHUB_STEP_SUMMARY (CI) must not receive these tests' warnings.
         env = mock.patch.dict("os.environ")
@@ -121,6 +124,135 @@ class FullBuild(unittest.TestCase):
         (self.assets / "visa_zz.json").write_text("{}")
         with self.assertRaises(SystemExit):
             self.run_main()
+        self.assertTrue((self.assets / "visa_zz.json").exists())
+
+    def test_one_passport_failing_carries_its_published_file_forward(self):
+        before = (self.assets / "visa_fr.json").read_bytes()
+        real = build_visa.build
+
+        def flaky(code, *args, **kw):
+            if code == "FR":
+                raise SystemExit("FR: forced odd value")
+            return real(code, *args, **kw)
+
+        out = io.StringIO()
+        with mock.patch.object(build_visa, "build", flaky), \
+                contextlib.redirect_stdout(out):
+            self.assertEqual(0, self.run_main_loud())
+        self.assertEqual(before, (self.assets / "visa_fr.json").read_bytes())
+        self.assertIn("WARNING: FR could not be built (FR: forced odd value); its "
+                      "previously published file is carried forward", out.getvalue())
+        self.assertIn("FR ", (self.docs / "rev.txt").read_text())
+        self.assertIn("carried forward", (self.docs / "rev.txt").read_text())
+
+    def test_a_carried_passports_gap_excuses_survive_and_do_not_warn(self):
+        pair = next(iter(sorted(build_visa.rules.SOVEREIGN_GAP_PAIRS)))
+        real = build_visa.build
+
+        def flaky(code, *args, **kw):
+            if code == pair[0]:
+                raise SystemExit("forced")
+            return real(code, *args, **kw)
+
+        out = io.StringIO()
+        with mock.patch.object(build_visa, "build", flaky), \
+                contextlib.redirect_stdout(out):
+            self.assertEqual(0, self.run_main_loud())
+        self.assertIn(f"pair {pair[0]} {pair[1]}", (self.docs / "gap.txt").read_text())
+        self.assertNotIn(f"SOVEREIGN_GAP_PAIRS{pair}", out.getvalue())
+
+    def test_a_failing_passport_leaves_no_partial_usage_and_key_errors_are_caught(self):
+        real = build_visa.build
+        seen = {}
+
+        def flaky(code, ds, advice, usage):
+            if code == "FR":
+                usage.eta_rules.add("partial")
+                usage.sov_gaps.add(("FR", "ZZ"))
+                usage.unknown_statuses["partial"] = 1
+                raise KeyError("odd shape")
+            return real(code, ds, advice, usage)
+
+        orig = build_visa.write_gap_allowlist
+        def spy(usage):
+            seen.update(eta=set(usage.eta_rules), gaps=set(usage.sov_gaps),
+                        st=dict(usage.unknown_statuses))
+            return orig(usage)
+
+        with mock.patch.object(build_visa, "build", flaky), \
+                mock.patch.object(build_visa, "write_gap_allowlist", spy), \
+                contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(0, self.run_main_loud())
+        self.assertNotIn("partial", seen["eta"])
+        self.assertNotIn(("FR", "ZZ"), seen["gaps"])
+        self.assertEqual({}, seen["st"])
+
+    def test_the_carried_files_old_as_of_is_recorded_in_the_notes(self):
+        real = build_visa.build
+        old = json.loads((self.assets / "visa_fr.json").read_text())["asOf"]
+        out = io.StringIO()
+
+        def flaky(code, *args, **kw):
+            if code == "FR":
+                raise SystemExit("forced")
+            return real(code, *args, **kw)
+
+        with mock.patch.object(build_visa, "build", flaky), \
+                contextlib.redirect_stdout(out):
+            self.run_main_loud()
+        self.assertIn(f"asOf {old}", out.getvalue())
+        self.assertIn(f"carried forward, asOf {old}", (self.docs / "rev.txt").read_text())
+
+    def test_a_carried_file_older_than_28_days_fails_the_run(self):
+        usage = build_visa.Usage()
+        usage.carried_as_of = {"FR": "2026-01-01", "DE": "2026-12-01"}
+        problems = build_visa.carried_age_problems(usage, build_visa.date(2026, 12, 9))
+        self.assertEqual(1, len(problems))
+        self.assertIn("FR", problems[0])
+        usage.carried_as_of = {"FR": "not a date"}
+        self.assertEqual(1, len(build_visa.carried_age_problems(
+            usage, build_visa.date(2026, 12, 9))))
+
+    def test_any_exception_in_one_passport_carries_it_forward(self):
+        real = build_visa.build
+
+        def flaky(code, *args, **kw):
+            if code == "FR":
+                raise AttributeError("odd shape")
+            return real(code, *args, **kw)
+
+        with mock.patch.object(build_visa, "build", flaky), \
+                contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(0, self.run_main_loud())
+
+    def test_a_carried_file_that_is_unreadable_fails_the_run_but_a_missing_one_does_not(self):
+        real = build_visa.build
+
+        def flaky(code, *args, **kw):
+            if code == "FR":
+                raise SystemExit("forced")
+            return real(code, *args, **kw)
+
+        (self.assets / "visa_fr.json").write_text("not json")
+        with mock.patch.object(build_visa, "build", flaky), \
+                contextlib.redirect_stdout(io.StringIO()):
+            with self.assertRaises(SystemExit):
+                self.run_main_loud()
+        (self.assets / "visa_fr.json").unlink()
+        with mock.patch.object(build_visa, "build", flaky), \
+                contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(0, self.run_main_loud())
+
+    def test_many_passports_failing_is_still_fatal_and_writes_nothing(self):
+        before = snapshot(self.assets, self.docs)
+
+        def always(code, *args, **kw):
+            raise SystemExit(f"{code}: systemic")
+
+        with mock.patch.object(build_visa, "build", always):
+            with self.assertRaises(SystemExit):
+                self.run_main()
+        self.assertEqual(before, snapshot(self.assets, self.docs))
 
 
 class SinglePassport(unittest.TestCase):
@@ -328,9 +460,27 @@ class TravelBan(unittest.TestCase):
         row, _ = self.row(status="special", notes="Travel banned in most areas.")
         self.assertEqual(("CHECK", "special"), (row.category, row.status))
 
-    def test_a_status_outside_the_vocabulary_still_fails_the_build(self):
-        with self.assertRaises(SystemExit):
-            self.row(status="travel_forbidden")
+    def test_a_status_outside_the_vocabulary_ships_as_a_low_confidence_check_and_is_reported(self):
+        row, usage = self.row(status="travel_forbidden")
+        self.assertEqual(("CHECK", None, True), (row.category, row.days, row.noted))
+        self.assertEqual(build_visa.rules.SPECIAL_FALLBACK_NOTE, row.note)
+        self.assertEqual({"travel_forbidden": 1}, usage.unknown_statuses)
+        self.assertTrue(any("'travel_forbidden'" in w
+                            for w in build_visa.tolerated_warnings(usage)))
+
+    def test_an_unknown_status_keeps_the_upstream_note_and_never_gets_days(self):
+        row, _ = self.row(status="travel_forbidden", notes="New rule.", days=30)
+        self.assertEqual(("CHECK", None, "New rule."), (row.category, row.days, row.note))
+
+    def test_x_codes_and_unknown_destinations_are_skipped_not_fatal(self):
+        recs = [dict(self.rec(status="visa_free"), destination=d, area=None)
+                for d in ("XQ", "QQ", "FR")]
+        doc = {"passport": "KR", "records": recs}
+        usage = build_visa.Usage()
+        rows = build_visa.load_row(doc, {"FR"}, usage)
+        self.assertEqual({"FR"}, set(rows))
+        self.assertEqual({"QQ": 1}, usage.unknown_dests)
+        self.assertEqual({"XQ"}, usage.x_skipped)
 
     def test_both_1_0_0_and_1_1_0_datasets_open(self):
         for version in ("1.0.0", "1.1.0"):

@@ -542,6 +542,7 @@ DE_NOTE_MAX_CHARS = 1500
 # More than this share of countries without a fetched detail page means the detail endpoint is
 # broken, not that one country hiccuped.
 DE_MAX_MISSING_SHARE = 0.10
+DE_MAX_SITUATION_SHARE = 0.5  # share of the DE feed that may be held only for an unmodelled situation flag
 DE_MAX_QUARANTINE = 15  # countries whose German entry may be withheld in one build
 # A carried-forward German entry keeps its `updated` date (it is copied unchanged), so that date is how
 # long ago the country was last judged from a clean page. Past this many days a person must look.
@@ -1029,6 +1030,9 @@ def parse_de(feed, valid_codes: set, details: dict = None, reviewed: dict = None
             flagged.add(code)
         if e.get("situationWarning") is True or e.get("situationPartWarning") is True:
             warn(f"DE {code} has a situation warning flag set; the app does not show it yet")
+            situation = True
+        else:
+            situation = False
         content = detail_content(details.get(str(key)), key)
         notes, here = [], []
         if content is None:
@@ -1060,6 +1064,12 @@ def parse_de(feed, valid_codes: set, details: dict = None, reviewed: dict = None
                         continue
                     if all(r["sha"] != sha for r in here):
                         here.append({"code": code, "sha": sha, "sentence": sent})
+        if situation and not warning and not partial and not here:
+            # Calm label + a flag the app does not model would ship "no warning" over an AA signal: withheld like
+            # an unreadable sentence (carry-forward and expiry apply); clears itself when the AA clears the flag.
+            here.append({"code": code, "sha": "", "situationOnly": True,
+                         "sentence": "[no hash, nothing to review] DE situationWarning/"
+                         "situationPartWarning set, not modelled; clears when the AA clears the flag"})
         if here:
             held_entries.append((code, here))
             continue  # only this entry; a sibling of the same code may still publish
@@ -1083,7 +1093,9 @@ def parse_de(feed, valid_codes: set, details: dict = None, reviewed: dict = None
     held_entries = [(c, rs) for c, rs in held_entries if not (c in out and c in flagged)]
     for c, _ in held_entries:
         out.pop(c, None)
-    n_held = len({c for c, _ in held_entries})
+    # An unmodelled situation flag is the AA's signal, not an extractor fault: a crisis flagging many countries
+    # must not trip the feed-wide stop, so entries held only for it stay out of the tripwire count.
+    n_held = len({c for c, rs in held_entries if not all(r.get("situationOnly") for r in rs)})
     seen, records = set(), []
     for code, rs in sorted(held_entries, key=lambda x: x[0]):
         for r in rs:
@@ -1099,8 +1111,13 @@ def parse_de(feed, valid_codes: set, details: dict = None, reviewed: dict = None
                 records.append(dict(r, siblingPublished=True))
     if quarantined is not None:
         quarantined.extend(records)
+    n_situation = len({c for c, rs in held_entries if all(r.get("situationOnly") for r in rs)})
+    if total and n_situation > DE_MAX_SITUATION_SHARE * total:
+        raise BuildError(f"{n_situation} of {total} DE feed entries are withheld only for an unmodelled situation "
+                         f"flag (limit {DE_MAX_SITUATION_SHARE:.0%}); that looks like a changed feed, not a crisis")
     if total and (n_held > DE_MAX_MISSING_SHARE * total or n_held > DE_MAX_QUARANTINE):
-        lines = [f"{r['code']} {sha_tag(r)}{r['sentence'][:200]}" for r in records if not r.get("siblingPublished")]
+        lines = [f"{r['code']} {sha_tag(r)}{r['sentence'][:200]}" for r in records
+                 if not r.get("siblingPublished") and not r.get("situationOnly")]
         raise BuildError(
             f"{n_held} countries of {total} feed entries would have their German entry withheld (limit "
             f"{DE_MAX_MISSING_SHARE:.0%} and {DE_MAX_QUARANTINE}); that looks like a changed feed or a broken "
@@ -1109,7 +1126,7 @@ def parse_de(feed, valid_codes: set, details: dict = None, reviewed: dict = None
     # The kept entry's `updated` is copied unchanged, so it dates the last clean judgement of the page:
     # the carry may not outlive DE_MAX_CARRY_DAYS, or a stale warning would stand for ever.
     today = today or datetime.datetime.now(datetime.timezone.utc).date()
-    carried, ages, stale = {}, {}, []
+    carried, ages, expired, overdue = {}, {}, {}, set()
     for code in sorted({c for c, _ in held_entries}):
         prev = (previous_de or {}).get(code)
         if isinstance(prev, dict) and isinstance(prev.get("stance"), int) and prev["stance"] >= 1:
@@ -1117,24 +1134,38 @@ def parse_de(feed, valid_codes: set, details: dict = None, reviewed: dict = None
                 age = (today - datetime.date.fromisoformat(prev["updated"])).days
             except (KeyError, TypeError, ValueError):
                 age = None
-            if age is None or age > DE_MAX_CARRY_DAYS:
-                hashes = ", ".join(sha_tag(r).strip() or "[no hash]" for r in records
-                                   if r["code"] == code and not r.get("siblingPublished"))
-                when = "has no readable updated date" if age is None else f"is {age} days old"
-                stale.append(f"{code} (kept German entry {when}; withheld sentence {hashes})")
+            if (age is None or age > DE_MAX_CARRY_DAYS) and prev["stance"] < 2:
+                # The carry has run out for a stance-1 entry: this one entry is dropped, exactly as a withheld
+                # entry with nothing to carry is (already out of `out`; the app shows no German entry, never
+                # "no warning"), and listed in the sidecar and the build log. One country's reworded sentence
+                # must not stop all three sources.
+                expired[code] = age
                 continue
+            if age is None or age > DE_MAX_CARRY_DAYS:
+                # Stance 2 or more is a real warning: dropping it would be the softer, wrong error. It is still
+                # published, marked overdue so the data PR shouts about it.
+                overdue.add(code)
             out[code] = copy.deepcopy(prev)
             carried[code], ages[code] = prev["stance"], age
-    if stale:
-        raise BuildError(f"carried-forward German entries older than {DE_MAX_CARRY_DAYS} days need a person to "
-                         "review the withheld sentence (add its hash to tools/advisory/de_reviewed.json or teach "
-                         "the extractor; an entry marked [no hash] has nothing to review: raise DE_NOTE_MAX_CHARS or "
-                         "change the extractor): " + "; ".join(stale))
     for r in records:
         if r["code"] in carried and not r.get("siblingPublished"):
             r["carriedForward"], r["previousStance"], r["ageDays"] = True, carried[r["code"]], ages[r["code"]]
-        tail = (f" - kept last week's German stance {r['previousStance']}, {r['ageDays']} days old"
+            if r["code"] in overdue:
+                r["carryOverdue"] = True
+        elif r["code"] in expired and not r.get("siblingPublished"):
+            r["carryExpired"] = True
+            if expired[r["code"]] is not None:
+                r["ageDays"] = expired[r["code"]]
+        tail = (f" - kept last week's German stance {r['previousStance']}, "
+                f"{'age unknown' if r['ageDays'] is None else str(r['ageDays']) + ' days old'}"
                 if r.get("carriedForward") else "")
+        if r.get("carryOverdue"):
+            age_txt = "age unknown (no readable updated date)" if r.get("ageDays") is None else f"{r['ageDays']} days old"
+            tail += f" - OVERDUE, {age_txt}, past the {DE_MAX_CARRY_DAYS}-day carry; review needed"
+        if r.get("carryExpired"):
+            when = ("last week's German entry has no readable updated date"
+                    if r.get("ageDays") is None else f"last week's German entry is {r['ageDays']} days old")
+            tail = f" - carry expired ({when}, limit {DE_MAX_CARRY_DAYS}), entry dropped; review needed"
         if r.get("siblingPublished"):
             warn(f"DE {r['code']} entry withheld, sibling entry published: {sha_tag(r)}{r['sentence'][:200]}")
         else:

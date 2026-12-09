@@ -40,6 +40,7 @@ import time
 import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
+from datetime import date
 from dataclasses import dataclass, field
 from functools import cached_property
 from pathlib import Path
@@ -237,6 +238,51 @@ class Usage:
     warnings: list = field(default_factory=list)
     built: set = field(default_factory=set)            # passports built this run
     thin: set = field(default_factory=set)             # passports skipped as too thin
+    # Upstream values we tolerate rather than fail on; each is reported once per run.
+    unknown_statuses: dict = field(default_factory=dict)   # status -> rows mapped to CHECK
+    x_skipped: set = field(default_factory=set)            # X* codes seen and skipped
+    unknown_dests: dict = field(default_factory=dict)      # code -> passports naming it
+    carried: dict = field(default_factory=dict)            # passport -> why it kept its old file
+    carried_as_of: dict = field(default_factory=dict)      # passport -> asOf of the kept file
+
+    def merge(self, other: "Usage") -> None:
+        """Fold one passport's observations in; called only when it built (or was thin)."""
+        for f in ("generic", "ignored", "eta_rules", "whole_sovereign", "gap_fills",
+                  "sov_gaps", "x_skipped"):
+            getattr(self, f).update(getattr(other, f))
+        self.esta_unclassified += other.esta_unclassified
+        self.warnings += other.warnings
+        for f in ("unknown_statuses", "unknown_dests"):
+            mine = getattr(self, f)
+            for k, n in getattr(other, f).items():
+                mine[k] = mine.get(k, 0) + n
+
+
+# A carried-forward file older than this means the passport is stuck, not unlucky.
+MAX_CARRIED_AGE_DAYS = 28
+
+
+def _today() -> date:
+    return date.today()
+
+
+def carried_age_problems(usage: "Usage", today) -> list[str]:
+    out = []
+    for code, as_of in sorted(usage.carried_as_of.items()):
+        try:
+            age = (today - date.fromisoformat(str(as_of))).days
+        except ValueError:
+            age = None
+        if age is None or age > MAX_CARRIED_AGE_DAYS:
+            out.append(f"{code} has been carried forward with asOf {as_of} "
+                       f"({'unreadable' if age is None else f'{age} days old'}, limit "
+                       f"{MAX_CARRIED_AGE_DAYS}); fix the passport's build")
+    return out
+
+
+# More passports than this failing in one run is a rules or schema problem, not one
+# odd upstream value; the run then stops instead of publishing a mostly stale set.
+MAX_CARRIED_FORWARD = 5
 
 
 class TooThin(Exception):
@@ -293,11 +339,14 @@ def trim_note(text: str, limit: int) -> str:
 def row_from_record(rec: dict, usage: Usage) -> Row:
     status = rec["status"]
     category = rules.REQUIREMENT_CATEGORY.get(status)
-    if category is None:
-        raise SystemExit(
-            f"unknown status {status!r}. The dataset's vocabulary has grown; add "
-            f"it to REQUIREMENT_CATEGORY in rules.py."
-        )
+    unknown = category is None
+    if unknown:
+        # The vocabulary grows (schema 1.1.0 added travel_ban as a minor bump). CHECK is
+        # the category upstream itself uses for "cannot classify", the app renders it
+        # honestly, and it is never a guess toward "visa free"; one new word must not
+        # stop all passports. Reported in the build notes with the line to add.
+        category = "CHECK"
+        usage.unknown_statuses[status] = usage.unknown_statuses.get(status, 0) + 1
     # Upstream files an authorisation you must obtain before flying under
     # `visa_free` in two shapes (see rules.ETA_RULES); both are ETA for us. Gated on
     # `visa_free`: a `travel_ban` row's alternative_statuses holds the destination's
@@ -322,9 +371,10 @@ def row_from_record(rec: dict, usage: Usage) -> Row:
     if category == "VISA_FREE" and rec["allowed_stay_days"]:
         days = rec["allowed_stay_days"]
     note = None
-    noted = status in rules.NOTE_STATUSES
+    noted = unknown or status in rules.NOTE_STATUSES
     if noted:
-        fallback = rules.NOTE_FALLBACKS[status]
+        fallback = (rules.SPECIAL_FALLBACK_NOTE if unknown
+                    else rules.NOTE_FALLBACKS[status])
         upstream = trim_note(rec["notes"] or "", rules.NOTE_MAX_CHARS)
         if status == rules.TRAVEL_BAN_STATUS:
             # Lead with the ban: in a combined cell ("eVisa / Travel banned") the
@@ -350,12 +400,15 @@ def load_row(doc: dict, places: set[str], usage: Usage) -> dict[str, Row]:
         by_dest.setdefault(rec["destination"], []).append(rec)
     for dest, recs in by_dest.items():
         if dest not in places:
-            if dest not in rules.IGNORED_DESTINATIONS:
-                raise SystemExit(
-                    f"{passport}: destination {dest!r} is not a place in the "
-                    f"registry. Map it or add it to IGNORED_DESTINATIONS."
-                )
-            usage.ignored.add(dest)
+            if dest in rules.IGNORED_DESTINATIONS:
+                usage.ignored.add(dest)
+            elif dest.startswith("X"):
+                # ISO 3166's user-assigned range is upstream's own namespace (XA, XO,
+                # XT, XW today); it never names a place of ours.
+                usage.x_skipped.add(dest)
+            else:
+                # No place in the registry, so no user-visible loss; list it.
+                usage.unknown_dests[dest] = usage.unknown_dests.get(dest, 0) + 1
             continue
         nulls = [r for r in recs if r["area"] is None]
         if len(nulls) > 1:
@@ -823,13 +876,14 @@ def rules_unused_warnings(usage: Usage) -> list[str]:
     for pair in sorted(set(rules.SOVEREIGN_GAP_PAIRS) - usage.sov_gaps):
         if pair[0] in usage.built:
             warnings.append(f"SOVEREIGN_GAP_PAIRS{pair} is not a gap any more; ignored, delete it")
-        elif pair[0] not in usage.thin:
+        elif pair[0] not in usage.thin and pair[0] not in usage.carried:
             warnings.append(f"SOVEREIGN_GAP_PAIRS{pair}: passport {pair[0]} is not in the "
                             f"dataset any more; ignored, delete it")
     gap_places = {c for _, c in usage.sov_gaps}
     # A thin passport ships no asset, so the coverage test never reads an excuse for
     # it: only the built passports decide whether a destination is still a gap.
-    for code in sorted(set(rules.SOVEREIGN_GAP_DESTINATIONS) - gap_places):
+    for code in sorted(set(rules.SOVEREIGN_GAP_DESTINATIONS) - gap_places
+                       if not usage.carried else ()):
         warnings.append(f"SOVEREIGN_GAP_DESTINATIONS[{code}] is answered for every built "
                         f"passport now; ignored, delete it")
     g = rules.GENERIC_RULE
@@ -864,6 +918,21 @@ def report_warnings(warnings: list[str]) -> None:
             f.writelines(f"- {w}\n" for w in warnings)
 
 
+def tolerated_warnings(usage: Usage) -> list[str]:
+    """Upstream values the build tolerated instead of failing on."""
+    out = [f"status {s!r} is not in rules.REQUIREMENT_CATEGORY; {n} row(s) shipped as "
+           f"CHECK at low confidence. Add it to REQUIREMENT_CATEGORY if a better "
+           f"category exists" for s, n in sorted(usage.unknown_statuses.items())]
+    out += [f"destination {d!r} is not a place in the registry; skipped for {n} "
+            f"passport(s). Map it or add it to IGNORED_DESTINATIONS if it matters"
+            for d, n in sorted(usage.unknown_dests.items())]
+    out += [f"{c} could not be built ({why}); its previously published file is "
+            f"carried forward unchanged" if asset_path(c).exists() else
+            f"{c} could not be built ({why}) and has no published file; not shipped"
+            for c, why in sorted(usage.carried.items())]
+    return out
+
+
 def check_esta(usage: Usage) -> list[str]:
     return [f"ESTA note is neither a known requirement nor a known exemption "
             f"(rules.ESTA_REQUIRED / ESTA_NEGATIONS): {u}"
@@ -887,15 +956,19 @@ def write_gap_allowlist(usage: Usage) -> None:
     # Observed gaps only, but an entry for a passport skipped as too thin this run is
     # kept as it is: nothing was observed for it either way.
     seen_places = {c for _, c in usage.sov_gaps}
-    keep_dest = set(rules.SOVEREIGN_GAP_DESTINATIONS) & seen_places
+    # A carried passport's old file may still lack any of them, and it was not observed.
+    keep_dest = (set(rules.SOVEREIGN_GAP_DESTINATIONS) if usage.carried
+                 else set(rules.SOVEREIGN_GAP_DESTINATIONS) & seen_places)
     keep_pairs = {pc for pc in rules.SOVEREIGN_GAP_PAIRS
-                  if pc in usage.sov_gaps or pc[0] in usage.thin}
+                  if pc in usage.sov_gaps or pc[0] in usage.thin
+                  or pc[0] in usage.carried}
     lines += [f"destination {c}" for c in sorted(keep_dest)]
     lines += [f"pair {p} {c}" for p, c in sorted(keep_pairs)]
     GAP_FILE.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
-def write_revisions(ds: Dataset, built: list[str], thin: list[str]) -> None:
+def write_revisions(ds: Dataset, built: list[str], thin: list[str],
+                    carried: list[str] = ()) -> None:
     lines = [
         "# Which publication of the Visa-requirements dataset the committed visa",
         "# assets were built from. Written by tools/visa/build_visa.py on a full build.",
@@ -910,6 +983,14 @@ def write_revisions(ds: Dataset, built: list[str], thin: list[str]) -> None:
                          + " ".join(thin))
     for code in built:
         lines.append(f"{code} {ds.index['passports'][code]['source_revision']}")
+    for code in carried:
+        # Not rebuilt: keep the revision its file was built from, marked as such.
+        try:
+            old = json.loads(asset_path(code).read_text(encoding="utf-8"))
+            lines.append(f"{code} {old['dataset'].get('sourceRevision')}  "
+                         f"# carried forward, asOf {old.get('asOf')}")
+        except (OSError, ValueError, KeyError, AttributeError):
+            pass
     REVISIONS_FILE.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
@@ -1013,7 +1094,10 @@ def main() -> int:
     places = {p["code"] for p in json.loads(REGISTRY.read_text(encoding="utf-8"))}
     unknown = [c for c in codes if c not in places]
     if unknown:
-        raise SystemExit(f"passports that are not places in the registry: {unknown}")
+        # No place of ours to hang an asset on; skip them rather than stop everyone.
+        usage.warnings.append(f"passports that are not places in the registry, skipped: "
+                              f"{unknown}")
+        codes = [c for c in codes if c in places]
     print(f"building {len(codes)} passports")
     # All-or-nothing: every asset and every check is computed in memory first;
     # the tree is only touched once nothing can fail any more.
@@ -1021,31 +1105,55 @@ def main() -> int:
     thin = []
     texts: dict[str, str] = {}
     for code in codes:
+        # Observations are kept per passport and merged only when it did not fail, so
+        # a failing passport leaves no partial state (gap pairs, ETA rules, ...).
+        local = Usage()
         try:
-            texts[code] = build(code, ds, a.advice if code == "DE" else None, usage)
+            texts[code] = build(code, ds, a.advice if code == "DE" else None, local)
+            usage.merge(local)
             built.append(code)
             usage.built.add(code)
         except TooThin as e:
+            usage.merge(local)
             thin.append(code)
             usage.thin.add(code)
             print(f"SKIPPED {e}")
-        except SystemExit:
-            # Warnings gathered before a fatal check must still reach the summary.
-            report_warnings(usage.warnings)
-            raise
+        except (SystemExit, Exception) as e:
+            # One passport failing on its own must not stop the other 197: its
+            # published file stays as it is and the build notes say so. A failure
+            # in many passports at once is a rules or schema problem, not one odd
+            # value, and stays fatal below.
+            usage.carried[code] = str(e) if isinstance(e, SystemExit) else repr(e)
+            try:
+                old = json.loads(asset_path(code).read_text(encoding="utf-8"))["asOf"]
+            except (OSError, ValueError, KeyError, TypeError):
+                # A file that exists but cannot be read is as stuck as an old one: a
+                # sentinel makes the age guard fatal. No file at all stays report-only.
+                old = "unreadable" if asset_path(code).exists() else None
+            if old is not None:
+                usage.carried_as_of[code] = old
+            print(f"FAILED {code} (kept file asOf {old}): {usage.carried[code]}")
         print()
+    if len(usage.carried) > MAX_CARRIED_FORWARD:
+        report_warnings(usage.warnings + tolerated_warnings(usage))
+        raise SystemExit(f"{len(usage.carried)} passports failed to build (more than "
+                         f"{MAX_CARRIED_FORWARD}); not carrying them all forward: "
+                         f"{sorted(usage.carried)}")
     # Fatal problems stop the build; warnings (stale hand-kept rules, ignored) never
     # do, but are printed first so they show even when the build fails for another reason.
     problems: list[str] = []
-    warnings = usage.warnings + rules_unused_warnings(usage)
+    warnings = usage.warnings + tolerated_warnings(usage) + rules_unused_warnings(usage)
     report_warnings(warnings)
+    if usage.x_skipped:  # informational, deliberately not a WARNING: line
+        print(f"skipped upstream X* codes: {' '.join(sorted(usage.x_skipped))}")
     shipped = {("DE" if p.name == "visa.json" else p.stem[5:].upper())
                for p in ASSETS.glob("visa*.json")}
     # Too-thin passports are deliberately not built; their stale asset is deleted
     # below, so only a shipped asset that is neither built nor thin is a problem.
-    for stale in sorted(shipped - set(built) - set(thin)):
+    for stale in sorted(shipped - set(built) - set(thin) - set(usage.carried)):
         problems.append(f"asset for {stale} is shipped but the dataset no longer "
                         f"has that passport; delete it")
+    problems += carried_age_problems(usage, _today())
     problems += check_esta(usage)
     fail(problems, "see tools/visa/rules.py")
     for code, text in texts.items():
@@ -1055,7 +1163,7 @@ def main() -> int:
         if stale.exists():
             stale.unlink()
             print(f"deleted {stale.name} (too thin to ship)")
-    write_revisions(ds, built, thin)
+    write_revisions(ds, built, thin, [c for c in usage.carried if asset_path(c).exists()])
     write_gap_allowlist(usage)
     print(f"sovereign (passport, place) pairs with no dataset row: "
           f"{len(usage.sov_gaps)}")
