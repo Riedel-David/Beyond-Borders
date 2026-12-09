@@ -22,8 +22,12 @@ name: Advisory data refresh
 # visa-refresh.yml's publish job does the mirror image by carrying the live advisory.json. Both
 # publish jobs share one concurrency group so the later one always reads what the earlier deployed.
 #
-# The build refuses to write unless every feed is reachable and plausible and every country maps to
-# an ISO code, and the site assembly refuses unless the live visa files verify, so a bad run
+# The build refuses to write unless every feed is reachable and plausible (each source at least 150
+# countries, and at most 20 % of a source's rows skipped). A single bad row (an unmapped name, a bad
+# link host, a malformed entry) is skipped and listed in the summary, the PR and the issue, never
+# guessed; an unreadable UK page or unknown FCDO flag carries last week's UK row for up to 35 days.
+# The one remaining hard stop for a German entry is a carried-forward withheld sentence older than 35
+# days. The site assembly refuses unless the live visa files verify, so a bad run
 # deploys nothing and the previous site stays live. A failed scheduled run opens (or comments on)
 # one issue, like visa-refresh.yml, carrying the build's own error text.
 #
@@ -142,6 +146,8 @@ jobs:
           if [ -f "$RUNNER_TEMP/quarantine.json" ]; then
             Q="$(python3 -I tools/advisory/data_pr.py withheld "$RUNNER_TEMP/quarantine.json" | tr -d '`' | cut -c1-300 | head -n 20)"
             [ -n "$Q" ] && TEXT="$(printf '%s\n\nWithheld German sentences:\n%s' "$TEXT" "$Q" | head -c 5000)"
+            K="$(python3 -I tools/advisory/data_pr.py skipped "$RUNNER_TEMP/quarantine.json" | tr -d '`' | cut -c1-300 | head -n 20)"
+            [ -n "$K" ] && TEXT="$(printf '%s\n\nSkipped advisory rows (shown as No data):\n%s' "$TEXT" "$K" | head -c 6000)"
           fi
           { echo "### Advisory refresh failed"; echo '```'; echo "$TEXT"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           # The text comes from feed content, so the delimiter is random per run and regenerated
@@ -257,6 +263,8 @@ jobs:
           if [ -f "$RUNNER_TEMP/quarantine.json" ]; then
             Q="$(python3 -I tools/advisory/data_pr.py withheld "$RUNNER_TEMP/quarantine.json" | tr -d '`' | cut -c1-300 | head -n 20)"
             [ -n "$Q" ] && TEXT="$(printf '%s\n\nWithheld German sentences:\n%s' "$TEXT" "$Q" | head -c 5000)"
+            K="$(python3 -I tools/advisory/data_pr.py skipped "$RUNNER_TEMP/quarantine.json" | tr -d '`' | cut -c1-300 | head -n 20)"
+            [ -n "$K" ] && TEXT="$(printf '%s\n\nSkipped advisory rows (shown as No data):\n%s' "$TEXT" "$K" | head -c 6000)"
           fi
           { echo "### Advisory data pull request failed"; echo '```'; echo "$TEXT"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           # The text comes from feed content, so the delimiter is random per run and regenerated

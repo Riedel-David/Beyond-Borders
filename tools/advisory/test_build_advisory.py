@@ -2,7 +2,9 @@
 
 Run: python3 -m unittest tools/advisory/test_build_advisory.py
 """
+import contextlib
 import datetime
+import io
 import json
 import sys
 import tempfile
@@ -54,16 +56,6 @@ class UsTest(unittest.TestCase):
         self.assertEqual(e["updated"], "2026-10-02")
         self.assertEqual(e["tags"], ["terrorism", "unrest"])
 
-    def test_an_entry_without_a_link_is_a_build_error_naming_the_country(self):
-        e = us("France - Level 2: Exercise Increased Caution")
-        del e["Link"]
-        with self.assertRaises(b.BuildError) as cm:
-            b.parse_us([e], INDEX)
-        self.assertIn("France", str(cm.exception))
-
-    def test_a_title_without_a_level_is_an_error(self):
-        with self.assertRaises(b.BuildError):
-            b.parse_us([us("France - Exercise caution")], INDEX)
 
     def test_gaza_and_the_west_bank_share_palestine_and_disagreeing_ratings_cap_at_parts(self):
         rows = b.parse_us([us("Gaza - Level 4: Do Not Travel"), us("The West Bank - Level 3: Reconsider Travel")], INDEX)
@@ -76,10 +68,6 @@ class UsTest(unittest.TestCase):
                            us("Côte d’Ivoire - Level 2: Exercise Increased Caution")], INDEX)
         self.assertEqual(set(rows), {"MX", "CI"})
 
-    def test_an_unmappable_country_is_named_in_the_error(self):
-        with self.assertRaises(b.BuildError) as cm:
-            b.parse_us([us("Narnia - Level 1: Exercise Normal Precautions")], INDEX)
-        self.assertIn("Narnia", str(cm.exception))
 
 
 class UkTest(unittest.TestCase):
@@ -136,13 +124,9 @@ class UkTest(unittest.TestCase):
     def test_whole_country_outranks_parts_when_both_are_present(self):
         self.assertEqual(self.stance(["avoid_all_travel_to_parts", "avoid_all_travel_to_whole_country"]), 3)
 
-    def test_an_unknown_flag_is_an_error_rather_than_a_guess(self):
-        with self.assertRaises(b.BuildError):
-            self.stance(["avoid_everything"])
-
-    def test_a_page_without_alert_status_is_an_error(self):
-        with self.assertRaises(b.BuildError):
-            b.parse_uk({"france": {"details": {"country": {"name": "France"}}, "public_updated_at": "2026-11-01T00:00:00Z"}}, INDEX)
+    def test_an_unknown_flag_is_never_turned_into_a_stance(self):
+        with self.assertRaises(b.UnknownFlag):
+            b.uk_stance(["avoid_everything"])
 
     def test_url_and_date_come_from_the_slug_and_public_update(self):
         e = b.parse_uk({"france": uk("France", [])}, INDEX)["FR"]
@@ -157,10 +141,6 @@ class UkTest(unittest.TestCase):
         rows = b.parse_uk({"a": uk("Bonaire/Sint Eustatius/Saba", []), "b": uk("Naoero", [])}, INDEX)
         self.assertEqual(set(rows), {"BQ", "NR"})
 
-    def test_an_unmappable_country_is_named_in_the_error(self):
-        with self.assertRaises(b.BuildError) as cm:
-            b.parse_uk({"n": uk("Narnia", [])}, INDEX)
-        self.assertIn("Narnia", str(cm.exception))
 
 
 def page(html_text, key="1"):
@@ -179,18 +159,6 @@ class DeTest(unittest.TestCase):
         self.assertEqual(self.row()["stance"], 0)
         self.assertEqual(self.row()["label"], "Keine formelle Reisewarnung")
         self.assertNotIn("notes", self.row())
-
-    def test_a_missing_or_malformed_last_modified_is_a_build_error_naming_the_country(self):
-        for bad in ("missing", "soon", None):
-            entry = de("FR")
-            if bad == "missing":
-                del entry["lastModified"]
-            else:
-                entry["lastModified"] = bad
-            feed = {"response": {"lastModified": 1, "1": entry}}
-            with self.assertRaises(b.BuildError) as cm:
-                b.parse_de(feed, VALID, {"1": page("<p>x</p>")})
-            self.assertIn("DE FR", str(cm.exception))
 
     def test_each_de_label_has_its_key(self):
         self.assertEqual(self.row()["labelKey"], "de_none")
@@ -225,19 +193,8 @@ class DeTest(unittest.TestCase):
         url = b.parse_de(feed, VALID, {"226268": page("x", "226268")})["FR"]["url"]
         self.assertEqual(url, "https://www.auswaertiges-amt.de/de/-/226268")
 
-    def test_a_non_numeric_node_id_is_an_error(self):
-        feed = {"response": {"lastModified": 1, "abc": de("FR")}}
-        with self.assertRaises(b.BuildError):
-            b.parse_de(feed, VALID)
-
     def test_the_date_is_the_last_modified_epoch_in_utc(self):
         self.assertEqual(self.row()["updated"], "2026-10-13")
-
-    def test_an_unknown_country_code_is_named_in_the_error(self):
-        feed = {"response": {"1": de("ZZ")}}
-        with self.assertRaises(b.BuildError) as cm:
-            b.parse_de(feed, VALID)
-        self.assertIn("ZZ", str(cm.exception))
 
     def test_a_feed_without_a_response_is_an_error(self):
         with self.assertRaises(b.BuildError):
@@ -474,12 +431,9 @@ class ForeignNotesTest(unittest.TestCase):
 
 
 class UrlHostTest(unittest.TestCase):
-    def test_a_url_on_an_unknown_host_fails_the_build(self):
+    def test_an_allowed_host_is_kept(self):
         ok = {"stance": 0, "label": "l", "updated": "2026-01-01", "url": "https://www.gov.uk/x"}
         b.check_urls({"UK": {"FR": ok}})
-        for bad in ("https://evil.example/x", "https://www.gov.uk.evil.example/x", "http://[bad"):
-            with self.assertRaises((b.BuildError, ValueError)):
-                b.check_urls({"UK": {"FR": dict(ok, url=bad)}})
 
     def test_every_host_the_builders_write_is_allowed(self):
         self.assertEqual(urllib_host(b.DE_LINK), "www.auswaertiges-amt.de")
@@ -515,7 +469,7 @@ class PreviousFileTest(unittest.TestCase):
             prev.write_text(json.dumps(doc))
             out = Path(d) / "out.json"
             real = b.build
-            b.build = lambda src, at, held=None, prev=None, today=None: dict(doc, generatedAt=at)
+            b.build = lambda src, at, held=None, prev=None, today=None, skipped=None, previous_uk=None: dict(doc, generatedAt=at)
             try:
                 self.assertEqual(b.main(["--source", d, "--out", str(out), "--previous", str(prev)]), 0)
             finally:
@@ -823,7 +777,7 @@ class DeQuarantineTest(unittest.TestCase):
         doc = {"dataFormat": 1, "generatedAt": "x", "sources": {}, "countries": {}}
         real = b.build
 
-        def fake(src, at, held=None, prev=None, today=None):
+        def fake(src, at, held=None, prev=None, today=None, skipped=None, previous_uk=None):
             held.append({"code": "FR", "sha": "ab" * 32, "sentence": "Meiden Sie das betroffene Gebiet."})
             return dict(doc, generatedAt=at)
         with tempfile.TemporaryDirectory() as t:
@@ -889,7 +843,7 @@ class DeQuarantineTest(unittest.TestCase):
         from contextlib import redirect_stderr
         real = b.build
 
-        def fake(src, at, held=None, prev=None, today=None):
+        def fake(src, at, held=None, prev=None, today=None, skipped=None, previous_uk=None):
             held.append({"code": "FR", "sha": "ab" * 32, "sentence": "x"})
             raise b.BuildError("too many")
         with tempfile.TemporaryDirectory() as t:
@@ -908,7 +862,7 @@ class DeQuarantineTest(unittest.TestCase):
         from contextlib import redirect_stderr
         real = b.build
 
-        def fake(src, at, held=None, prev=None, today=None):
+        def fake(src, at, held=None, prev=None, today=None, skipped=None, previous_uk=None):
             held.append({"code": "FR", "sha": "ab" * 32, "sentence": "x"})
             raise b.BuildError("too many")
         with tempfile.TemporaryDirectory() as t:
@@ -1066,6 +1020,423 @@ class UsUkNotesTest(unittest.TestCase):
         e = b.merge_us([("a", dict(row)), ("b", dict(row))])
         self.assertEqual(e["stance"], 3)
         self.assertEqual(e["label"], "Level 4: Do Not Travel")
+
+class SkipTest(unittest.TestCase):
+    """A class-A row (one bad feed entry) is skipped, the rest is published, and the skip is listed."""
+
+    def run_quiet(self, fn, *args):
+        err = io.StringIO()
+        skipped = []
+        with contextlib.redirect_stderr(err):
+            out = fn(*args, skipped)
+        return out, skipped, err.getvalue()
+
+    def assert_listed(self, skipped, err, src, who, why_part):
+        self.assertEqual([(r["source"], r["name"]) for r in skipped], [(src, who)])
+        self.assertIn(why_part, skipped[0]["reason"])
+        self.assertIn(f"SKIPPED {src} row for {who!r}", err)
+        self.assertIn("No data", err)
+
+    def test_a_us_title_without_a_level_is_skipped_never_given_a_stance(self):
+        rows, sk, err = self.run_quiet(b.parse_us, [us("France - Exercise caution"),
+                                                    us("Mexico - Level 2: Exercise Increased Caution")], INDEX)
+        self.assertEqual(set(rows), {"MX"})
+        self.assert_listed(sk, err, "US", "France", "no 'Level 1-4' rating")
+
+    def test_a_us_entry_without_a_link_is_skipped_and_listed(self):
+        e = us("France - Level 2: Exercise Increased Caution")
+        del e["Link"]
+        rows, sk, err = self.run_quiet(b.parse_us, [e, us("Mexico - Level 1: Exercise Normal Precautions")], INDEX)
+        self.assertEqual(set(rows), {"MX"})
+        self.assert_listed(sk, err, "US", "France", "no Link")
+
+    def test_an_unmapped_us_name_is_skipped_and_listed_while_the_rest_publishes(self):
+        rows, sk, err = self.run_quiet(b.parse_us, [us("Narnia - Level 4: Do Not Travel"),
+                                                    us("France - Level 1: Exercise Normal Precautions")], INDEX)
+        self.assertEqual(set(rows), {"FR"})
+        self.assert_listed(sk, err, "US", "Narnia", "US_ALIASES")
+
+    def test_a_us_entry_with_no_date_is_skipped_and_listed(self):
+        e = us("France - Level 2: Exercise Increased Caution", updated="soon")
+        rows, sk, err = self.run_quiet(b.parse_us, [e, us("Mexico - Level 1: Exercise Normal Precautions")], INDEX)
+        self.assertEqual(set(rows), {"MX"})
+        self.assert_listed(sk, err, "US", "France", "no ISO date")
+
+    def test_a_skipped_us_entry_takes_its_whole_code_so_a_calm_sibling_cannot_stand_in(self):
+        rows, sk, _ = self.run_quiet(b.parse_us, [us("Gaza - Exercise caution"),
+                                                  us("The West Bank - Level 1: Exercise Normal Precautions"),
+                                                  us("France - Level 1: Exercise Normal Precautions")], INDEX)
+        self.assertEqual(set(rows), {"FR"})
+        self.assertEqual(len(sk), 1)
+
+    def test_an_unmapped_uk_name_is_skipped_and_listed_while_the_rest_publishes(self):
+        rows, sk, err = self.run_quiet(b.parse_uk, {"n": uk("Narnia", ["avoid_all_travel_to_whole_country"]),
+                                                   "france": uk("France", [])}, INDEX)
+        self.assertEqual(set(rows), {"FR"})
+        self.assert_listed(sk, err, "UK", "Narnia", "UK_ALIASES")
+
+    def test_an_unknown_uk_flag_skips_the_row_and_is_never_read_as_no_warning(self):
+        rows, sk, err = self.run_quiet(b.parse_uk, {"mexico": uk("Mexico", ["avoid_everything"]),
+                                                   "france": uk("France", [])}, INDEX)
+        self.assertEqual(set(rows), {"FR"})
+        self.assert_listed(sk, err, "UK", "Mexico", "unknown FCDO alert_status")
+
+    def test_a_uk_page_without_alert_status_is_skipped_and_listed(self):
+        bad = {"details": {"country": {"name": "Mexico"}}, "public_updated_at": "2026-11-01T00:00:00Z"}
+        rows, sk, err = self.run_quiet(b.parse_uk, {"mexico": bad, "france": uk("France", [])}, INDEX)
+        self.assertEqual(set(rows), {"FR"})
+        self.assert_listed(sk, err, "UK", "Mexico", "alert_status")
+
+    def test_a_uk_page_with_no_date_is_skipped_and_listed(self):
+        rows, sk, err = self.run_quiet(b.parse_uk, {"mexico": uk("Mexico", [], updated=""),
+                                                   "france": uk("France", [])}, INDEX)
+        self.assertEqual(set(rows), {"FR"})
+        self.assert_listed(sk, err, "UK", "Mexico", "no ISO date")
+
+    def de_feed(self, first, n=20):
+        resp = {str(i): de("FR") for i in range(2, n + 1)}
+        resp["1"] = first
+        details = {str(i): page("<p>Alles ruhig.</p>", str(i)) for i in range(2, n + 1)}
+        details["1"] = page("<p>Alles ruhig.</p>")
+        return {"response": resp}, details
+
+    def test_de_entries_with_bad_flags_node_id_or_date_are_skipped_and_listed(self):
+        for label, bad, why in (
+                ("flags", dict(de("AF"), warning="yes"), "not booleans"),
+                ("date", dict(de("AF"), lastModified="soon"), "lastModified"),
+                ("nodeid", None, "node id")):
+            feed, details = self.de_feed(bad or de("AF"))
+            if label == "nodeid":
+                feed["response"]["abc"] = feed["response"].pop("1")
+            err, sk = io.StringIO(), []
+            with contextlib.redirect_stderr(err):
+                rows = b.parse_de(feed, VALID, details, skipped=sk)
+            self.assertNotIn("AF", rows, label)
+            self.assertIn("FR", rows, label)
+            self.assert_listed(sk, err.getvalue(), "DE", "AF", why)
+
+    def test_a_de_entry_with_no_place_for_its_code_is_skipped_and_listed(self):
+        feed, details = self.de_feed(de("ZZ"))
+        err, sk = io.StringIO(), []
+        with contextlib.redirect_stderr(err):
+            rows = b.parse_de(feed, VALID, details, skipped=sk)
+        self.assertEqual(set(rows), {"FR"})
+        self.assertEqual([(r["source"], r["name"]) for r in sk], [("DE", "ZZ (ZZ)")])
+
+    def test_a_de_note_too_long_is_withheld_into_the_quarantine_instead_of_failing(self):
+        long_sentence = "Von Reisen in " + ", ".join(f"Provinz{i}" for i in range(300)) + " wird abgeraten."
+        feed, details = self.de_feed(de("AF"))
+        details["1"] = page(f"<p>{long_sentence}</p>")
+        held = []
+        with contextlib.redirect_stderr(io.StringIO()):
+            rows = b.parse_de(feed, VALID, details, quarantined=held)
+        self.assertNotIn("AF", rows)
+        self.assertIn("FR", rows)
+        self.assertEqual([r["code"] for r in held], ["AF"])
+        self.assertIn("too long", held[0]["sentence"])
+
+    def test_a_flagged_de_entry_with_an_over_long_note_keeps_its_flag_stance(self):
+        long_sentence = "Von Reisen in " + ", ".join(f"Provinz{i}" for i in range(300)) + " wird abgeraten."
+        for kw, stance in (({"warning": True}, 3), ({"partial": True}, 2)):
+            feed, details = self.de_feed(de("AF", **kw))
+            details["1"] = page(f"<p>{long_sentence}</p>")
+            held = []
+            with contextlib.redirect_stderr(io.StringIO()):
+                rows = b.parse_de(feed, VALID, details, quarantined=held)
+            self.assertEqual(rows["AF"]["stance"], stance)
+            self.assertNotIn("notes", rows["AF"])
+            self.assertEqual(held, [])
+
+    def test_a_skipped_uk_page_cannot_be_brought_back_by_a_parent_page_naming_its_territory(self):
+        with tempfile.TemporaryDirectory() as d:
+            src = Path(d)
+            (src / "uk").mkdir()
+            (src / "de_detail").mkdir()
+            (src / "us.json").write_text(json.dumps([us("France - Level 1: Exercise Normal Precautions")]))
+            (src / "de.json").write_text(json.dumps({"response": {"1": de("FR")}}))
+            (src / "de_detail" / "1.json").write_text(json.dumps(page("<p>x</p>")))
+            slugs = ("france", "germany", "spain", "italy", "cook-islands-tokelau-and-niue", "niue")
+            (src / "uk_index.json").write_text(json.dumps({"links": {"children": [
+                {"details": {"country": {"slug": s}}} for s in slugs]}}))
+            for s in slugs[:4]:
+                (src / "uk" / f"{s}.json").write_text(json.dumps(uk(s.capitalize(), [])))
+            (src / "uk" / "cook-islands-tokelau-and-niue.json").write_text(
+                json.dumps(uk("Cook Islands, Tokelau and Niue", [])))
+            real = dict(b.MIN_COUNTRIES)
+            b.MIN_COUNTRIES.update({"US": 1, "UK": 1, "DE": 1})
+            sk = []
+            try:
+                with contextlib.redirect_stderr(io.StringIO()):
+                    doc = b.build(src, "2026-12-09T00:00:00Z", skipped=sk)
+            finally:
+                b.MIN_COUNTRIES.update(real)
+            uk_codes = {c for c, r in doc["countries"].items() if "UK" in r}
+            self.assertNotIn("NU", uk_codes)
+            self.assertLessEqual({"CK", "TK"}, uk_codes)
+
+    def test_a_non_string_us_date_is_skipped_not_a_type_error(self):
+        e = us("France - Level 2: Exercise Increased Caution")
+        e["Updated"] = e["Published"] = 20261002
+        rows, sk, _ = self.run_quiet(b.parse_us, [e, us("Mexico - Level 1: Exercise Normal Precautions")], INDEX)
+        self.assertEqual(set(rows), {"MX"})
+        self.assertEqual(len(sk), 1)
+
+    def test_a_non_object_us_entry_is_skipped_not_an_attribute_error(self):
+        rows, sk, _ = self.run_quiet(b.parse_us, ["oops", us("Mexico - Level 1: Exercise Normal Precautions")], INDEX)
+        self.assertEqual(set(rows), {"MX"})
+        self.assertEqual(len(sk), 1)
+
+    def test_a_non_object_uk_page_is_skipped_not_an_attribute_error(self):
+        rows, sk, _ = self.run_quiet(b.parse_uk, {"mexico": ["oops"], "france": uk("France", [])}, INDEX)
+        self.assertEqual(set(rows), {"FR"})
+        self.assertEqual([r["name"] for r in sk], ["mexico"])
+
+    def test_a_de_entry_skipped_for_its_date_leaves_the_tripwire_denominator(self):
+        feed, details = self.de_feed(dict(de("AF"), lastModified="soon"), n=11)
+        held = []
+        with contextlib.redirect_stderr(io.StringIO()):
+            rows = b.parse_de(feed, VALID, details, quarantined=held, skipped=[])
+        self.assertNotIn("AF", rows)
+
+    def test_a_link_on_a_foreign_host_is_skipped_and_listed_others_kept(self):
+        ok = {"stance": 0, "label": "l", "updated": "2026-01-01", "url": "https://www.gov.uk/x"}
+        for bad in ("https://evil.example/x", "https://www.gov.uk.evil.example/x", "http://[bad"):
+            per = {"UK": {"FR": dict(ok), "MX": dict(ok, url=bad)}}
+            err, sk = io.StringIO(), []
+            with contextlib.redirect_stderr(err):
+                b.check_urls(per, sk)
+            self.assertEqual(set(per["UK"]), {"FR"})
+            self.assert_listed(sk, err.getvalue(), "UK", "MX", "host")
+
+    def test_a_uk_page_that_cannot_be_read_is_skipped_by_build_and_the_rest_publishes(self):
+        with tempfile.TemporaryDirectory() as d:
+            src = Path(d)
+            (src / "uk").mkdir()
+            (src / "de_detail").mkdir()
+            (src / "us.json").write_text(json.dumps([us("France - Level 1: Exercise Normal Precautions")]))
+            (src / "de.json").write_text(json.dumps({"response": {"1": de("FR")}}))
+            (src / "de_detail" / "1.json").write_text(json.dumps(page("<p>x</p>")))
+            good = ("france", "germany", "spain", "italy")  # one skipped of five is exactly the budget
+            (src / "uk_index.json").write_text(json.dumps({"links": {"children": [
+                {"details": {"country": {"slug": s}}} for s in (*good, "mexico")]}}))
+            for s in good:
+                (src / "uk" / f"{s}.json").write_text(json.dumps(uk(s.capitalize(), [])))
+            real = dict(b.MIN_COUNTRIES)
+            b.MIN_COUNTRIES.update({"US": 1, "UK": 1, "DE": 1})
+            sk = []
+            try:
+                with contextlib.redirect_stderr(io.StringIO()):
+                    doc = b.build(src, "2026-12-09T00:00:00Z", skipped=sk)
+            finally:
+                b.MIN_COUNTRIES.update(real)
+            self.assertEqual(sorted(c for c, r in doc["countries"].items() if "UK" in r), ["DE", "ES", "FR", "IT"])
+            self.assertEqual([(r["source"], r["name"]) for r in sk], [("UK", "mexico")])
+
+    def test_a_uk_page_that_stays_down_does_not_stop_the_download(self):
+        feed = {"response": {"1": de("FR")}}
+        payloads = {b.US_URL: b"[]", b.DE_URL: json.dumps(feed).encode(), b.DE_URL + "/1": b"{}",
+                    b.UK_INDEX_URL: json.dumps({"links": {"children": [{"details": {"country": {"slug": s}}}
+                                                                        for s in ("france", "mexico")]}}).encode(),
+                    b.UK_INDEX_URL + "/france": b"{}"}
+
+        def fake(url, tries=4):
+            if url not in payloads:
+                raise b.BuildError("down")
+            return payloads[url]
+
+        with tempfile.TemporaryDirectory() as d:
+            real, b.http_get = b.http_get, fake
+            try:
+                with contextlib.redirect_stderr(io.StringIO()):
+                    b.download(Path(d))
+            finally:
+                b.http_get = real
+            self.assertTrue((Path(d) / "uk" / "france.json").exists())
+            self.assertFalse((Path(d) / "uk" / "mexico.json").exists())
+
+
+class SkipBudgetTest(unittest.TestCase):
+    def rows(self, n):
+        return {f"C{i}": {} for i in range(n)}
+
+    def skips(self, n, src="US"):
+        return [{"source": src, "name": f"n{i}", "reason": "r", "codes": []} for i in range(n)]
+
+    def test_skipping_exactly_a_fifth_of_a_source_is_allowed(self):
+        b.check_skip_budget({"US": self.rows(80)}, self.skips(20))
+
+    def test_skipping_more_than_a_fifth_of_a_source_fails_the_build(self):
+        with self.assertRaises(b.BuildError) as cm:
+            b.check_skip_budget({"US": self.rows(79)}, self.skips(21))
+        self.assertIn("21 of 100 US rows", str(cm.exception))
+
+    def test_the_budget_counts_countries_not_entries(self):
+        two_entries_one_code = [{"source": "US", "name": n, "reason": "r", "codes": ["PS"]} for n in ("Gaza", "West Bank")]
+        b.check_skip_budget({"US": self.rows(4)}, two_entries_one_code)  # 1 of 5 countries
+        with self.assertRaises(b.BuildError):
+            b.check_skip_budget({"US": self.rows(4)}, self.skips(2))  # two unknown codes: 2 of 6
+
+    def test_a_skipped_row_with_no_known_code_counts_as_one_country(self):
+        with self.assertRaises(b.BuildError):
+            b.check_skip_budget({"UK": self.rows(3)}, self.skips(1, "UK"))
+
+    def test_the_budget_is_judged_per_source(self):
+        with self.assertRaises(b.BuildError):
+            b.check_skip_budget({"US": self.rows(80), "UK": self.rows(1)}, self.skips(20) + self.skips(5, "UK"))
+
+    def test_the_budget_constant_matches_the_apps_floor(self):
+        kt = (Path(__file__).resolve().parents[2] / "app/src/main/java/com/riedel/beyondborders/data/advisory/Advisory.kt")
+        self.assertIn(f"MIN_ADVISORY_RETAINED = {b.MIN_RETAINED}", kt.read_text(encoding="utf-8"))
+
+    def test_a_build_that_skips_over_the_budget_fails_and_still_writes_the_sidecar(self):
+        with tempfile.TemporaryDirectory() as d:
+            side, out = Path(d, "q.json"), Path(d, "a.json")
+            real = b.build
+
+            def fake(src, at, held=None, prev=None, today=None, skipped=None, previous_uk=None):
+                skipped.append({"source": "US", "name": "Narnia", "reason": "no ISO mapping", "codes": []})
+                raise b.BuildError("1 of 2 US rows were skipped")
+            b.build = fake
+            try:
+                with contextlib.redirect_stderr(io.StringIO()):
+                    rc = b.main(["--source", d, "--out", str(out), "--quarantine-out", str(side)])
+            finally:
+                b.build = real
+            self.assertEqual(rc, 1)
+            self.assertFalse(out.exists())
+            self.assertTrue(json.loads(side.read_text())[0]["skipped"])
+
+
+class ClassBGuardsTest(unittest.TestCase):
+    """Author-time and structural checks still stop the build."""
+
+    def test_a_uk_label_without_a_key_still_fails(self):
+        with self.assertRaises(b.BuildError):
+            b.uk_label_key("FCDO says something new", "france")
+
+    def test_a_de_feed_without_a_response_still_fails(self):
+        with self.assertRaises(b.BuildError):
+            b.parse_de({"oops": 1}, VALID, skipped=[])
+
+    def test_a_source_below_its_country_floor_still_fails(self):
+        with self.assertRaises(b.BuildError):
+            b.assemble({"US": {"FR": {}}, "UK": {}, "DE": {}}, {"US": "t", "UK": "t", "DE": "t"}, "t")
+
+    def test_a_us_feed_that_is_not_a_list_still_fails(self):
+        with self.assertRaises(b.BuildError):
+            b.parse_us({"x": 1}, INDEX, [])
+
+
+class SkippedReportTest(unittest.TestCase):
+    def test_the_sidecar_lists_skipped_rows_in_the_pr_body_and_not_as_withheld_german_text(self):
+        import data_pr
+        side = b.skip_records([{"source": "US", "name": "Narnia", "reason": "no ISO mapping", "codes": []}])
+        doc = {"countries": {}, "sources": {}}
+        text = data_pr.body(doc, doc, withheld=side)
+        self.assertIn("SKIPPED", text)
+        self.assertIn("US Narnia: US row skipped: no ISO mapping", text)
+        self.assertEqual(data_pr.withheld_lines(side), [])
+        self.assertEqual(data_pr.withheld_codes(side), [])
+        self.assertEqual(data_pr.withheld_notice(side), [])
+        self.assertNotIn("German entries withheld", text)
+
+
+class UkCarryTest(unittest.TestCase):
+    """A UK page that cannot be read, or has an unknown flag, keeps last week's exact UK row (owner decision)."""
+    TODAY = datetime.date(2026, 12, 9)
+    GOOD = ("france", "germany", "spain", "italy")
+
+    def prev_row(self, updated="2026-12-02"):
+        return {"stance": 3, "label": "FCDO advises against all travel to the whole country",
+                "labelKey": "uk_all_whole", "updated": updated, "url": "https://www.gov.uk/foreign-travel-advice/mexico"}
+
+    def build(self, bad_page, previous_uk):
+        d = tempfile.TemporaryDirectory()
+        self.addCleanup(d.cleanup)
+        src = Path(d.name)
+        (src / "uk").mkdir()
+        (src / "de_detail").mkdir()
+        (src / "us.json").write_text(json.dumps([us("France - Level 1: Exercise Normal Precautions")]))
+        (src / "de.json").write_text(json.dumps({"response": {"1": de("FR")}}))
+        (src / "de_detail" / "1.json").write_text(json.dumps(page("<p>x</p>")))
+        (src / "uk_index.json").write_text(json.dumps({"links": {"children": [
+            {"details": {"country": {"slug": s}}} for s in (*self.GOOD, "mexico")]}}))
+        for s in self.GOOD:
+            (src / "uk" / f"{s}.json").write_text(json.dumps(uk(s.capitalize(), [])))
+        if bad_page == "unknown flag":
+            (src / "uk" / "mexico.json").write_text(json.dumps(uk("Mexico", ["avoid_everything"])))
+        real = dict(b.MIN_COUNTRIES)
+        b.MIN_COUNTRIES.update({"US": 1, "UK": 1, "DE": 1})
+        sk, err = [], io.StringIO()
+        try:
+            with contextlib.redirect_stderr(err):
+                doc = b.build(src, "2026-12-09T00:00:00Z", skipped=sk, previous_uk=previous_uk, today=self.TODAY)
+        finally:
+            b.MIN_COUNTRIES.update(real)
+        return doc, sk, err.getvalue()
+
+    def test_a_uk_page_that_cannot_be_read_carries_last_weeks_exact_row_and_says_so(self):
+        doc, sk, err = self.build("missing", {"MX": self.prev_row()})
+        self.assertEqual(doc["countries"]["MX"]["UK"], dict(self.prev_row(), carriedSince="2026-12-09"))
+        self.assertTrue(sk[0]["carried"])
+        self.assertIn("CARRIED UK row for 'mexico'", err)
+        self.assertIn("NOT refreshed", err)
+        side = b.skip_records(sk)[0]
+        self.assertIn("CARRIED, not refreshed: carried since 2026-12-09 (row last updated 2026-12-02)", side["sentence"])
+
+    def test_an_unknown_uk_flag_carries_last_weeks_exact_row_never_a_guessed_stance(self):
+        doc, sk, err = self.build("unknown flag", {"MX": self.prev_row()})
+        self.assertEqual(doc["countries"]["MX"]["UK"], dict(self.prev_row(), carriedSince="2026-12-09"))
+        self.assertIn("unknown FCDO alert_status", sk[0]["reason"])
+        self.assertIn("CARRIED UK row", err)
+
+    def test_a_carry_past_the_ceiling_becomes_no_data_with_a_warning_not_a_failure(self):
+        doc, sk, err = self.build("missing", {"MX": dict(self.prev_row(), carriedSince="2026-10-01")})
+        self.assertNotIn("MX", doc["countries"])
+        self.assertIn("SKIPPED UK row for 'mexico'", err)
+        self.assertIn("carry ceiling", err)
+        self.assertFalse(sk[0].get("carried"))
+
+    def test_an_old_updated_date_does_not_stop_a_first_carry(self):
+        doc, _, _ = self.build("missing", {"MX": self.prev_row("2025-03-01")})
+        self.assertEqual(doc["countries"]["MX"]["UK"]["updated"], "2025-03-01")
+
+    def test_three_consecutive_weeks_keep_the_same_carried_since_and_the_ceiling_counts_from_it(self):
+        prev = {"MX": self.prev_row("2025-03-01")}
+        real_today = self.TODAY
+        try:
+            for week in range(3):
+                self.TODAY = real_today + datetime.timedelta(days=7 * week)
+                doc, _, _ = self.build("missing", prev)
+                row = doc["countries"]["MX"]["UK"]
+                self.assertEqual(row["carriedSince"], "2026-12-09")
+                self.assertEqual(row["updated"], "2025-03-01")
+                prev = {"MX": row}
+            self.TODAY = real_today + datetime.timedelta(days=36)
+            doc, _, err = self.build("missing", prev)
+            self.assertNotIn("MX", doc["countries"])
+            self.assertIn("carry ceiling", err)
+        finally:
+            self.TODAY = real_today
+
+    def test_a_fresh_fetch_clears_carried_since(self):
+        d = tempfile.TemporaryDirectory()
+        self.addCleanup(d.cleanup)
+        rows = b.parse_uk({"mexico": uk("Mexico", [])}, INDEX)
+        self.assertNotIn("carriedSince", rows["MX"])
+
+    def test_with_no_previous_row_the_page_is_skipped_as_before(self):
+        doc, sk, err = self.build("unknown flag", {})
+        self.assertNotIn("MX", doc["countries"])
+        self.assertIn("no previous UK row", err)
+
+    def test_carried_rows_count_against_the_skip_budget(self):
+        rows = {f"C{i}": {} for i in range(5)}
+        skipped = [{"source": "UK", "name": "a", "reason": "r", "codes": ["C0"], "carried": True},
+                   {"source": "UK", "name": "b", "reason": "r", "codes": ["C1"], "carried": True}]
+        with self.assertRaises(b.BuildError):
+            b.check_skip_budget({"UK": rows}, skipped)
+        b.check_skip_budget({"UK": rows}, skipped[:1])
 
 
 if __name__ == "__main__":

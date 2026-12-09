@@ -2,6 +2,7 @@
 
   data_pr.py changed OLD NEW        prints "true" or "false"
   data_pr.py withheld FILE          prints the withheld German entries from FILE, one line each, nothing if none
+  data_pr.py skipped FILE           prints the advisory rows the build skipped (one line each, nothing if none)
   data_pr.py withheld-codes FILE    prints the withheld country codes, comma-separated, siblings left out
   data_pr.py withheld-notice FILE   prints one line per country that has no German advice at all this week
   data_pr.py body OLD NEW [--limit N] [--quarantine FILE]
@@ -101,7 +102,7 @@ def withheld_lines(entries, limit=DEFAULT_LIMIT):
         return []
     lines = []
     for r in entries:
-        if isinstance(r, dict) and isinstance(r.get("code"), str):
+        if isinstance(r, dict) and isinstance(r.get("code"), str) and not r.get("skipped"):
             sha = str(r.get("sha", ""))[:12]
             tag = f"[{sha}] " if sha else ""
             note = " (sibling entry published)" if r.get("siblingPublished") else ""
@@ -115,13 +116,27 @@ def withheld_lines(entries, limit=DEFAULT_LIMIT):
     return lines
 
 
+def skipped_lines(entries, limit=DEFAULT_LIMIT):
+    """'SOURCE name: reason' per advisory row the build skipped (records with skipped=True in the sidecar)."""
+    if entries == WITHHELD_UNAVAILABLE:
+        return [WITHHELD_UNAVAILABLE]
+    if not isinstance(entries, list):
+        return []
+    lines = [f"{short(r.get('source', '?'))} {short(r['code'])}: {short(r.get('sentence', ''), 200)}"
+             for r in entries if isinstance(r, dict) and r.get("skipped") and isinstance(r.get("code"), str)]
+    if len(lines) > limit:
+        lines = lines[:limit] + [f"... and {len(lines) - limit} more"]
+    return lines
+
+
 def withheld_notice(entries):
     """One loud line per country that is shown with no German advice at all (withheld and not carried
     forward). Carried-forward and sibling-published countries still show German advice."""
     if not isinstance(entries, list):
         return []
     codes = sorted({r["code"] for r in entries if isinstance(r, dict) and isinstance(r.get("code"), str)
-                    and not r.get("siblingPublished") and not r.get("carriedForward")})
+                    and not r.get("siblingPublished") and not r.get("carriedForward")
+                    and not r.get("skipped")})
     return [f"NO GERMAN ADVICE IS SHOWN for {short(c)} until the withheld sentence is reviewed." for c in codes]
 
 
@@ -130,7 +145,7 @@ def withheld_codes(entries):
     if not isinstance(entries, list):
         return []
     return sorted({r["code"] for r in entries if isinstance(r, dict) and isinstance(r.get("code"), str)
-                   and not r.get("siblingPublished")})
+                   and not r.get("siblingPublished") and not r.get("skipped")})
 
 
 def load_withheld(path):
@@ -162,13 +177,19 @@ def body(old, new, limit=DEFAULT_LIMIT, withheld=None) -> str:
         out += ["", WITHHELD_UNAVAILABLE]
     elif held:
         out += ["", "German entries withheld this week (no German entry is shown for these countries until "
-                "the sentence is reviewed in tools/advisory/de_reviewed.json):", *held]
+                "the sentence is reviewed in tools/advisory/de_reviewed.json; a [no hash] entry has no sentence to review: "
+                "raise DE_NOTE_MAX_CHARS or change the extractor):", *held]
+    skipped = skipped_lines(withheld, limit)
+    if skipped:
+        out += ["", "Advisory rows SKIPPED or CARRIED this week (a skipped row was left out of the file, so the app shows "
+                "'No data' for that source and country, even where last week had a rating; a CARRIED row is last "
+                "week's row kept unchanged and NOT refreshed; fix the cause upstream or in the alias tables):", *skipped]
     return "\n".join(out)
 
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("command", choices=("changed", "body", "withheld", "withheld-codes", "withheld-notice"))
+    ap.add_argument("command", choices=("changed", "body", "withheld", "skipped", "withheld-codes", "withheld-notice"))
     ap.add_argument("old")
     ap.add_argument("new", nargs="?")
     ap.add_argument("--limit", type=int, default=DEFAULT_LIMIT)
@@ -179,6 +200,9 @@ def main(argv=None) -> int:
         return 0
     if args.command == "withheld-notice":
         print("\n".join(withheld_notice(load_withheld(args.old))))
+        return 0
+    if args.command == "skipped":
+        print("\n".join(skipped_lines(load_withheld(args.old), args.limit)))
         return 0
     if args.command == "withheld":
         print("\n".join(withheld_lines(load_withheld(args.old), args.limit)))

@@ -120,6 +120,116 @@ class BuildError(Exception):
     pass
 
 
+class BadDate(BuildError):
+    pass
+
+
+class UnknownFlag(BuildError):
+    pass
+
+
+# A single bad row (an unmapped name, a malformed entry) is skipped for its source and listed, not a
+# reason to stop the weekly build for every country. Skipping only ever omits: no value is guessed,
+# defaulted or altered, and a code with a skipped entry loses its whole row for that source, so a calm
+# sibling entry cannot stand in for the one that was left out. The share of a source that may go this way
+# is the app's own fraction (MIN_ADVISORY_RETAINED in Advisory.kt must stay equal to this). The app applies
+# it to the whole file against the copy in use; the build applies it per source, which is stricter, so a
+# build that passes cannot publish a file the app's floor rejects for skips alone.
+MIN_RETAINED = 0.8
+
+
+def skip(skipped, src: str, who: str, why: str, codes=(), carryable: bool = False) -> None:
+    """Records one skipped row and says so in the build log (-> job summary). `skipped` may be None.
+    carryable: build() may still replace the skip by last week's row (carry_uk); it then says so itself
+    and the 'No data' warning is only given if no carry happens."""
+    if not carryable:
+        warn(_skip_text(src, who, why))
+    if skipped is not None:
+        skipped.append({"source": src, "name": who, "reason": why, "codes": sorted(codes), "carryable": carryable})
+
+
+def _skip_text(src: str, who: str, why: str) -> str:
+    return (f"SKIPPED {src} row for {who!r}: {why}. {src} shows 'No data' for this country until it is fixed, "
+            f"even if it had a rating last week.")
+
+
+def carry_uk(per_source: dict, skipped: list, previous_uk: dict, today: datetime.date) -> None:
+    """A UK page that could not be fetched or read, or carries an unknown alert flag, keeps last week's
+    published UK row instead of becoming 'No data' (decided by the owner), the way a withheld German
+    entry keeps last week's stance: the row is last week's exact row, never altered (`updated` stays as it
+    was), plus the optional key `carriedSince` (ISO date; today when the row is first carried, kept from
+    the previous file on every later carry, absent on a freshly fetched row). The ceiling is measured from
+    it, not from `updated`, because most FCDO pages go months without an update. Past DE_MAX_CARRY_DAYS
+    (or with an unreadable date, or no previous row) the country is skipped as 'No data' with a warning;
+    unlike the German ceiling that is not a build failure. Carried rows count against the skip budget."""
+    for rec in skipped:
+        if not rec.get("carryable") or rec.get("source") != "UK":
+            continue
+        why, prev_rows = rec["reason"], {}
+        problem = None
+        for c in rec["codes"]:
+            prev = (previous_uk or {}).get(c)
+            if not isinstance(prev, dict) or not isinstance(prev.get("stance"), int):
+                problem = "no previous UK row to carry"
+                break
+            since = prev.get("carriedSince", today.isoformat())
+            try:
+                age = (today - datetime.date.fromisoformat(since)).days
+            except (TypeError, ValueError):
+                problem = "last week's UK row has no readable carriedSince date"
+                break
+            if age > DE_MAX_CARRY_DAYS:
+                problem = f"last week's UK row has been carried for {age} days, over the {DE_MAX_CARRY_DAYS}-day carry ceiling"
+                break
+            prev_rows[c] = (dict(copy.deepcopy(prev), carriedSince=since), age)
+        if not rec["codes"]:
+            problem = "no country code to carry a row for"
+        if problem:
+            rec["reason"] = f"{why} ({problem})"
+            warn(_skip_text("UK", rec["name"], rec["reason"]))
+            continue
+        for c, (prev, _age) in prev_rows.items():
+            per_source["UK"][c] = prev
+        rec["carried"] = True
+        rec["carriedSince"] = min(p["carriedSince"] for p, _ in prev_rows.values())
+        rec["rowUpdated"] = min(p["updated"] for p, _ in prev_rows.values())
+        warn(f"CARRIED UK row for {rec['name']!r}: {why}. Last week's row is kept unchanged and NOT refreshed: "
+             f"carried since {rec['carriedSince']} (row last updated {rec['rowUpdated']}); after "
+             f"{DE_MAX_CARRY_DAYS} days of carrying the country shows 'No data'.")
+
+
+def skip_records(skipped: list) -> list:
+    """The sidecar form (same keys as a withheld sentence, plus skipped=True; carried=True when last
+    week's row was kept instead)."""
+    out = []
+    for s in skipped:
+        if s.get("carried"):
+            text = (f"{s['source']} row CARRIED, not refreshed: carried since {s['carriedSince']} (row last "
+                    f"updated {s['rowUpdated']}), last week's row kept unchanged: {s['reason']}")
+        else:
+            text = f"{s['source']} row skipped: {s['reason']}"
+        out.append({"code": s["name"], "sha": "", "sentence": text, "skipped": True, "source": s["source"],
+                    **({"carried": True} if s.get("carried") else {})})
+    return out
+
+
+def check_skip_budget(per_source: dict, skipped: list) -> None:
+    for src, rows in per_source.items():
+        # Units are countries: the distinct codes skipped, and one for a skipped row with no known code,
+        # against the codes kept (a Gaza and West Bank pair is one code). A skip with no known code (an
+        # unmapped name, an unreadable page) counts as one country in the total: it would have been one.
+        mine = [s for s in skipped if s["source"] == src]
+        n = len({c for s in mine for c in s["codes"]}) + sum(1 for s in mine if not s["codes"])
+        # A carried row is in `rows` but was not refreshed: it counts as skipped, not as kept.
+        carried = {c for s in mine if s.get("carried") for c in s["codes"]}
+        kept = sum(1 for c in rows if c not in carried)
+        total = kept + n
+        if n and kept < round(MIN_RETAINED * total, 9):
+            names = ", ".join(sorted(s["name"] for s in skipped if s["source"] == src)[:10])
+            raise BuildError(f"{n} of {total} {src} rows were skipped (more than {1 - MIN_RETAINED:.0%}); that looks "
+                             f"like a changed feed, not a stray row: {names}")
+
+
 def norm(name: str) -> str:
     s = name.replace("’", "").replace("'", "")
     s = unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode().lower()
@@ -142,9 +252,9 @@ def resolve(name: str, index: dict, aliases: dict) -> list:
 
 
 def iso_date(ts: str) -> str:
-    m = re.match(r"\d{4}-\d{2}-\d{2}", ts or "")
+    m = re.match(r"\d{4}-\d{2}-\d{2}", ts) if isinstance(ts, str) else None
     if not m:
-        raise BuildError(f"no ISO date in {ts!r}")
+        raise BadDate(f"no ISO date in {ts!r}")
     return m.group(0)
 
 
@@ -254,28 +364,40 @@ def uk_notes(page: dict, name: str = "?") -> list:
     return out[:DE_MAX_NOTES]
 
 
-def parse_us(feed, index: dict) -> dict:
+def parse_us(feed, index: dict, skipped: list = None) -> dict:
     if not isinstance(feed, list):
         raise BuildError("US feed is not a list")
-    rows, unmapped = {}, []
+    rows, dead = {}, set()
     for e in feed:
-        title = e.get("Title", "")
+        if not isinstance(e, dict) or not isinstance(e.get("Title"), str):
+            skip(skipped, "US", repr(e)[:60], "entry is not an object with a title")
+            continue
+        title = e["Title"]
         name, _, label = title.rpartition(" - ")
         name = re.sub(r"\s+Travel Advisory$", "", name)
         m = re.match(r"Level ([1-4])\b", label)
-        if not m:
-            raise BuildError(f"US entry {title!r} has no 'Level 1-4' rating")
         codes = resolve(name, index, US_ALIASES)
-        if not codes:
-            unmapped.append(name)
-            continue
         link = e.get("Link")
-        if not isinstance(link, str) or not link:
-            raise BuildError(f"US {name}: entry has no Link")
+        why = None
+        if not m:
+            why = f"no 'Level 1-4' rating in {title!r}"
+        elif not codes:
+            why = "no ISO mapping, add the name to US_ALIASES"
+        elif not isinstance(link, str) or not link:
+            why = "entry has no Link"
+        else:
+            try:
+                updated = iso_date(e.get("Updated") or e.get("Published"))
+            except BadDate as exc:
+                why = str(exc)
+        if why:
+            skip(skipped, "US", name or title, why, codes)
+            dead.update(codes)
+            continue
         entry = {
             "stance": us_stance(int(m.group(1))),
             "label": label.strip(),
-            "updated": iso_date(e.get("Updated") or e.get("Published")),
+            "updated": updated,
             "url": link,
         }
         tags = us_tags(e.get("Summary", ""))
@@ -283,15 +405,14 @@ def parse_us(feed, index: dict) -> dict:
             entry["tags"] = tags
         try:
             notes = us_notes(e.get("Summary", ""), name)
-        except NoteTooLong as exc:
-            raise BuildError(f"US {name}: {exc}") from exc
+        except NoteTooLong as exc:  # trim_note drops US notes already; kept in step with DE: notes out, stance stays
+            warn(f"US {name}: notes left out, {exc}")
+            notes = []
         if notes:
             entry["notes"] = notes
         for c in codes:
             rows.setdefault(c, []).append((re.sub(r"^The\s+", "", name), dict(entry)))
-    if unmapped:
-        raise BuildError("US entries with no ISO mapping: " + ", ".join(sorted(unmapped)))
-    return {code: merge_us(found) for code, found in rows.items()}
+    return {code: merge_us(found) for code, found in rows.items() if code not in dead}
 
 
 def merge_us(found: list) -> dict:
@@ -315,7 +436,7 @@ def merge_us(found: list) -> dict:
 def uk_stance(flags: list) -> int:
     unknown = set(flags) - UK_PARTS - UK_WHOLE
     if unknown:
-        raise BuildError(f"unknown FCDO alert_status {sorted(unknown)}")
+        raise UnknownFlag(f"unknown FCDO alert_status {sorted(unknown)}")
     if set(flags) & UK_WHOLE:
         return 3
     if set(flags) & UK_PARTS:
@@ -358,37 +479,52 @@ def uk_label(flags: list) -> str:
     return "FCDO " + UK_PHRASE[present[0]]
 
 
-def parse_uk(pages: dict, index: dict) -> dict:
-    """pages: slug -> the page payload."""
-    out, unmapped = {}, []
+def parse_uk(pages: dict, index: dict, skipped: list = None, dead_codes=(), carry: bool = False) -> dict:
+    """pages: slug -> the page payload. dead_codes: codes of pages that could not be read; their row is
+    left out even when another page (a parent listing several territories) names them."""
+    out, dead = {}, set(dead_codes)
     for slug, page in sorted(pages.items()):
+        if not isinstance(page, dict) or not isinstance(page.get("details") or {}, dict):
+            codes = resolve(slug.replace("-", " "), index, UK_ALIASES)
+            skip(skipped, "UK", slug, "page is not an object with details", codes, carryable=carry)
+            dead.update(codes)
+            continue
         d = page.get("details") or {}
-        if "alert_status" not in d or not isinstance(d["alert_status"], list):
-            raise BuildError(f"UK page {slug} has no alert_status list")
         name = (d.get("country") or {}).get("name") or page.get("title", slug)
         codes = resolve(name, index, UK_ALIASES)
-        if not codes:
-            unmapped.append(name)
+        flags = d.get("alert_status")
+        why, carryable = None, False
+        if not isinstance(flags, list):
+            why = "page has no alert_status list"
+        elif not codes:
+            why = "no ISO mapping, add the name to UK_ALIASES"
+        else:
+            try:
+                stance = uk_stance(flags)  # an unknown flag could be a stronger warning: never guess a stance
+                updated = iso_date(page.get("public_updated_at") or d.get("updated_at"))
+            except (UnknownFlag, BadDate) as exc:
+                why, carryable = str(exc), isinstance(exc, UnknownFlag)  # the other causes are the page's shape or our tables
+        if why:
+            skip(skipped, "UK", name, why, codes, carryable=carry and carryable)
+            dead.update(codes)
             continue
-        flags = d["alert_status"]
         entry = {
-            "stance": uk_stance(flags),
+            "stance": stance,
             "label": uk_label(flags),
             "labelKey": uk_label_key(uk_label(flags), slug),
-            "updated": iso_date(page.get("public_updated_at") or d.get("updated_at")),
+            "updated": updated,
             "url": "https://www.gov.uk/foreign-travel-advice/" + slug,
         }
         try:
             notes = uk_notes(page, name) if entry["stance"] else []
-        except NoteTooLong as exc:
-            raise BuildError(f"UK {slug}: {exc}") from exc
+        except NoteTooLong as exc:  # trim_note drops UK notes already; the stance comes from the flags, not the notes
+            warn(f"UK {slug}: notes left out, {exc}")
+            notes = []
         if notes:
             entry["notes"] = notes
         for c in codes:
             merge(out, c, dict(entry))
-    if unmapped:
-        raise BuildError("UK countries with no ISO mapping: " + ", ".join(sorted(unmapped)))
-    return out
+    return {c: r for c, r in out.items() if c not in dead}
 
 
 # --- DE ---------------------------------------------------------------------------------------
@@ -400,7 +536,7 @@ def parse_uk(pages: dict, index: dict) -> dict:
 # the sentences are carried verbatim as `notes` and the row counts as stance 2.
 DE_MAX_NOTES = 3
 # The app's own limit per note: MAX_ADVISORY_NOTE_CHARS in Advisory.kt must stay equal to this. A longer
-# note is a build error here and is dropped, never cut, by the app (the AA's terms forbid showing its
+# note is never cut here (left out with a warning, or the German entry withheld) and is dropped, never cut, by the app (the AA's terms forbid showing its
 # text incomplete), so the two sides agree on what "too long" means.
 DE_NOTE_MAX_CHARS = 1500
 # More than this share of countries without a fetched detail page means the detail endpoint is
@@ -498,8 +634,8 @@ def _list_unit(head: str, items: list, tail: str, context: str, heading: str = "
     """'Von Reisen in folgende Regionen wird abgeraten:' + its <li> items, or 'Von Reisen' + items +
     'wird abgeraten.' (Tunisia): one sentence the page only broke up for layout. The items are
     joined with '; ' unless they already end in punctuation. Over the length limit the sentence is
-    not shortened: if it is selected as a note, trim_note fails the build (NoteTooLong) naming the
-    source and country."""
+    not shortened: if it is selected as a note, trim_note raises NoteTooLong, which parse_de handles
+    (notes left out under a formal flag, else the entry is withheld), naming the country."""
     tail = (" " + tail) if tail else ""
     return Unit(head + " " + _join_items(items, english) + tail, context=context, heading=heading)
 
@@ -578,8 +714,8 @@ def utf16_len(text: str) -> int:
 
 def trim_note(sent: str, drop_for=None):
     """A note is carried whole or not at all: the sources' terms forbid showing their text incomplete,
-    so over the limit it is never cut. German notes (drop_for None) fail the build loudly, a human
-    decides. US and UK notes pass drop_for ("US Mexico"): the note is dropped with a warning in the
+    so over the limit it is never cut. German notes (drop_for None) raise NoteTooLong, which parse_de
+    turns into "notes left out" (formal flag) or a withheld entry (no flag), never a failed build. US and UK notes pass drop_for ("US Mexico"): the note is dropped with a warning in the
     build log (returns None), so one long sentence does not stop the weekly build for every source."""
     units = utf16_len(sent)
     if units > DE_NOTE_MAX_CHARS and drop_for is not None:
@@ -844,7 +980,7 @@ def de_label_key(label: str, code: str) -> str:
 
 
 def parse_de(feed, valid_codes: set, details: dict = None, reviewed: dict = None, quarantined: list = None,
-             previous_de: dict = None, today: datetime.date = None) -> dict:
+             previous_de: dict = None, today: datetime.date = None, skipped: list = None) -> dict:
     """details: node id -> detail payload. A country whose flags are all false and whose page is
     missing cannot be told from one with Reiseabraten, and neither can one whose page has an unexplained
     advice-like sentence: that country is quarantined, its DE entry left out (never 'no warning') or, if
@@ -859,7 +995,7 @@ def parse_de(feed, valid_codes: set, details: dict = None, reviewed: dict = None
         raise BuildError("DE feed has no 'response' object")
     details = details or {}
     reviewed = reviewed or {}
-    out, bad, missing = {}, [], []
+    out, missing, dead = {}, [], set()
     flagged = set()  # codes with an entry carrying a formal or partial warning
     held_entries = []  # (code, [{code, sha, sentence}]) per feed entry that is withheld; judged per entry
     total = 0
@@ -870,13 +1006,24 @@ def parse_de(feed, valid_codes: set, details: dict = None, reviewed: dict = None
             continue  # lastModified, contentList
         code = str(e.get("countryCode", "")).upper()
         if code not in valid_codes:
-            bad.append(f"{e.get('countryName', key)} ({code or 'no code'})")
+            skip(skipped, "DE", f"{e.get('countryName', key)} ({code or 'no code'})",
+                 "no place with this ISO code in places.json")
             continue
         if not isinstance(e.get("warning"), bool) or not isinstance(e.get("partialWarning"), bool):
-            raise BuildError(f"DE entry {code} has non-boolean warning flags")
+            skip(skipped, "DE", code, "the warning flags are not booleans", [code])
+            dead.add(code)
+            continue
         if not str(key).isdigit():
-            raise BuildError(f"DE entry {code} has a non-numeric node id {key!r}")
-        total += 1
+            skip(skipped, "DE", code, f"non-numeric node id {key!r}", [code])
+            dead.add(code)
+            continue
+        try:
+            updated = datetime.datetime.fromtimestamp(int(e["lastModified"]), datetime.timezone.utc)
+        except (KeyError, TypeError, ValueError, OverflowError, OSError):
+            skip(skipped, "DE", code, f"missing or malformed lastModified {e.get('lastModified')!r}", [code])
+            dead.add(code)
+            continue
+        total += 1  # only entries that pass every shape check count toward the tripwire denominators
         warning, partial = e["warning"], e["partialWarning"]
         if warning or partial:
             flagged.add(code)
@@ -894,8 +1041,16 @@ def parse_de(feed, valid_codes: set, details: dict = None, reviewed: dict = None
                 notes = de_notes(content, foreign_matcher(code, names), own_matcher(code, names), warning,
                                 territory_matcher(code))
             except NoteTooLong as exc:
-                raise BuildError(f"DE {code}: {exc}") from exc
-            if not warning and not partial and not notes:
+                # Never cut (the AA's terms). With a formal flag the stance and label come from the flag, so
+                # only the over-long notes are left out (and said so); the entry is never softer than the flag.
+                # Without a flag the page cannot be judged: withheld and listed like any unreadable sentence,
+                # last week's stance carried when it was 1 or more.
+                if warning or partial:
+                    warn(f"DE {code}: notes left out, {exc}")
+                else:
+                    here.append({"code": code, "sha": "", "sentence": f"[no hash, nothing to review] German note too long to carry whole: {exc}. "
+                                    "Remedy: raise DE_NOTE_MAX_CHARS (and MAX_ADVISORY_NOTE_CHARS in the app) or change the extractor."})
+            if not warning and not partial and not notes and not here:
                 is_foreign = foreign_matcher(code, names)
                 for sent in de_wire_hits(content):
                     if is_foreign(_POINTER.sub("", sent)):
@@ -905,10 +1060,6 @@ def parse_de(feed, valid_codes: set, details: dict = None, reviewed: dict = None
                         continue
                     if all(r["sha"] != sha for r in here):
                         here.append({"code": code, "sha": sha, "sentence": sent})
-        try:
-            updated = datetime.datetime.fromtimestamp(int(e["lastModified"]), datetime.timezone.utc)
-        except (KeyError, TypeError, ValueError, OverflowError, OSError) as exc:
-            raise BuildError(f"DE {code}: missing or malformed lastModified {e.get('lastModified')!r}") from exc
         if here:
             held_entries.append((code, here))
             continue  # only this entry; a sibling of the same code may still publish
@@ -922,8 +1073,9 @@ def parse_de(feed, valid_codes: set, details: dict = None, reviewed: dict = None
         if notes:
             entry["notes"] = notes
         merge(out, code, entry)
-    if bad:
-        raise BuildError("DE entries with no usable ISO code: " + ", ".join(sorted(bad)))
+    for c in dead:  # a skipped entry takes its whole code with it: a sibling must not stand in for it
+        out.pop(c, None)
+    held_entries = [(c, rs) for c, rs in held_entries if c not in dead]
     # A code with a tripped entry stays published only if a sibling entry carries a formal or partial
     # warning; a calm sibling, or one with only an extracted note, must not leave a softer "no warning"
     # or "advised against" standing for the whole code.
@@ -976,7 +1128,8 @@ def parse_de(feed, valid_codes: set, details: dict = None, reviewed: dict = None
     if stale:
         raise BuildError(f"carried-forward German entries older than {DE_MAX_CARRY_DAYS} days need a person to "
                          "review the withheld sentence (add its hash to tools/advisory/de_reviewed.json or teach "
-                         "the extractor): " + "; ".join(stale))
+                         "the extractor; an entry marked [no hash] has nothing to review: raise DE_NOTE_MAX_CHARS or "
+                         "change the extractor): " + "; ".join(stale))
     for r in records:
         if r["code"] in carried and not r.get("siblingPublished"):
             r["carriedForward"], r["previousStance"], r["ageDays"] = True, carried[r["code"]], ages[r["code"]]
@@ -988,7 +1141,7 @@ def parse_de(feed, valid_codes: set, details: dict = None, reviewed: dict = None
             warn(f"DE {r['code']} withheld, no German entry this week: {sha_tag(r)}{r['sentence'][:200]}{tail}")
     if total and len(missing) > DE_MAX_MISSING_SHARE * total:
         raise BuildError(f"DE page text missing for {len(missing)} of {total} countries: " + ", ".join(sorted(missing)))
-    return out
+    return {c: r for c, r in out.items() if c not in dead}
 
 
 # --- assembly ---------------------------------------------------------------------------------
@@ -1056,11 +1209,20 @@ def check_targets(valid: set) -> None:
                     raise BuildError(f"alias {name!r} targets {c}, which is not in places.json")
 
 
-def check_urls(per_source: dict) -> None:
-    bad = sorted({f"{src} {code}: {e['url']}" for src, rows in per_source.items() for code, e in rows.items()
-                  if urllib.parse.urlparse(e["url"]).hostname not in URL_HOSTS})
-    if bad:
-        raise BuildError("advisory urls on a host that is not allowed: " + "; ".join(bad[:5]))
+def _host(url):
+    try:
+        return urllib.parse.urlparse(url).hostname
+    except ValueError:
+        return None
+
+
+def check_urls(per_source: dict, skipped: list = None) -> None:
+    """The app drops an entry whose link is on another host, so such an entry is skipped here and listed
+    (a host change on a whole source empties it and trips the per-source floor and skip budget)."""
+    for src, rows in per_source.items():
+        for code in sorted(c for c, e in rows.items() if _host(e["url"]) not in URL_HOSTS):
+            skip(skipped, src, code, f"link {rows[code]['url']!r} is on a host the app does not allow", [code])
+            del rows[code]
 
 
 def now_iso() -> str:
@@ -1096,11 +1258,16 @@ def download(cache: Path) -> None:
     slugs = uk_slugs(json.loads(index_raw))
 
     def one(slug: str) -> None:
-        (cache / "uk" / f"{slug}.json").write_bytes(http_get(f"{UK_INDEX_URL}/{slug}"))
+        # One page that stays down is left out; build() skips and lists the country, and the skip budget
+        # decides whether that is tolerable.
+        try:
+            (cache / "uk" / f"{slug}.json").write_bytes(http_get(f"{UK_INDEX_URL}/{slug}"))
+        except BuildError as e:
+            print(f"warning: {e}", file=sys.stderr)
         time.sleep(0.2)
 
     with ThreadPoolExecutor(max_workers=4) as ex:
-        list(ex.map(one, slugs))  # re-raises the first failure
+        list(ex.map(one, slugs))
 
     # The German page text, one call per country, two at a time: that is where the AA's "abgeraten"
     # lives. A country that fails after http_get's retries is left out; parse_de decides whether
@@ -1144,14 +1311,25 @@ def read_json(path: Path):
 
 
 def build(src: Path, generated_at: str, quarantined: list = None, previous_de: dict = None,
-          today: datetime.date = None) -> dict:
+          today: datetime.date = None, skipped: list = None, previous_uk: dict = None) -> dict:
+    """skipped: receives one {source, name, reason, codes} per row left out (see skip())."""
+    if skipped is None:
+        skipped = []
     index, valid = load_places()
     check_targets(valid)
     for c in ("us.json", "de.json", "uk_index.json"):
         if not (src / c).is_file():
             raise BuildError(f"{src / c} is missing")
     slugs = uk_slugs(read_json(src / "uk_index.json"))
-    pages = {s: read_json(src / "uk" / f"{s}.json") for s in slugs}
+    pages, dead_uk = {}, set()
+    for s in slugs:
+        try:
+            pages[s] = read_json(src / "uk" / f"{s}.json")
+        except BuildError as e:  # a missing or unreadable single page; the index itself failing stays fatal
+            codes = resolve(s.replace("-", " "), index, UK_ALIASES)  # norm() makes hyphen and space the same key
+            dead_uk.update(codes)
+            skip(skipped, "UK", s, str(e) + ("" if codes else " (no country code can be derived from the slug)"), codes,
+                 carryable=True)
     de_feed = read_json(src / "de.json")
     details = {}
     for key in de_node_ids(de_feed):
@@ -1162,11 +1340,13 @@ def build(src: Path, generated_at: str, quarantined: list = None, previous_de: d
             except ValueError:
                 pass  # unreadable counts as missing, which parse_de judges
     per_source = {
-        "US": parse_us(read_json(src / "us.json"), index),
-        "UK": parse_uk(pages, index),
-        "DE": parse_de(de_feed, valid, details, load_reviewed(), quarantined, previous_de, today),
+        "US": parse_us(read_json(src / "us.json"), index, skipped),
+        "UK": parse_uk(pages, index, skipped, dead_uk, carry=True),
+        "DE": parse_de(de_feed, valid, details, load_reviewed(), quarantined, previous_de, today, skipped),
     }
-    check_urls(per_source)
+    carry_uk(per_source, skipped, previous_uk or {}, today or datetime.datetime.now(datetime.timezone.utc).date())
+    check_urls(per_source, skipped)
+    check_skip_budget(per_source, skipped)
     for rows in per_source.values():
         for code in rows:
             if code not in valid:
@@ -1200,7 +1380,7 @@ def main(argv=None, today: datetime.date = None) -> int:
                     "(a list of {code, sha, sentence}) for the data PR and the failure issue; an empty list "
                     "when none. Written on success, and on a failure after some were withheld")
     args = ap.parse_args(argv)
-    withheld = []
+    withheld, skipped = [], []
     prev = args.previous or args.out
     old = None
     if prev.is_file():
@@ -1211,21 +1391,23 @@ def main(argv=None, today: datetime.date = None) -> int:
     rows = old.get("countries") if isinstance(old, dict) else None
     previous_de = {c: r["DE"] for c, r in rows.items() if isinstance(r, dict) and isinstance(r.get("DE"), dict)} \
         if isinstance(rows, dict) else {}
+    previous_uk = {c: r["UK"] for c, r in rows.items() if isinstance(r, dict) and isinstance(r.get("UK"), dict)} \
+        if isinstance(rows, dict) else {}
     try:
         src = args.source
         if src is None:
             download(args.cache)
             src = args.cache
-        doc = build(src, now_iso(), withheld, previous_de, today)
+        doc = build(src, now_iso(), withheld, previous_de, today, skipped, previous_uk)
         if old is not None:
             warn_on_drift(doc, old)
             doc = keep_if_unchanged(doc, old)
     except BuildError as e:
         print(f"advisory build FAILED, nothing written: {e}", file=sys.stderr)
-        if withheld:  # after the message, so an unwritable path cannot hide the real error
-            write_quarantine(args.quarantine_out, withheld)
+        if withheld or skipped:  # after the message, so an unwritable path cannot hide the real error
+            write_quarantine(args.quarantine_out, withheld + skip_records(skipped))
         return 1
-    write_quarantine(args.quarantine_out, withheld)
+    write_quarantine(args.quarantine_out, withheld + skip_records(skipped))
     args.out.write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":"), sort_keys=False) + "\n", encoding="utf-8")
     counts = {s: sum(1 for c in doc["countries"].values() if s in c) for s in SOURCES}
     print(f"wrote {args.out}: {len(doc['countries'])} countries, per source {counts}")
