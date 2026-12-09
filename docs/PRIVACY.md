@@ -14,7 +14,7 @@ the request reveals that nationality to GitHub (the host), along with your IP ad
 
 **Data shared:** with no one beyond the passport-file request to GitHub described above. There are no third-party SDKs, advertisers or analytics providers. The only outside party involved is Google, through Android's optional Auto Backup (see below), and only if you have that switched on.
 
-What you enter (places visited, passport choice) is stored on your device only.
+What you enter (places visited, passport choice, optional passport expiry date) is stored on your device only.
 Achievements are worked out from your map each time and store nothing of their own,
 apart from a list of which badges you have already seen, kept on the device. The app
 language (English, German, Spanish, French, Portuguese, Ukrainian or Russian) is a per-app locale that Android itself keeps in its own
