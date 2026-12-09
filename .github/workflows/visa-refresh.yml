@@ -10,6 +10,8 @@ name: Visa data refresh
 # revisions drift weekly, so revision drift alone opens no PR), one data/visa-YYYY-MM-DD branch and PR are opened,
 # listing the changed rows; otherwise nothing is opened and any stale open data PR is closed.
 # Only one data PR is open at a time: an older one is closed in favour of the new one.
+# The PR arms auto-merge (tools/ci/enable_auto_merge.sh) unless it looks unusual, in which case its body
+# says why it is held for a human.
 #
 # Merging that PR does NOT release anything. It only updates the data on main; a release is
 # still cut by hand with release.yml. visa-freshness.yml stays as the alarm for what this
@@ -28,7 +30,7 @@ name: Visa data refresh
 #
 # Repo settings needed: Settings > Pages > Source = "GitHub Actions", and
 # Settings > Actions > General > "Allow GitHub Actions to create and
-# approve pull requests". A PR opened with GITHUB_TOKEN does not trigger pull_request
+# approve pull requests", and Settings > General > "Allow auto-merge". A PR opened with GITHUB_TOKEN does not trigger pull_request
 # workflows, so the checks are started with `gh workflow run ci.yml` (dispatch is allowed)
 # on the data branch, which attaches `test` and `lint` to its head commit.
 on:
@@ -60,7 +62,8 @@ jobs:
           export LC_ALL=C  # glob order of visa*.json must be deterministic
           mkdir -p tools/visa/cache
           curl -fsSL --retry 3 -o tools/visa/cache/aa-travelwarning.json https://www.auswaertiges-amt.de/opendata/travelwarning
-          python3 -I tools/visa/build_visa.py
+          set -o pipefail  # the build's exit code must survive the tee
+          python3 -I tools/visa/build_visa.py 2>&1 | tee "$RUNNER_TEMP/build.log"
           (cd app/src/main/assets && sha256sum visa*.json) > docs/visa-checksums.txt
 
       - name: Decide whether anything changed
@@ -132,6 +135,11 @@ jobs:
 
           # Start the required checks on the pushed head commit.
           gh workflow run ci.yml --ref "$BRANCH"
+
+          # Data PRs only. A PR that looks unusual is held for a human (the reason goes in its body);
+          # otherwise auto-merge is armed and the PR merges when test and lint pass. Never fails the job.
+          python3 -I tools/ci/auto_merge_hold.py visa "$RUNNER_TEMP/body.md" "$RUNNER_TEMP/build.log" > "$RUNNER_TEMP/hold.txt" || echo "the hold check crashed" > "$RUNNER_TEMP/hold.txt"
+          bash tools/ci/enable_auto_merge.sh "$BRANCH" "$RUNNER_TEMP/body.md" "$RUNNER_TEMP/hold.txt"
 
   publish:
     if: github.ref == 'refs/heads/main'
