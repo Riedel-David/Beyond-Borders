@@ -71,6 +71,15 @@ def check_site(site: Path, keys: list, now: datetime, verify=openssl_verify) -> 
 
 
 def compare(new: dict, live: dict) -> list:
+    try:
+        return _compare(new, live)
+    except (AttributeError, TypeError, ValueError) as e:
+        # A live manifest entry of the wrong shape (non-dict, non-numeric bytes): a comparison problem,
+        # so the override can replace it, rather than a traceback.
+        return [f"the live manifest could not be compared: {type(e).__name__}: {e}"]
+
+
+def _compare(new: dict, live: dict) -> list:
     problems = []
     np_, lp = new.get("passports", {}), live.get("passports", {})
     if not isinstance(lp, dict) or not lp:
@@ -78,6 +87,8 @@ def compare(new: dict, live: dict) -> list:
     lost = len(set(lp) - set(np_))
     if lost > MAX_PASSPORTS_LOST:
         problems.append(f"{lost} passports are gone compared with the live site (limit {MAX_PASSPORTS_LOST})")
+    if not all(isinstance(e, dict) and type(e.get("bytes", 0)) is int for e in lp.values()):
+        raise TypeError("a live passport entry is not an object with integer bytes")
     old_total = sum(e.get("bytes", 0) for e in lp.values())
     new_total = sum(e.get("bytes", 0) for e in np_.values())
     if old_total and abs(new_total - old_total) / old_total > MAX_TOTAL_CHANGE:
@@ -150,7 +161,7 @@ def main(argv: list) -> int:
             problems.append(f"the live manifest could not be fetched for comparison: {e}")
         else:
             if live is None:
-                print("note: no live manifest (404); first publish, comparison skipped")
+                print("::warning::predeploy gate: no live manifest (404); first publish, comparison skipped")
             else:
                 diffs = compare(json.loads((site / "manifest.json").read_bytes()), live)
                 if diffs and os.environ.get("PREDEPLOY_ALLOW_BIG_CHANGE") == "1":

@@ -101,6 +101,11 @@ class Compare(unittest.TestCase):
     def test_an_older_generatedAt_fails(self):
         self.assertTrue(any("not newer" in x for x in g.compare(man(), man(gen="2026-12-09T04:00:00+00:00"))))
 
+    def test_a_malformed_live_entry_is_a_problem_not_a_traceback(self):
+        for bad_entry in ("oops", {"bytes": "12"}, {"bytes": None}):
+            live = man(dict(passports(), P000=bad_entry), gen=OLD)
+            self.assertTrue(g.compare(man(), live), bad_entry)
+
     def test_an_empty_live_manifest_fails_closed(self):
         self.assertTrue(g.compare(man(), man({})))
 
@@ -178,6 +183,19 @@ class Override(unittest.TestCase):
              mock.patch.dict(os.environ, env), mock.patch("sys.stdout", new=io.StringIO()):
             os.environ.pop("PREDEPLOY_ALLOW_BIG_CHANGE", None) if not env else None
             return g.main(["g", "/x", "https://h"])
+
+    def test_a_malformed_live_entry_is_softened_by_the_override(self):
+        live = man(dict(passports(), P000="oops"), gen=OLD)
+        self.assertEqual(self.run_main({}, live), 1)
+        self.assertEqual(self.run_main({"PREDEPLOY_ALLOW_BIG_CHANGE": "1"}, live), 0)
+
+    def test_a_404_prints_a_visible_warning(self):
+        with mock.patch.object(g, "fetch_live", return_value=None), \
+             mock.patch.object(g, "app_keys", return_value=["k"]), \
+             mock.patch.object(g, "check_site", lambda *a, **k: []), \
+             mock.patch("sys.stdout", new=io.StringIO()) as out:
+            self.assertEqual(g.main(["g", "/x", "https://h"]), 0)
+        self.assertIn("::warning::", out.getvalue())
 
     def test_a_corrupt_live_manifest_fails_without_the_override(self):
         self.assertEqual(self.run_corrupt({}), 1)

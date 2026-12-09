@@ -75,9 +75,10 @@ jobs:
         run: |
           export LC_ALL=C  # glob order of visa*.json must be deterministic
           mkdir -p tools/visa/cache
-          bash tools/ci/fetch_aa_feed.sh
-          set -o pipefail  # the build's exit code must survive the tee
-          python3 -I tools/visa/build_visa.py 2>&1 | tee "$RUNNER_TEMP/build.log"
+          set -o pipefail  # the fetch's and the build's exit codes must survive the tee
+          # One log for both: a WARNING: line from the fetch (cached AA copy) holds the PR for review.
+          bash tools/ci/fetch_aa_feed.sh 2>&1 | tee "$RUNNER_TEMP/build.log"
+          python3 -I tools/visa/build_visa.py 2>&1 | tee -a "$RUNNER_TEMP/build.log"
           (cd app/src/main/assets && sha256sum visa*.json) > docs/visa-checksums.txt
 
       - name: Decide whether anything changed

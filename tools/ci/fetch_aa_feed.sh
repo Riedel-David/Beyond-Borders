@@ -28,13 +28,15 @@ elif [ -s "$dest" ] && valid "$dest" 2>/dev/null; then
   # is written with today's date on first sight, so it ages out from now (the stamp sits on the
   # cached path, and the job's end-of-run cache save stores it) rather than being 10 days old forever.
   fetched=$(cat "$stamp" 2>/dev/null || true)
-  if [ -z "$fetched" ]; then date -u +%F > "$stamp"; fetched=$(cat "$stamp"); fi
+  if ! printf %s "$fetched" | grep -Eq '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'; then date -u +%F > "$stamp"; fetched=$(cat "$stamp"); fi
   age=$(( ( $(date -u +%s) - $(date -u -d "$fetched" +%s 2>/dev/null || date -u -j -f %F "$fetched" +%s) ) / 86400 ))
   if [ "$age" -gt "$MAX_AGE_DAYS" ]; then
     echo "::error::AA feed unavailable and the cached copy is $age days old (limit $MAX_AGE_DAYS)."
     exit 1
   fi
   echo "::warning::AA feed unavailable or malformed; building with the cached copy from $age day(s) ago."
+  # Plain line for tools/ci/auto_merge_hold.py, which holds the data PR on "WARNING:" lines of the build log.
+  echo "WARNING: AA feed unavailable, built with cached copy $age days old"
 else
   echo "::error::AA feed unavailable or malformed and no cached copy to fall back on."
   exit 1
