@@ -57,11 +57,18 @@ jobs:
         with:
           persist-credentials: false
 
+      # Last good AA feed, the fallback when the Foreign Office is down (tools/ci/fetch_aa_feed.sh).
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: tools/visa/cache/aa-travelwarning.json
+          key: aa-feed-${{ github.run_id }}
+          restore-keys: aa-feed-
+
       - name: Rebuild the visa assets
         run: |
           export LC_ALL=C  # glob order of visa*.json must be deterministic
           mkdir -p tools/visa/cache
-          curl -fsSL --retry 3 -o tools/visa/cache/aa-travelwarning.json https://www.auswaertiges-amt.de/opendata/travelwarning
+          bash tools/ci/fetch_aa_feed.sh
           set -o pipefail  # the build's exit code must survive the tee
           python3 -I tools/visa/build_visa.py 2>&1 | tee "$RUNNER_TEMP/build.log"
           (cd app/src/main/assets && sha256sum visa*.json) > docs/visa-checksums.txt
@@ -161,11 +168,18 @@ jobs:
         with:
           persist-credentials: false
 
+      # Last good AA feed, the fallback when the Foreign Office is down (tools/ci/fetch_aa_feed.sh).
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: tools/visa/cache/aa-travelwarning.json
+          key: aa-feed-${{ github.run_id }}
+          restore-keys: aa-feed-
+
       - name: Rebuild the visa assets
         run: |
           export LC_ALL=C
           mkdir -p tools/visa/cache
-          curl -fsSL --retry 3 -o tools/visa/cache/aa-travelwarning.json https://www.auswaertiges-amt.de/opendata/travelwarning
+          bash tools/ci/fetch_aa_feed.sh
           python3 -I tools/visa/build_visa.py
 
       - name: Assemble the site
@@ -226,6 +240,11 @@ jobs:
           else
             exit 1
           fi
+
+      # Sanity gate before anything goes live: the data PR has its own hold check, but this deploy
+      # replaces the whole site. Compares against the live manifest; thresholds in the script.
+      - name: Pre-deploy gate
+        run: python3 -I tools/ci/predeploy_gate.py "$RUNNER_TEMP/site" https://riedel-david.github.io/Beyond-Borders
 
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
