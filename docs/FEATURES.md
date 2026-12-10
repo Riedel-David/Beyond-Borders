@@ -29,6 +29,8 @@ passports. A German passport gets the full 252-destination answer (the dataset's
 other passport gets a generic, programme-based answer wherever a rule applies, and an
 honest grey gap where none does.
 
+Optionally you can enter an expiry date for each of your own passports in Settings. The date stays on the phone (not in backups); when a passport has under 9 months left ("Watch out") or under 6 ("Renew"), a line under the data-as-of note in this card says so. No per-country rules are involved.
+
 The dataset follows Wikipedia's per-nationality articles, which cover most territories
 only patchily, while Beyond Borders has 252 places because Greenland is not Denmark. The
 gaps are hand-written in [`tools/visa/rules.py`](../tools/visa/rules.py), one entry at a
