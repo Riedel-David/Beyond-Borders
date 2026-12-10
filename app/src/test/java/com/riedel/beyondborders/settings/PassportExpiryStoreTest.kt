@@ -57,6 +57,27 @@ private fun storeOn(prefs: FakePrefs = FakePrefs()): SettingsStore {
 }
 
 class PassportExpiryStoreTest {
+
+    @Test
+    fun `removing the second passport drops its date so re-adding it starts empty`() {
+        val store = storeOn()
+        store.setNationality("DE")
+        store.setSecondNationality("FR")
+        store.setPassportExpiry(PassportSlot.SECOND, dateA)
+        store.setSecondNationality(null)
+        store.setSecondNationality("FR")
+        assertNull(store.passportExpiry(PassportSlot.SECOND).value)
+    }
+
+    @Test
+    fun `removing a second passport that is also the primary keeps the shared date`() {
+        val store = storeOn()
+        store.setNationality("FR")
+        store.setSecondNationality("FR")
+        store.setPassportExpiry(PassportSlot.PRIMARY, dateA)
+        store.setSecondNationality(null)
+        assertEquals(dateA, store.passportExpiry(PassportSlot.PRIMARY).value)
+    }
     private val dateA = LocalDate.of(2030, 1, 2)
     private val dateB = LocalDate.of(2031, 3, 4)
 

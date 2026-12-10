@@ -336,7 +336,8 @@ fun SettingsScreen(
         // set here; the warning lives on the Passport tab.
         val expiryEntries = listOfNotNull(
             nationality?.let { Triple(PassportSlot.PRIMARY, it, primaryExpiry) },
-            secondNationality?.let { Triple(PassportSlot.SECOND, it, secondExpiry) },
+            // The same country in both slots is one document, so one row.
+            secondNationality?.takeIf { it != nationality }?.let { Triple(PassportSlot.SECOND, it, secondExpiry) },
         )
         if (expiryEntries.isNotEmpty()) {
             // Read once per composition: a screen left open past midnight updates on its next

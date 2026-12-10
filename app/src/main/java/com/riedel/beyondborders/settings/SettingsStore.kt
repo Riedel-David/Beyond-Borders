@@ -104,6 +104,13 @@ class SettingsStore(context: Context) {
     val secondNationality: StateFlow<String?> = _secondNationality.asStateFlow()
 
     fun setSecondNationality(value: String?) {
+        // Removing the second passport is deliberate: its date goes too (unless the primary is the
+        // same country), so re-adding it later does not resurrect an old expiry.
+        val removed = if (value == null) _secondNationality.value else null
+        if (removed != null && removed != _nationality.value) {
+            expiryByCountry.value = expiryByCountry.value - removed
+            prefs.edit { remove(KEY_EXPIRY_PREFIX + removed) }
+        }
         _secondNationality.value = value
         refreshExpiry()
         dropPartnerIfOwn(value)

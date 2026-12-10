@@ -768,7 +768,7 @@ class PlacesViewModel(
         ) { primary, second, primaryDate, secondDate ->
             listOfNotNull(
                 primary?.let { c -> primaryDate?.let { ExpiryEntry(PassportSlot.PRIMARY, c, it) } },
-                second?.let { c -> secondDate?.let { ExpiryEntry(PassportSlot.SECOND, c, it) } },
+                second?.takeIf { it != primary }?.let { c -> secondDate?.let { ExpiryEntry(PassportSlot.SECOND, c, it) } },
             )
         }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
