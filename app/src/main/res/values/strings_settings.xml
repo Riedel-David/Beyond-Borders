@@ -238,8 +238,9 @@
     <string name="settings_add_partner_passport">Add partner passport</string>
     <string name="settings_remove_partner_passport">Remove partner passport</string>
     <string name="settings_partner_hint">Lets the map and Visa list show where you both can travel easily. Pick the partner passport that is least restrictive for the trip; passports are not combined. Residence permits and EU/Schengen family rules are not covered.</string>
-    <string name="settings_expiry_hint">Stays on this phone, not in backups. Many countries want 6+ months of validity.</string>
+    <string name="settings_expiry_hint">Stays on this phone, not in backups. Many countries want 6+ months of validity. Check the rule for each destination.</string>
     <string name="settings_expiry_unset">Not set</string>
+    <string name="settings_expiry_good">All good</string>
     <string name="settings_expiry_watch">Watch out</string>
     <string name="settings_expiry_renew">Renew</string>
     <string name="settings_expiry_clear">Remove date</string>

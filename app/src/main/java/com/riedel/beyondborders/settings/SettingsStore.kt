@@ -94,8 +94,7 @@ class SettingsStore(context: Context) {
     val nationality: StateFlow<String?> = _nationality.asStateFlow()
 
     fun setNationality(value: String) {
-        // A different country is a different document: its expiry date does not carry over.
-        if (shouldClearExpiry(_nationality.value, value)) setPassportExpiry(PassportSlot.PRIMARY, null)
+        carryExpiry(PassportSlot.PRIMARY, value)
         _nationality.value = value
         prefs.edit { putString(KEY_NATIONALITY, value) }
         dropPartnerIfOwn(value)
@@ -105,7 +104,7 @@ class SettingsStore(context: Context) {
     val secondNationality: StateFlow<String?> = _secondNationality.asStateFlow()
 
     fun setSecondNationality(value: String?) {
-        if (shouldClearExpiry(_secondNationality.value, value)) setPassportExpiry(PassportSlot.SECOND, null)
+        carryExpiry(PassportSlot.SECOND, value)
         _secondNationality.value = value
         dropPartnerIfOwn(value)
         prefs.edit {
@@ -132,6 +131,37 @@ class SettingsStore(context: Context) {
         }
         flow.value = date
         prefs.edit { if (date != null) putString(key, date.toString()) else remove(key) }
+    }
+
+    /** Set when a swap's first step parked a date on the slot that still holds the old country:
+     * (slot, the country that date belongs to), so the second step keeps it instead of clearing. */
+    private var swapPending: Pair<PassportSlot, String>? = null
+
+    /**
+     * Moves the expiry dates for [slot] about to change to [new]. A different country is a
+     * different document, so its date is cleared; but when [new] is the other slot's country the
+     * user is swapping the two, so the dates trade places (the displaced one is parked until the
+     * other slot is set to the country it belongs to). Whichever slot is set first, the end state
+     * of a full swap is the same.
+     */
+    private fun carryExpiry(slot: PassportSlot, new: String?) {
+        val otherSlot = if (slot == PassportSlot.PRIMARY) PassportSlot.SECOND else PassportSlot.PRIMARY
+        val own = if (slot == PassportSlot.PRIMARY) _nationality.value else _secondNationality.value
+        val other = if (slot == PassportSlot.PRIMARY) _secondNationality.value else _nationality.value
+        val pending = swapPending
+        swapPending = null
+        when {
+            new != null && new == own -> Unit
+            new != null && new == other -> {
+                val ownDate = passportExpiry(slot).value
+                val otherDate = passportExpiry(otherSlot).value
+                setPassportExpiry(slot, otherDate)
+                setPassportExpiry(otherSlot, ownDate)
+                if (own != null) swapPending = otherSlot to own
+            }
+            new != null && pending == (slot to new) -> Unit
+            shouldClearExpiry(own, new) -> setPassportExpiry(slot, null)
+        }
     }
 
     private fun readExpiry(key: String): LocalDate? =

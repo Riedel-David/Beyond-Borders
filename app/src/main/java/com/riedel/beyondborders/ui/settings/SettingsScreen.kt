@@ -1094,9 +1094,10 @@ internal fun advisoryResultText(outcome: AdvisoryOutcome): Int = when (outcome) 
 }
 
 /**
- * One passport's expiry line: the date and the status derived from it, or "Not set". Opens a
- * Material 3 date picker, which is drawn locally and works in airplane mode. The picker's
- * timestamps are UTC midnight, so they are converted in UTC to get the date the user tapped.
+ * One passport's expiry line: the date with its status word (All good, Watch out, Renew) coloured
+ * as on the Passport tab, or "Not set". Opens a Material 3 date picker, which is drawn locally and
+ * works in airplane mode. The picker's timestamps are UTC midnight, so they are converted in UTC
+ * (see [toPickerMillis]) to get the date the user tapped.
  */
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
@@ -1107,12 +1108,30 @@ private fun ExpiryRow(passportName: String, date: LocalDate?, today: LocalDate, 
     } else {
         formatExpiryDate(date, LocalConfiguration.current.locales[0])
     }
-    NavRow(title = passportName, value = value, onClick = { showPicker = true })
+    val status = date?.let { expiryStatus(it, today) }
+    NavRow(
+        title = passportName,
+        value = value,
+        status = status?.let {
+            stringResource(
+                when (it) {
+                    ExpiryStatus.GOOD -> R.string.settings_expiry_good
+                    ExpiryStatus.WATCH -> R.string.settings_expiry_watch
+                    ExpiryStatus.RENEW -> R.string.settings_expiry_renew
+                },
+            )
+        },
+        statusColor = when (status) {
+            ExpiryStatus.RENEW -> MaterialTheme.colorScheme.error
+            ExpiryStatus.WATCH -> MaterialTheme.colorScheme.tertiary
+            else -> MaterialTheme.colorScheme.onSurfaceVariant
+        },
+        onClick = { showPicker = true },
+    )
     if (showPicker) {
-        // Keyed on nothing: the state is created when the dialog opens, from the saved date.
-        val state = rememberDatePickerState(
-            initialSelectedDateMillis = (date ?: today).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
-        )
+        // Keyed on nothing: the state is created when the dialog opens, from the saved date. With
+        // none saved nothing is selected, so OK stays disabled until the user actually picks.
+        val state = rememberDatePickerState(initialSelectedDateMillis = date?.let(::toPickerMillis))
         DatePickerDialog(
             onDismissRequest = { showPicker = false },
             confirmButton = {
@@ -1120,7 +1139,7 @@ private fun ExpiryRow(passportName: String, date: LocalDate?, today: LocalDate, 
                     enabled = state.selectedDateMillis != null,
                     onClick = {
                         state.selectedDateMillis?.let {
-                            onPick(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate())
+                            onPick(fromPickerMillis(it))
                         }
                         showPicker = false
                     },
@@ -1140,3 +1159,9 @@ private fun ExpiryRow(passportName: String, date: LocalDate?, today: LocalDate, 
         ) { DatePicker(state = state) }
     }
 }
+
+/** The date picker's timestamp for [date]: UTC midnight, whatever the device's zone. */
+internal fun toPickerMillis(date: LocalDate): Long = date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+
+/** The date the user tapped, from the picker's UTC-midnight timestamp. */
+internal fun fromPickerMillis(millis: Long): LocalDate = Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()

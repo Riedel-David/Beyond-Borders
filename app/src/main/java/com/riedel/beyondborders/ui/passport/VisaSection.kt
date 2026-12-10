@@ -387,7 +387,8 @@ private fun ExpiryLines(alerts: List<ExpiryAlert>, passportNames: Map<String, St
     Column(Modifier.padding(top = 4.dp)) {
         alerts.forEach { alert ->
             val renew = alert.status == ExpiryStatus.RENEW
-            Row(Modifier.padding(top = 2.dp)) {
+            // One TalkBack node per line: the status word and the text read as a single sentence.
+            Row(Modifier.padding(top = 2.dp).semantics(mergeDescendants = true) {}) {
                 Text(
                     stringResource(if (renew) R.string.settings_expiry_renew else R.string.settings_expiry_watch),
                     style = MaterialTheme.typography.labelMedium,
