@@ -43,6 +43,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -58,6 +59,9 @@ import com.riedel.beyondborders.ui.InfoButton
 import com.riedel.beyondborders.ui.Motion
 import com.riedel.beyondborders.ui.UiText
 import com.riedel.beyondborders.ui.VisaAgeNote
+import com.riedel.beyondborders.ui.places.ExpiryAlert
+import com.riedel.beyondborders.ui.settings.ExpiryStatus
+import com.riedel.beyondborders.ui.settings.formatExpiryDate
 import com.riedel.beyondborders.ui.asString
 import com.riedel.beyondborders.ui.visaAsOfOf
 import com.riedel.beyondborders.ui.places.CombinedRequirement
@@ -108,6 +112,9 @@ internal fun LazyListScope.visaSection(
     partnerMode: Boolean = false,
     onPartnerMode: ((Boolean) -> Unit)? = null,
     partnerSources: PartnerSources? = null,
+    // Passports running short of validity, worst first; drawn inside the summary card.
+    expiryAlerts: List<ExpiryAlert> = emptyList(),
+    passportNames: Map<String, String> = emptyMap(),
 ) {
     if (visa == null) {
         item("visa-missing") { VisaUnavailable() }
@@ -115,7 +122,7 @@ internal fun LazyListScope.visaSection(
     }
 
     item("visa-summary") {
-        VisaSummaryCard(visa, secondVisa, placesTotal, partnerMode, partnerSources, Modifier.padding(horizontal = 16.dp, vertical = 12.dp))
+        VisaSummaryCard(visa, secondVisa, placesTotal, partnerMode, partnerSources, expiryAlerts, passportNames, Modifier.padding(horizontal = 16.dp, vertical = 12.dp))
     }
 
     if (partnerAvailable && onPartnerMode != null) {
@@ -265,6 +272,8 @@ private fun VisaSummaryCard(
     placesTotal: Int,
     partnerMode: Boolean,
     partnerSources: PartnerSources?,
+    expiryAlerts: List<ExpiryAlert>,
+    passportNames: Map<String, String>,
     modifier: Modifier = Modifier,
 ) {
     val ramp = LocalMapPalette.current.visa
@@ -361,6 +370,42 @@ private fun VisaSummaryCard(
             }
             // The full age note, once; the rows below carry only a short form.
             VisaAgeNote(asOf)
+            ExpiryLines(expiryAlerts, passportNames)
+        }
+    }
+}
+
+/**
+ * One slim line per passport that is running short of validity: the status word in bold, then
+ * "<passport> · expiry <date>". Nothing at all for an empty list. Not a card of its own: it sits
+ * in the summary card under the as-of row.
+ */
+@Composable
+private fun ExpiryLines(alerts: List<ExpiryAlert>, passportNames: Map<String, String>) {
+    if (alerts.isEmpty()) return
+    val locale = LocalConfiguration.current.locales[0]
+    Column(Modifier.padding(top = 4.dp)) {
+        alerts.forEach { alert ->
+            val renew = alert.status == ExpiryStatus.RENEW
+            // One TalkBack node per line: the status word and the text read as a single sentence.
+            Row(Modifier.padding(top = 2.dp).semantics(mergeDescendants = true) {}) {
+                Text(
+                    stringResource(if (renew) R.string.settings_expiry_renew else R.string.settings_expiry_watch),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = if (renew) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.tertiary,
+                )
+                Text(
+                    stringResource(
+                        R.string.passport_expiry_line,
+                        passportNames[alert.entry.code] ?: alert.entry.code,
+                        formatExpiryDate(alert.entry.date, locale),
+                    ),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 8.dp).weight(1f),
+                )
+            }
         }
     }
 }

@@ -202,4 +202,5 @@
     <string name="passport_start_body">Hake besuchte Länder ab oder tippe einen Ort auf der Karte an.</string>
     <string name="passport_pick_title">Reisepass wählen, um Visumbestimmungen zu sehen</string>
     <string name="passport_card_stats_link">Statistik und Abzeichen</string>
+    <string name="passport_expiry_line">%1$s · Ablauf %2$s</string>
 </resources>

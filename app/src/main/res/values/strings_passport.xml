@@ -201,4 +201,5 @@
     <string name="passport_start_body">Tick the countries you\'ve been to, or tap a place on the map.</string>
     <string name="passport_pick_title">Pick your passport to see visa requirements</string>
     <string name="passport_card_stats_link">Statistics and achievements</string>
+    <string name="passport_expiry_line">%1$s · expiry %2$s</string>
 </resources>

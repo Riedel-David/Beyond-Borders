@@ -4,9 +4,13 @@ import android.content.Context
 import androidx.core.content.edit
 import com.riedel.beyondborders.core.Uuid
 import java.time.Instant
+import java.time.LocalDate
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+
+/** Which of the user's own passports an expiry date belongs to. The travel partner's is not one. */
+enum class PassportSlot { PRIMARY, SECOND }
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
@@ -91,6 +95,7 @@ class SettingsStore(context: Context) {
 
     fun setNationality(value: String) {
         _nationality.value = value
+        refreshExpiry()
         prefs.edit { putString(KEY_NATIONALITY, value) }
         dropPartnerIfOwn(value)
     }
@@ -99,7 +104,15 @@ class SettingsStore(context: Context) {
     val secondNationality: StateFlow<String?> = _secondNationality.asStateFlow()
 
     fun setSecondNationality(value: String?) {
+        // Removing the second passport is deliberate: its date goes too (unless the primary is the
+        // same country), so re-adding it later does not resurrect an old expiry.
+        val removed = if (value == null) _secondNationality.value else null
+        if (removed != null && removed != _nationality.value) {
+            expiryByCountry.value = expiryByCountry.value - removed
+            prefs.edit { remove(KEY_EXPIRY_PREFIX + removed) }
+        }
         _secondNationality.value = value
+        refreshExpiry()
         dropPartnerIfOwn(value)
         prefs.edit {
             if (value != null) {
@@ -109,6 +122,49 @@ class SettingsStore(context: Context) {
             }
         }
     }
+
+    // Optional expiry dates, keyed by country code so a date stays with its passport however the
+    // two slots are swapped, undone or emptied. Kept on this device only: not in the backup
+    // export, so a restore never brings one back. One prefs entry per country, ISO yyyy-MM-dd;
+    // an unparseable value reads as unset. Entries for a country held in neither slot are dropped
+    // here, so none linger. (resetAll removes every key outside KEPT_KEYS, these included.)
+    private val expiryByCountry = MutableStateFlow(readExpiries())
+    private val _primaryExpiry = MutableStateFlow<LocalDate?>(null)
+    private val _secondExpiry = MutableStateFlow<LocalDate?>(null)
+
+    init {
+        val held = setOfNotNull(_nationality.value, _secondNationality.value)
+        val stale = prefs.all.keys.filter { it.startsWith(KEY_EXPIRY_PREFIX) && it.removePrefix(KEY_EXPIRY_PREFIX) !in held }
+        if (stale.isNotEmpty()) prefs.edit { stale.forEach { remove(it) } }
+        expiryByCountry.value = expiryByCountry.value.filterKeys { it in held }
+        refreshExpiry()
+    }
+
+    /** The date for the country currently in [slot]. */
+    fun passportExpiry(slot: PassportSlot): StateFlow<LocalDate?> =
+        (if (slot == PassportSlot.PRIMARY) _primaryExpiry else _secondExpiry).asStateFlow()
+
+    /** Sets the date for the country currently in [slot]; does nothing when the slot is empty. */
+    fun setPassportExpiry(slot: PassportSlot, date: LocalDate?) {
+        val code = (if (slot == PassportSlot.PRIMARY) _nationality else _secondNationality).value ?: return
+        expiryByCountry.value = if (date != null) expiryByCountry.value + (code to date) else expiryByCountry.value - code
+        prefs.edit {
+            if (date != null) putString(KEY_EXPIRY_PREFIX + code, date.toString()) else remove(KEY_EXPIRY_PREFIX + code)
+        }
+        refreshExpiry()
+    }
+
+    private fun refreshExpiry() {
+        _primaryExpiry.value = _nationality.value?.let { expiryByCountry.value[it] }
+        _secondExpiry.value = _secondNationality.value?.let { expiryByCountry.value[it] }
+    }
+
+    private fun readExpiries(): Map<String, LocalDate> =
+        prefs.all.mapNotNull { (key, value) ->
+            if (!key.startsWith(KEY_EXPIRY_PREFIX)) return@mapNotNull null
+            val date = (value as? String)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+            date?.let { key.removePrefix(KEY_EXPIRY_PREFIX) to it }
+        }.toMap()
 
     /** A partner who now shares the user's passport is no partner; clear it here so Settings
      * never shows one the rest of the app silently ignores. */
@@ -157,6 +213,9 @@ class SettingsStore(context: Context) {
         _nationality.value = null
         _secondNationality.value = null
         _partnerNationality.value = null
+        expiryByCountry.value = emptyMap()
+        _primaryExpiry.value = null
+        _secondExpiry.value = null
         _collapsedHeaders.value = emptySet()
         _seenAchievements.value = null
         _lastBackupAt.value = null
@@ -382,6 +441,7 @@ class SettingsStore(context: Context) {
         const val KEY_NATIONALITY = "nationality"
         const val KEY_SECOND_NATIONALITY = "second_nationality"
         const val KEY_PARTNER_NATIONALITY = "partner_nationality"
+        const val KEY_EXPIRY_PREFIX = "passport_expiry_"
         const val KEY_COLLAPSED_HEADERS = "collapsed_headers"
         const val KEY_SEEN_ACHIEVEMENTS = "seen_achievements"
         const val KEY_LAST_BACKUP_AT = "last_backup_at"

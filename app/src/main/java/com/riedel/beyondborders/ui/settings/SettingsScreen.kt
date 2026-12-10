@@ -51,6 +51,8 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.OutlinedButton
@@ -61,8 +63,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -95,6 +99,7 @@ import com.riedel.beyondborders.settings.MapBase
 import com.riedel.beyondborders.settings.MapColors
 import com.riedel.beyondborders.settings.MapHue
 import com.riedel.beyondborders.settings.MapSlot
+import com.riedel.beyondborders.settings.PassportSlot
 import com.riedel.beyondborders.settings.ThemeMode
 import com.riedel.beyondborders.ui.UiText
 import com.riedel.beyondborders.ui.asString
@@ -104,6 +109,7 @@ import com.riedel.beyondborders.ui.theme.LocalIsDarkTheme
 import com.riedel.beyondborders.ui.visa.PassportPickerButton
 import com.riedel.beyondborders.ui.visa.PassportPickerDialog
 import com.riedel.beyondborders.widget.TravelWidgetProvider
+import java.time.LocalDate
 import java.time.ZoneId
 
 /**
@@ -147,6 +153,8 @@ fun SettingsScreen(
     val nationality by viewModel.nationality.collectAsStateWithLifecycle()
     val secondNationality by viewModel.secondNationality.collectAsStateWithLifecycle()
     val partnerNationality by viewModel.partnerNationality.collectAsStateWithLifecycle()
+    val primaryExpiry by viewModel.primaryExpiry.collectAsStateWithLifecycle()
+    val secondExpiry by viewModel.secondExpiry.collectAsStateWithLifecycle()
     val transfer by viewModel.transfer.collectAsStateWithLifecycle()
     val visaCheck by viewModel.visaCheck.collectAsStateWithLifecycle()
     val lastBackupAt by viewModel.lastBackupAt.collectAsStateWithLifecycle()
@@ -320,6 +328,35 @@ fun SettingsScreen(
             partnerNationality?.let {
                 TextButton(onClick = { viewModel.setPartnerNationality(null) }) {
                     Text(stringResource(R.string.settings_remove_partner_passport))
+                }
+            }
+        }
+
+        // Optional expiry dates, in a section of their own so the rows have room. Only the date is
+        // set here; the warning lives on the Passport tab.
+        val expiryEntries = listOfNotNull(
+            nationality?.let { Triple(PassportSlot.PRIMARY, it, primaryExpiry) },
+            // The same country in both slots is one document, so one row.
+            secondNationality?.takeIf { it != nationality }?.let { Triple(PassportSlot.SECOND, it, secondExpiry) },
+        )
+        if (expiryEntries.isNotEmpty()) {
+            // Read once per composition: a screen left open past midnight updates on its next
+            // recomposition, which is accepted.
+            val today = viewModel.todayDate()
+            Section(
+                stringResource(R.string.settings_expiry_title),
+                stringResource(R.string.settings_expiry_hint),
+            ) {
+                expiryEntries.forEach { (slot, code, date) ->
+                    // Keyed by slot so an open picker follows its passport.
+                    key(slot) {
+                        ExpiryRow(
+                            passportName = passportNames[code] ?: code,
+                            date = date,
+                            today = today,
+                            onPick = { viewModel.setPassportExpiry(slot, it) },
+                        )
+                    }
                 }
             }
         }
@@ -1053,4 +1090,71 @@ internal fun advisoryResultText(outcome: AdvisoryOutcome): Int = when (outcome) 
     AdvisoryOutcome.UPDATED -> R.string.settings_advisory_result_updated
     AdvisoryOutcome.NEEDS_NEWER_APP -> R.string.settings_advisory_result_newer_app
     AdvisoryOutcome.OFFLINE, AdvisoryOutcome.REJECTED -> R.string.settings_advisory_result_failed
+}
+
+/**
+ * One passport's expiry line: the date with its status word (All good, Watch out, Renew) coloured
+ * as on the Passport tab, or "Not set". Opens a Material 3 date picker, which is drawn locally and
+ * works in airplane mode. The picker's timestamps are UTC midnight, so they are converted in UTC
+ * (see [toPickerMillis]) to get the date the user tapped.
+ */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun ExpiryRow(passportName: String, date: LocalDate?, today: LocalDate, onPick: (LocalDate?) -> Unit) {
+    var showPicker by remember { mutableStateOf(false) }
+    val value = if (date == null) {
+        stringResource(R.string.settings_expiry_unset)
+    } else {
+        formatExpiryDate(date, LocalConfiguration.current.locales[0])
+    }
+    val status = date?.let { expiryStatus(it, today) }
+    NavRow(
+        title = passportName,
+        value = value,
+        status = status?.let {
+            stringResource(
+                when (it) {
+                    ExpiryStatus.GOOD -> R.string.settings_expiry_good
+                    ExpiryStatus.WATCH -> R.string.settings_expiry_watch
+                    ExpiryStatus.RENEW -> R.string.settings_expiry_renew
+                },
+            )
+        },
+        statusColor = when (status) {
+            ExpiryStatus.RENEW -> MaterialTheme.colorScheme.error
+            ExpiryStatus.WATCH -> MaterialTheme.colorScheme.tertiary
+            else -> MaterialTheme.colorScheme.onSurfaceVariant
+        },
+        onClick = { showPicker = true },
+    )
+    if (showPicker) {
+        // Keyed on nothing: the state is created when the dialog opens, from the saved date. With
+        // none saved nothing is selected, so OK stays disabled until the user actually picks.
+        val state = rememberDatePickerState(initialSelectedDateMillis = date?.let(::toPickerMillis))
+        DatePickerDialog(
+            onDismissRequest = { showPicker = false },
+            confirmButton = {
+                TextButton(
+                    enabled = state.selectedDateMillis != null,
+                    onClick = {
+                        state.selectedDateMillis?.let {
+                            onPick(fromPickerMillis(it))
+                        }
+                        showPicker = false
+                    },
+                ) { Text(stringResource(R.string.info_button_ok)) }
+            },
+            dismissButton = {
+                Row {
+                    if (date != null) {
+                        TextButton(onClick = {
+                            onPick(null)
+                            showPicker = false
+                        }) { Text(stringResource(R.string.settings_expiry_clear)) }
+                    }
+                    TextButton(onClick = { showPicker = false }) { Text(stringResource(R.string.settings_cancel)) }
+                }
+            },
+        ) { DatePicker(state = state) }
+    }
 }

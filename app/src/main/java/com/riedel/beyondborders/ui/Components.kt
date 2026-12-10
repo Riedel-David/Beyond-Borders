@@ -18,7 +18,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
@@ -92,6 +96,8 @@ fun NavRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     value: String? = null,
+    status: String? = null,
+    statusColor: Color = Color.Unspecified,
 ) {
     Row(
         modifier
@@ -106,7 +112,14 @@ fun NavRow(
             Text(title, style = MaterialTheme.typography.bodyLarge)
             if (value != null) {
                 Text(
-                    value,
+                    buildAnnotatedString {
+                        append(value)
+                        // An optional status word after the value, in its own colour.
+                        if (status != null) {
+                            append(" · ")
+                            withStyle(SpanStyle(color = statusColor, fontWeight = FontWeight.Bold)) { append(status) }
+                        }
+                    },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

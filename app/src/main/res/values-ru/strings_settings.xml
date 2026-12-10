@@ -262,4 +262,11 @@
     <string name="settings_add_partner_passport">Добавить паспорт партнёра</string>
     <string name="settings_remove_partner_passport">Убрать паспорт партнёра</string>
     <string name="settings_partner_hint">Карта и список виз покажут, куда вы оба можете легко поехать. Выбери наименее ограничивающий паспорт партнёра для поездки; паспорта не объединяются. Вид на жительство и правила ЕС/Шенгена для членов семьи не учитываются.</string>
+    <string name="settings_expiry_hint">Хранится только на этом телефоне, не в резервных копиях. Многие страны требуют срок действия от 6 месяцев. Проверяй правила каждой страны.</string>
+    <string name="settings_expiry_unset">Не указан</string>
+    <string name="settings_expiry_good">Всё в порядке</string>
+    <string name="settings_expiry_watch">Внимание</string>
+    <string name="settings_expiry_renew">Заменить</string>
+    <string name="settings_expiry_clear">Удалить дату</string>
+    <string name="settings_expiry_title">Срок действия паспорта</string>
 </resources>

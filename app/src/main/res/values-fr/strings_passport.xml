@@ -222,4 +222,5 @@
     <string name="passport_start_body">Coche les pays que tu as visités, ou touche un lieu sur la carte.</string>
     <string name="passport_pick_title">Choisis ton passeport pour voir les conditions de visa</string>
     <string name="passport_card_stats_link">Statistiques et succès</string>
+    <string name="passport_expiry_line">%1$s · expiration %2$s</string>
 </resources>

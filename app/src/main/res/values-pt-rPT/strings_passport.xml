@@ -222,4 +222,5 @@
     <string name="passport_start_body">Marca os países onde já estiveste, ou toca num lugar do mapa.</string>
     <string name="passport_pick_title">Escolhe o teu passaporte para ver os requisitos de visto</string>
     <string name="passport_card_stats_link">Estatísticas e conquistas</string>
+    <string name="passport_expiry_line">%1$s · validade %2$s</string>
 </resources>
