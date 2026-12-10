@@ -91,7 +91,7 @@
     <string name="settings_last_backup_never">Dernière sauvegarde : jamais</string>
     <string name="settings_restore_button">Restaurer depuis la sauvegarde d\'Android</string>
     <string name="settings_restore_detail">Un instantané de tes lieux issu de la sauvegarde d\'Android. La restauration le fusionne, comme un import.</string>
-    <string name="settings_visa_title">Données de visa</string>
+    <string name="settings_visa_title">Mises à jour des données</string>
     <string name="settings_visa_detail">Télécharge de petits fichiers publics depuis GitHub ; rien sur toi n\'est envoyé. Le commutateur règle la vérification automatique hebdomadaire (réseau sans limite de données uniquement). « Vérifier maintenant » fonctionne toujours.</string>
     <string name="settings_visa_checking">Vérification…</string>
     <string name="settings_visa_result_current">Les données de visa sont déjà à jour.</string>
@@ -99,10 +99,8 @@
     <string name="settings_visa_result_offline">Serveur injoignable. Vérifie ta connexion.</string>
     <string name="settings_visa_result_unavailable">Mise à jour indisponible pour le moment.</string>
     <string name="settings_visa_auto">Mettre à jour les données de visa et les avis aux voyageurs automatiquement</string>
-    <string name="settings_visa_last_checked">Dernière vérification : %1$s</string>
-    <string name="settings_visa_last_checked_never">Dernière vérification : jamais</string>
     <string name="settings_visa_check_now">Vérifier maintenant</string>
-    <string name="settings_visa_advisory_as_of">Avis aux voyageurs en date du %1$s</string>
+    <string name="settings_visa_advisory_as_of">Avis aux voyageurs : données au %1$s</string>
     <string name="settings_advisory_result_current">Les avis aux voyageurs sont déjà à jour.</string>
     <string name="settings_advisory_result_not_published">Aucune mise à jour des avis publiée pour l\'instant.</string>
     <string name="settings_advisory_result_updated">Avis aux voyageurs mis à jour.</string>

@@ -91,7 +91,7 @@
     <string name="settings_last_backup_never">Última copia: nunca</string>
     <string name="settings_restore_button">Restaurar desde la copia de Android</string>
     <string name="settings_restore_detail">Una instantánea de tus lugares de la copia de seguridad de Android. Al restaurarla se fusiona, como una importación.</string>
-    <string name="settings_visa_title">Datos de visado</string>
+    <string name="settings_visa_title">Actualización de datos</string>
     <string name="settings_visa_detail">Descarga pequeños archivos públicos de GitHub; no se envía nada sobre ti. El interruptor define la comprobación automática semanal (solo en redes sin límite de datos). Comprobar ahora siempre funciona.</string>
     <string name="settings_visa_checking">Comprobando…</string>
     <string name="settings_visa_result_current">Los datos de visado ya están al día.</string>
@@ -99,10 +99,8 @@
     <string name="settings_visa_result_offline">No se pudo conectar con el servidor. Revisa tu conexión.</string>
     <string name="settings_visa_result_unavailable">Actualización no disponible por ahora.</string>
     <string name="settings_visa_auto">Actualizar datos de visado y avisos de viaje automáticamente</string>
-    <string name="settings_visa_last_checked">Última comprobación: %1$s</string>
-    <string name="settings_visa_last_checked_never">Última comprobación: nunca</string>
     <string name="settings_visa_check_now">Comprobar ahora</string>
-    <string name="settings_visa_advisory_as_of">Avisos de viaje a fecha de %1$s</string>
+    <string name="settings_visa_advisory_as_of">Avisos de viaje: datos a fecha de %1$s</string>
     <string name="settings_advisory_result_current">Los avisos de viaje ya están al día.</string>
     <string name="settings_advisory_result_not_published">Aún no hay actualización de avisos publicada.</string>
     <string name="settings_advisory_result_updated">Avisos de viaje actualizados.</string>

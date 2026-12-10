@@ -113,7 +113,6 @@ class SettingsViewModel(
     val secondExpiry: StateFlow<LocalDate?> = settings.passportExpiry(PassportSlot.SECOND)
     val lastBackupAt: StateFlow<Long?> = settings.lastBackupAt
     val visaAutoUpdate: StateFlow<Boolean> = settings.visaAutoUpdate
-    val visaLastCheckAt: StateFlow<Long?> = settings.visaLastCheckAt
 
     // Epoch millis of the advisory data in use (bundled or downloaded), null when there is none.
     // Reloaded whenever a download replaces it, so a finished Check now shows the new date.

@@ -91,7 +91,7 @@
     <string name="settings_last_backup_never">Остання копія: ніколи</string>
     <string name="settings_restore_button">Відновити з резервної копії Android</string>
     <string name="settings_restore_detail">Знімок твоїх місць із резервної копії Android. Відновлення обʼєднує його з даними, як імпорт.</string>
-    <string name="settings_visa_title">Дані про візи</string>
+    <string name="settings_visa_title">Оновлення даних</string>
     <string name="settings_visa_detail">Завантажує невеликі публічні файли з GitHub; нічого про тебе не надсилається. Перемикач задає щотижневу автоматичну перевірку (лише в мережі без обмежень трафіку). «Перевірити зараз» працює завжди.</string>
     <string name="settings_visa_checking">Перевірка…</string>
     <string name="settings_visa_result_current">Дані про візи вже актуальні.</string>
@@ -99,10 +99,8 @@
     <string name="settings_visa_result_offline">Не вдалося звʼязатися із сервером. Перевір зʼєднання.</string>
     <string name="settings_visa_result_unavailable">Оновлення зараз недоступне.</string>
     <string name="settings_visa_auto">Оновлювати дані про візи та рекомендації для мандрівників автоматично</string>
-    <string name="settings_visa_last_checked">Остання перевірка: %1$s</string>
-    <string name="settings_visa_last_checked_never">Остання перевірка: ніколи</string>
     <string name="settings_visa_check_now">Перевірити зараз</string>
-    <string name="settings_visa_advisory_as_of">Рекомендації для мандрівників станом на %1$s</string>
+    <string name="settings_visa_advisory_as_of">Рекомендації для мандрівників: дані станом на %1$s</string>
     <string name="settings_advisory_result_current">Рекомендації для мандрівників уже актуальні.</string>
     <string name="settings_advisory_result_not_published">Оновлення рекомендацій ще немає.</string>
     <string name="settings_advisory_result_updated">Рекомендації для мандрівників оновлено.</string>

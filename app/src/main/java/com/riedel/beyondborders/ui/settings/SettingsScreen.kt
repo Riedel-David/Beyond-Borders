@@ -3,6 +3,8 @@ package com.riedel.beyondborders.ui.settings
 import android.icu.text.ListFormatter
 import kotlinx.coroutines.delay
 import androidx.compose.runtime.LaunchedEffect
+import com.riedel.beyondborders.ui.Freshness
+import com.riedel.beyondborders.ui.advisoryFreshness
 import com.riedel.beyondborders.ui.SwitchRow
 import com.riedel.beyondborders.ui.NavRow
 import com.riedel.beyondborders.ui.InfoDialog
@@ -109,6 +111,7 @@ import com.riedel.beyondborders.ui.theme.LocalIsDarkTheme
 import com.riedel.beyondborders.ui.visa.PassportPickerButton
 import com.riedel.beyondborders.ui.visa.PassportPickerDialog
 import com.riedel.beyondborders.widget.TravelWidgetProvider
+import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -159,7 +162,6 @@ fun SettingsScreen(
     val visaCheck by viewModel.visaCheck.collectAsStateWithLifecycle()
     val lastBackupAt by viewModel.lastBackupAt.collectAsStateWithLifecycle()
     val visaAutoUpdate by viewModel.visaAutoUpdate.collectAsStateWithLifecycle()
-    val visaLastCheckAt by viewModel.visaLastCheckAt.collectAsStateWithLifecycle()
     val advisoryAsOf by viewModel.advisoryAsOf.collectAsStateWithLifecycle()
     val snapshotAvailable by viewModel.snapshotAvailable.collectAsStateWithLifecycle()
     val reset by viewModel.reset.collectAsStateWithLifecycle()
@@ -484,20 +486,12 @@ fun SettingsScreen(
                 onChange = viewModel::setVisaAutoUpdate,
             )
             val visaLocale = LocalConfiguration.current.locales[0]
-            val visaCheckedDate = formatLastBackup(visaLastCheckAt, ZoneId.systemDefault(), visaLocale)
             val advisoryAsOfDate = formatLastBackup(advisoryAsOf, ZoneId.systemDefault(), visaLocale)
             Row(
                 Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    if (visaCheckedDate == null) stringResource(R.string.settings_visa_last_checked_never)
-                    else stringResource(R.string.settings_visa_last_checked, visaCheckedDate),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f),
-                )
                 // The switch above governs only the weekly job; a tap here always checks.
                 TextButton(enabled = visaCheck !is VisaCheckState.Running, onClick = viewModel::checkVisaNow) {
                     if (visaCheck is VisaCheckState.Running) {
@@ -517,6 +511,21 @@ fun SettingsScreen(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                // Same age note the advisory card shows, reusing its strings and thresholds.
+                val ageNote = advisoryAsOf?.let {
+                    when (advisoryFreshness(Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).toLocalDate(), LocalDate.now())) {
+                        Freshness.OUTDATED -> R.string.advisory_outdated_soft
+                        Freshness.VERY_OUTDATED -> R.string.advisory_outdated_strong
+                        Freshness.FRESH, Freshness.UNKNOWN -> null
+                    }
+                }
+                if (ageNote != null) {
+                    Text(
+                        stringResource(ageNote),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
             (visaCheck as? VisaCheckState.Done)?.let { done ->
                 // A good result fades after a few seconds; a failure stays until the next try.
