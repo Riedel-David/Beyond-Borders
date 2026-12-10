@@ -101,6 +101,8 @@
     <string name="settings_visa_auto">Actualizar datos de visado y avisos de viaje automáticamente</string>
     <string name="settings_visa_check_now">Comprobar ahora</string>
     <string name="settings_visa_advisory_as_of">Avisos de viaje: datos a fecha de %1$s</string>
+    <string name="settings_visa_advisory_as_of_old">Avisos de viaje: datos a fecha de %1$s (más de un mes)</string>
+    <string name="settings_visa_advisory_as_of_very_old">Avisos de viaje: datos a fecha de %1$s (desactualizados)</string>
     <string name="settings_advisory_result_current">Los avisos de viaje ya están al día.</string>
     <string name="settings_advisory_result_not_published">Aún no hay actualización de avisos publicada.</string>
     <string name="settings_advisory_result_updated">Avisos de viaje actualizados.</string>

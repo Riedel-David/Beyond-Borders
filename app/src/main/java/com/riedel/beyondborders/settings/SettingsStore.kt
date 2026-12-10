@@ -257,18 +257,6 @@ class SettingsStore(context: Context) {
         prefs.edit { putBoolean(KEY_VISA_AUTO_UPDATE, enabled) }
     }
 
-    private val _visaLastCheckAt = MutableStateFlow(
-        if (prefs.contains(KEY_VISA_LAST_CHECK_AT)) prefs.getLong(KEY_VISA_LAST_CHECK_AT, 0L) else null
-    )
-
-    /** Epoch millis of the last visa check that reached and understood the manifest; null = never. */
-    val visaLastCheckAt: StateFlow<Long?> = _visaLastCheckAt.asStateFlow()
-
-    fun setVisaLastCheckAt(millis: Long) {
-        _visaLastCheckAt.value = millis
-        prefs.edit { putLong(KEY_VISA_LAST_CHECK_AT, millis) }
-    }
-
     /**
      * Newest visa manifest `generatedAt` ever accepted (ISO instant); null = none yet. Survives
      * [resetAll] so a reset cannot reopen the replay window. Clearing app data or reinstalling
@@ -451,9 +439,8 @@ class SettingsStore(context: Context) {
         const val KEY_REVIEW_DONE = "review_done"
         val REVIEW_KEYS = setOf(KEY_REVIEW_ASKS, KEY_REVIEW_LAST_ASKED, KEY_REVIEW_DONE)
         const val KEY_VISA_AUTO_UPDATE = "visa_auto_update"
-        const val KEY_VISA_LAST_CHECK_AT = "visa_last_check_at"
         const val KEY_VISA_HIGHEST_GENERATED_AT = "visa_highest_generated_at"
-        val VISA_KEYS = setOf(KEY_VISA_AUTO_UPDATE, KEY_VISA_LAST_CHECK_AT, KEY_VISA_HIGHEST_GENERATED_AT)
+        val VISA_KEYS = setOf(KEY_VISA_AUTO_UPDATE, KEY_VISA_HIGHEST_GENERATED_AT)
 
         /** What [resetAll] leaves in place. */
         val KEPT_KEYS = REVIEW_KEYS + VISA_KEYS

@@ -99,6 +99,8 @@
     <string name="settings_visa_auto">Update visa data and travel advisories automatically</string>
     <string name="settings_visa_check_now">Check now</string>
     <string name="settings_visa_advisory_as_of">Travel advisories: data from %1$s</string>
+    <string name="settings_visa_advisory_as_of_old">Travel advisories: data from %1$s (over a month old)</string>
+    <string name="settings_visa_advisory_as_of_very_old">Travel advisories: data from %1$s (out of date)</string>
     <string name="settings_advisory_result_current">Travel advisories are already up to date.</string>
     <string name="settings_advisory_result_not_published">No advisory update published yet.</string>
     <string name="settings_advisory_result_updated">Travel advisories updated.</string>

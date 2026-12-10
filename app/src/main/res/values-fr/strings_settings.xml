@@ -101,6 +101,8 @@
     <string name="settings_visa_auto">Mettre à jour les données de visa et les avis aux voyageurs automatiquement</string>
     <string name="settings_visa_check_now">Vérifier maintenant</string>
     <string name="settings_visa_advisory_as_of">Avis aux voyageurs : données au %1$s</string>
+    <string name="settings_visa_advisory_as_of_old">Avis aux voyageurs : données au %1$s (plus d’un mois)</string>
+    <string name="settings_visa_advisory_as_of_very_old">Avis aux voyageurs : données au %1$s (périmées)</string>
     <string name="settings_advisory_result_current">Les avis aux voyageurs sont déjà à jour.</string>
     <string name="settings_advisory_result_not_published">Aucune mise à jour des avis publiée pour l\'instant.</string>
     <string name="settings_advisory_result_updated">Avis aux voyageurs mis à jour.</string>

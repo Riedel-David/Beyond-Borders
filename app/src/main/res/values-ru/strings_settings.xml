@@ -101,6 +101,8 @@
     <string name="settings_visa_auto">Обновлять данные о визах и рекомендации для путешественников автоматически</string>
     <string name="settings_visa_check_now">Проверить сейчас</string>
     <string name="settings_visa_advisory_as_of">Рекомендации для путешественников: данные на %1$s</string>
+    <string name="settings_visa_advisory_as_of_old">Рекомендации для путешественников: данные на %1$s (больше месяца)</string>
+    <string name="settings_visa_advisory_as_of_very_old">Рекомендации для путешественников: данные на %1$s (устарели)</string>
     <string name="settings_advisory_result_current">Рекомендации для путешественников уже актуальны.</string>
     <string name="settings_advisory_result_not_published">Обновления рекомендаций пока нет.</string>
     <string name="settings_advisory_result_updated">Рекомендации для путешественников обновлены.</string>

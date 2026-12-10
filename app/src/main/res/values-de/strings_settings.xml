@@ -101,6 +101,8 @@
     <string name="settings_visa_auto">Visumdaten und Reisehinweise automatisch aktualisieren</string>
     <string name="settings_visa_check_now">Jetzt prüfen</string>
     <string name="settings_visa_advisory_as_of">Reisehinweise: Daten vom %1$s</string>
+    <string name="settings_visa_advisory_as_of_old">Reisehinweise: Daten vom %1$s (über einen Monat alt)</string>
+    <string name="settings_visa_advisory_as_of_very_old">Reisehinweise: Daten vom %1$s (veraltet)</string>
     <string name="settings_advisory_result_current">Reisehinweise sind bereits aktuell.</string>
     <string name="settings_advisory_result_not_published">Noch kein Update der Reisehinweise veröffentlicht.</string>
     <string name="settings_advisory_result_updated">Reisehinweise aktualisiert.</string>
