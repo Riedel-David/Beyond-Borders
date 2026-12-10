@@ -58,7 +58,7 @@ How each of these works: [docs/FEATURES.md](docs/FEATURES.md).
 
 Everything stays on your phone: no account, no basemap, no tile server, no API key; the
 geometry is bundled. The only network use is the weekly download of public visa data and
-travel advisories from GitHub Pages, with nothing about you sent; Settings → Visa data
+travel advisories from GitHub Pages, with nothing about you sent; Settings → Data updates
 switches it off, and *Check now* contacts GitHub Pages only when tapped. Details in the
 [privacy policy](docs/PRIVACY.md).
 

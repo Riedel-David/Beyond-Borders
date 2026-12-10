@@ -222,6 +222,6 @@ and plausibility.
 
 *Check now* in Settings refreshes both, on any connection, whether or not the automatic check
 is on, and says whether each was already current, was updated, or could not be fetched (a travel advisory file that is not published yet gets its own neutral message, "No travel advisory update has been published yet", rather than being called current, and the background check treats it as success; one written for a newer app version is reported as needing it, not as a failure); one
-failing never stops the other. The Visa data section also shows the date of the advisory data in
-use. The weekly automatic check runs on unmetered networks only, and the Settings → *Visa data*
+failing never stops the other. The Data updates section also shows the date of the advisory data in
+use. The weekly automatic check runs on unmetered networks only, and the Settings → *Data updates*
 switch turns that weekly check off for both; it does not stop *Check now*.

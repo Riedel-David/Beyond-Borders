@@ -28,11 +28,11 @@ import com.riedel.beyondborders.settings.MapSlot
 import com.riedel.beyondborders.settings.PassportSlot
 import com.riedel.beyondborders.settings.SettingsStore
 import com.riedel.beyondborders.settings.ThemeMode
+import com.riedel.beyondborders.ui.Freshness
 import com.riedel.beyondborders.ui.UiText
+import com.riedel.beyondborders.ui.advisoryFreshness
 import java.io.ByteArrayOutputStream
 import java.io.IOException
-import com.riedel.beyondborders.ui.Freshness
-import com.riedel.beyondborders.ui.advisoryFreshness
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
