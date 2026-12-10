@@ -119,7 +119,6 @@ suspend fun performVisaUpdate(container: AppContainer, assets: AssetManager): Up
         recordHighest = settings::setVisaHighestGeneratedAt,
     )
     if (result.changed) container.visa.invalidate()
-    if (result.manifestSeen) settings.setVisaLastCheckAt(System.currentTimeMillis())
     result
 }
 

@@ -91,7 +91,7 @@
     <string name="settings_last_backup_never">Последняя копия: никогда</string>
     <string name="settings_restore_button">Восстановить из резервной копии Android</string>
     <string name="settings_restore_detail">Снимок твоих мест из резервной копии Android. Восстановление объединяет его с данными, как импорт.</string>
-    <string name="settings_visa_title">Данные о визах</string>
+    <string name="settings_visa_title">Обновления данных</string>
     <string name="settings_visa_detail">Загружает небольшие публичные файлы с GitHub; ничего о тебе не отправляется. Переключатель задаёт еженедельную автоматическую проверку (только в сети без ограничений трафика). «Проверить сейчас» работает всегда.</string>
     <string name="settings_visa_checking">Проверка…</string>
     <string name="settings_visa_result_current">Данные о визах уже актуальны.</string>
@@ -99,10 +99,10 @@
     <string name="settings_visa_result_offline">Не удалось связаться с сервером. Проверь подключение.</string>
     <string name="settings_visa_result_unavailable">Обновление сейчас недоступно.</string>
     <string name="settings_visa_auto">Обновлять данные о визах и рекомендации для путешественников автоматически</string>
-    <string name="settings_visa_last_checked">Последняя проверка: %1$s</string>
-    <string name="settings_visa_last_checked_never">Последняя проверка: никогда</string>
     <string name="settings_visa_check_now">Проверить сейчас</string>
-    <string name="settings_visa_advisory_as_of">Рекомендации для путешественников на %1$s</string>
+    <string name="settings_visa_advisory_as_of">Рекомендации для путешественников: данные на %1$s</string>
+    <string name="settings_visa_advisory_as_of_old">Рекомендации для путешественников: данные на %1$s (больше месяца)</string>
+    <string name="settings_visa_advisory_as_of_very_old">Рекомендации для путешественников: данные на %1$s (устарели)</string>
     <string name="settings_advisory_result_current">Рекомендации для путешественников уже актуальны.</string>
     <string name="settings_advisory_result_not_published">Обновления рекомендаций пока нет.</string>
     <string name="settings_advisory_result_updated">Рекомендации для путешественников обновлены.</string>

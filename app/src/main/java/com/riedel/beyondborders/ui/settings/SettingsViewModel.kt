@@ -28,7 +28,9 @@ import com.riedel.beyondborders.settings.MapSlot
 import com.riedel.beyondborders.settings.PassportSlot
 import com.riedel.beyondborders.settings.SettingsStore
 import com.riedel.beyondborders.settings.ThemeMode
+import com.riedel.beyondborders.ui.Freshness
 import com.riedel.beyondborders.ui.UiText
+import com.riedel.beyondborders.ui.advisoryFreshness
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.time.Instant
@@ -113,7 +115,6 @@ class SettingsViewModel(
     val secondExpiry: StateFlow<LocalDate?> = settings.passportExpiry(PassportSlot.SECOND)
     val lastBackupAt: StateFlow<Long?> = settings.lastBackupAt
     val visaAutoUpdate: StateFlow<Boolean> = settings.visaAutoUpdate
-    val visaLastCheckAt: StateFlow<Long?> = settings.visaLastCheckAt
 
     // Epoch millis of the advisory data in use (bundled or downloaded), null when there is none.
     // Reloaded whenever a download replaces it, so a finished Check now shows the new date.
@@ -533,6 +534,14 @@ internal fun formatLastBackup(millis: Long?, zone: ZoneId, locale: Locale): Stri
     millis?.let {
         DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
             .format(Instant.ofEpochMilli(it).atZone(zone))
+    }
+
+/** The Settings date line for the advisory data: the same age thresholds as the advisory card. */
+internal fun advisoryDateLineRes(asOfMillis: Long, today: LocalDate, zone: ZoneId): Int =
+    when (advisoryFreshness(Instant.ofEpochMilli(asOfMillis).atZone(zone).toLocalDate(), today)) {
+        Freshness.OUTDATED -> R.string.settings_visa_advisory_as_of_old
+        Freshness.VERY_OUTDATED -> R.string.settings_visa_advisory_as_of_very_old
+        Freshness.FRESH, Freshness.UNKNOWN -> R.string.settings_visa_advisory_as_of
     }
 
 internal fun exportMessage(places: Int, removals: Int): UiText {

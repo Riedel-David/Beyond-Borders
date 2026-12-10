@@ -89,7 +89,7 @@
     <string name="settings_last_backup_never">Last backup: never</string>
     <string name="settings_restore_button">Restore from Android\'s backup</string>
     <string name="settings_restore_detail">A snapshot of your places from Android\'s backup. Restoring merges it in, like an import.</string>
-    <string name="settings_visa_title">Visa data</string>
+    <string name="settings_visa_title">Data updates</string>
     <string name="settings_visa_detail">Downloads small public files from GitHub; nothing about you is sent. The switch sets the weekly automatic check (unmetered network only). Check now always works.</string>
     <string name="settings_visa_checking">Checking…</string>
     <string name="settings_visa_result_current">Visa data is already up to date.</string>
@@ -97,10 +97,10 @@
     <string name="settings_visa_result_offline">Couldn\'t reach the server. Check your connection.</string>
     <string name="settings_visa_result_unavailable">Update unavailable right now.</string>
     <string name="settings_visa_auto">Update visa data and travel advisories automatically</string>
-    <string name="settings_visa_last_checked">Last checked: %1$s</string>
-    <string name="settings_visa_last_checked_never">Last checked: never</string>
     <string name="settings_visa_check_now">Check now</string>
-    <string name="settings_visa_advisory_as_of">Travel advisories as of %1$s</string>
+    <string name="settings_visa_advisory_as_of">Travel advisories: data from %1$s</string>
+    <string name="settings_visa_advisory_as_of_old">Travel advisories: data from %1$s (over a month old)</string>
+    <string name="settings_visa_advisory_as_of_very_old">Travel advisories: data from %1$s (out of date)</string>
     <string name="settings_advisory_result_current">Travel advisories are already up to date.</string>
     <string name="settings_advisory_result_not_published">No advisory update published yet.</string>
     <string name="settings_advisory_result_updated">Travel advisories updated.</string>

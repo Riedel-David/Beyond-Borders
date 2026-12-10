@@ -109,6 +109,7 @@ import com.riedel.beyondborders.ui.theme.LocalIsDarkTheme
 import com.riedel.beyondborders.ui.visa.PassportPickerButton
 import com.riedel.beyondborders.ui.visa.PassportPickerDialog
 import com.riedel.beyondborders.widget.TravelWidgetProvider
+import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -159,7 +160,6 @@ fun SettingsScreen(
     val visaCheck by viewModel.visaCheck.collectAsStateWithLifecycle()
     val lastBackupAt by viewModel.lastBackupAt.collectAsStateWithLifecycle()
     val visaAutoUpdate by viewModel.visaAutoUpdate.collectAsStateWithLifecycle()
-    val visaLastCheckAt by viewModel.visaLastCheckAt.collectAsStateWithLifecycle()
     val advisoryAsOf by viewModel.advisoryAsOf.collectAsStateWithLifecycle()
     val snapshotAvailable by viewModel.snapshotAvailable.collectAsStateWithLifecycle()
     val reset by viewModel.reset.collectAsStateWithLifecycle()
@@ -484,20 +484,29 @@ fun SettingsScreen(
                 onChange = viewModel::setVisaAutoUpdate,
             )
             val visaLocale = LocalConfiguration.current.locales[0]
-            val visaCheckedDate = formatLastBackup(visaLastCheckAt, ZoneId.systemDefault(), visaLocale)
-            val advisoryAsOfDate = formatLastBackup(advisoryAsOf, ZoneId.systemDefault(), visaLocale)
+            val advisoryAsOfMillis = advisoryAsOf
+            val advisoryAsOfDate = formatLastBackup(advisoryAsOfMillis, ZoneId.systemDefault(), visaLocale)
             Row(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    if (visaCheckedDate == null) stringResource(R.string.settings_visa_last_checked_never)
-                    else stringResource(R.string.settings_visa_last_checked, visaCheckedDate),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f),
-                )
+                // The date of the data in use, not of the last check: a check that found nothing newer
+                // leaves it unchanged, and that is exactly what the user wants to be able to see.
+                // Always composed so the button stays on the right when there is no date.
+                if (advisoryAsOfDate != null && advisoryAsOfMillis != null) {
+                    Text(
+                        stringResource(
+                            advisoryDateLineRes(advisoryAsOfMillis, LocalDate.now(), ZoneId.systemDefault()),
+                            advisoryAsOfDate,
+                        ),
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                } else {
+                    Spacer(Modifier.weight(1f))
+                }
                 // The switch above governs only the weekly job; a tap here always checks.
                 TextButton(enabled = visaCheck !is VisaCheckState.Running, onClick = viewModel::checkVisaNow) {
                     if (visaCheck is VisaCheckState.Running) {
@@ -508,15 +517,6 @@ fun SettingsScreen(
                         Text(stringResource(R.string.settings_visa_check_now))
                     }
                 }
-            }
-            // The date of the data in use, not of the last check: a check that found nothing newer
-            // leaves it unchanged, and that is exactly what the user wants to be able to see.
-            if (advisoryAsOfDate != null) {
-                Text(
-                    stringResource(R.string.settings_visa_advisory_as_of, advisoryAsOfDate),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
             }
             (visaCheck as? VisaCheckState.Done)?.let { done ->
                 // A good result fades after a few seconds; a failure stays until the next try.
