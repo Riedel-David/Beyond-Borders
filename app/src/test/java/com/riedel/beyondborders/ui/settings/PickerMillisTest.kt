@@ -6,20 +6,24 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class PickerMillisTest {
-    private fun roundTripIn(zone: String) {
+    // 2031-03-04T00:00:00Z
+    private val millis = 1930348800000L
+
+    private fun inZone(zone: String) {
         val saved = TimeZone.getDefault()
         try {
             TimeZone.setDefault(TimeZone.getTimeZone(zone))
             val date = LocalDate.of(2031, 3, 4)
-            assertEquals(date, fromPickerMillis(toPickerMillis(date)))
+            assertEquals(millis, toPickerMillis(date))
+            assertEquals(date, fromPickerMillis(millis))
         } finally {
             TimeZone.setDefault(saved)
         }
     }
 
     @Test
-    fun `the picker date round-trips in the westernmost zone`() = roundTripIn("Etc/GMT+12")
+    fun `the picker date is UTC midnight in the westernmost zone`() = inZone("Etc/GMT+12")
 
     @Test
-    fun `the picker date round-trips in the easternmost zone`() = roundTripIn("Etc/GMT-14")
+    fun `the picker date is UTC midnight in the easternmost zone`() = inZone("Etc/GMT-14")
 }

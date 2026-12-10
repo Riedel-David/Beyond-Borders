@@ -33,6 +33,7 @@ import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneOffset
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -677,3 +678,9 @@ internal fun <T> worstFirst(items: List<T>, status: (T) -> ExpiryStatus): List<T
 /** The expiry date as shown next to the status, in the user's locale. */
 internal fun formatExpiryDate(date: LocalDate, locale: Locale): String =
     DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale).format(date)
+
+/** The date picker's timestamp for [date]: UTC midnight, whatever the device's zone. */
+internal fun toPickerMillis(date: LocalDate): Long = date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+
+/** The date the user tapped, from the picker's UTC-midnight timestamp. */
+internal fun fromPickerMillis(millis: Long): LocalDate = Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()

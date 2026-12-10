@@ -1,6 +1,5 @@
 package com.riedel.beyondborders.ui.settings
 
-import com.riedel.beyondborders.settings.shouldClearExpiry
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -63,12 +62,5 @@ class ExpiryStatusTest {
         val day = LocalDate.of(2027, 3, 5)
         assertEquals("Mar 5, 2027", formatExpiryDate(day, java.util.Locale.US))
         assertEquals("05.03.2027", formatExpiryDate(day, java.util.Locale.GERMANY))
-    }
-
-    @Test
-    fun `the expiry date is cleared when the country changes or is removed and kept otherwise`() {
-        assertEquals(true, shouldClearExpiry("DE", "FR"))
-        assertEquals(false, shouldClearExpiry("DE", "DE"))
-        assertEquals(true, shouldClearExpiry("DE", null))
     }
 }

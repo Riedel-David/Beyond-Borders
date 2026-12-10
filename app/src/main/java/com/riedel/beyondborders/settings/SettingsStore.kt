@@ -94,8 +94,8 @@ class SettingsStore(context: Context) {
     val nationality: StateFlow<String?> = _nationality.asStateFlow()
 
     fun setNationality(value: String) {
-        carryExpiry(PassportSlot.PRIMARY, value)
         _nationality.value = value
+        refreshExpiry()
         prefs.edit { putString(KEY_NATIONALITY, value) }
         dropPartnerIfOwn(value)
     }
@@ -104,8 +104,8 @@ class SettingsStore(context: Context) {
     val secondNationality: StateFlow<String?> = _secondNationality.asStateFlow()
 
     fun setSecondNationality(value: String?) {
-        carryExpiry(PassportSlot.SECOND, value)
         _secondNationality.value = value
+        refreshExpiry()
         dropPartnerIfOwn(value)
         prefs.edit {
             if (value != null) {
@@ -116,56 +116,48 @@ class SettingsStore(context: Context) {
         }
     }
 
-    // Optional expiry dates, kept on this device only: not in the backup export, so a restore
-    // never brings one back. Stored as ISO yyyy-MM-dd; an unparseable value reads as unset.
-    private val _primaryExpiry = MutableStateFlow(readExpiry(KEY_EXPIRY_PRIMARY))
-    private val _secondExpiry = MutableStateFlow(readExpiry(KEY_EXPIRY_SECOND))
+    // Optional expiry dates, keyed by country code so a date stays with its passport however the
+    // two slots are swapped, undone or emptied. Kept on this device only: not in the backup
+    // export, so a restore never brings one back. One prefs entry per country, ISO yyyy-MM-dd;
+    // an unparseable value reads as unset. Entries for a country held in neither slot are dropped
+    // here, so none linger. (resetAll removes every key outside KEPT_KEYS, these included.)
+    private val expiryByCountry = MutableStateFlow(readExpiries())
+    private val _primaryExpiry = MutableStateFlow<LocalDate?>(null)
+    private val _secondExpiry = MutableStateFlow<LocalDate?>(null)
 
+    init {
+        val held = setOfNotNull(_nationality.value, _secondNationality.value)
+        val stale = prefs.all.keys.filter { it.startsWith(KEY_EXPIRY_PREFIX) && it.removePrefix(KEY_EXPIRY_PREFIX) !in held }
+        if (stale.isNotEmpty()) prefs.edit { stale.forEach { remove(it) } }
+        expiryByCountry.value = expiryByCountry.value.filterKeys { it in held }
+        refreshExpiry()
+    }
+
+    /** The date for the country currently in [slot]. */
     fun passportExpiry(slot: PassportSlot): StateFlow<LocalDate?> =
         (if (slot == PassportSlot.PRIMARY) _primaryExpiry else _secondExpiry).asStateFlow()
 
+    /** Sets the date for the country currently in [slot]; does nothing when the slot is empty. */
     fun setPassportExpiry(slot: PassportSlot, date: LocalDate?) {
-        val (flow, key) = when (slot) {
-            PassportSlot.PRIMARY -> _primaryExpiry to KEY_EXPIRY_PRIMARY
-            PassportSlot.SECOND -> _secondExpiry to KEY_EXPIRY_SECOND
+        val code = (if (slot == PassportSlot.PRIMARY) _nationality else _secondNationality).value ?: return
+        expiryByCountry.value = if (date != null) expiryByCountry.value + (code to date) else expiryByCountry.value - code
+        prefs.edit {
+            if (date != null) putString(KEY_EXPIRY_PREFIX + code, date.toString()) else remove(KEY_EXPIRY_PREFIX + code)
         }
-        flow.value = date
-        prefs.edit { if (date != null) putString(key, date.toString()) else remove(key) }
+        refreshExpiry()
     }
 
-    /** Set when a swap's first step parked a date on the slot that still holds the old country:
-     * (slot, the country that date belongs to), so the second step keeps it instead of clearing. */
-    private var swapPending: Pair<PassportSlot, String>? = null
-
-    /**
-     * Moves the expiry dates for [slot] about to change to [new]. A different country is a
-     * different document, so its date is cleared; but when [new] is the other slot's country the
-     * user is swapping the two, so the dates trade places (the displaced one is parked until the
-     * other slot is set to the country it belongs to). Whichever slot is set first, the end state
-     * of a full swap is the same.
-     */
-    private fun carryExpiry(slot: PassportSlot, new: String?) {
-        val otherSlot = if (slot == PassportSlot.PRIMARY) PassportSlot.SECOND else PassportSlot.PRIMARY
-        val own = if (slot == PassportSlot.PRIMARY) _nationality.value else _secondNationality.value
-        val other = if (slot == PassportSlot.PRIMARY) _secondNationality.value else _nationality.value
-        val pending = swapPending
-        swapPending = null
-        when {
-            new != null && new == own -> Unit
-            new != null && new == other -> {
-                val ownDate = passportExpiry(slot).value
-                val otherDate = passportExpiry(otherSlot).value
-                setPassportExpiry(slot, otherDate)
-                setPassportExpiry(otherSlot, ownDate)
-                if (own != null) swapPending = otherSlot to own
-            }
-            new != null && pending == (slot to new) -> Unit
-            shouldClearExpiry(own, new) -> setPassportExpiry(slot, null)
-        }
+    private fun refreshExpiry() {
+        _primaryExpiry.value = _nationality.value?.let { expiryByCountry.value[it] }
+        _secondExpiry.value = _secondNationality.value?.let { expiryByCountry.value[it] }
     }
 
-    private fun readExpiry(key: String): LocalDate? =
-        prefs.getString(key, null)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+    private fun readExpiries(): Map<String, LocalDate> =
+        prefs.all.mapNotNull { (key, value) ->
+            if (!key.startsWith(KEY_EXPIRY_PREFIX)) return@mapNotNull null
+            val date = (value as? String)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+            date?.let { key.removePrefix(KEY_EXPIRY_PREFIX) to it }
+        }.toMap()
 
     /** A partner who now shares the user's passport is no partner; clear it here so Settings
      * never shows one the rest of the app silently ignores. */
@@ -214,6 +206,7 @@ class SettingsStore(context: Context) {
         _nationality.value = null
         _secondNationality.value = null
         _partnerNationality.value = null
+        expiryByCountry.value = emptyMap()
         _primaryExpiry.value = null
         _secondExpiry.value = null
         _collapsedHeaders.value = emptySet()
@@ -441,8 +434,7 @@ class SettingsStore(context: Context) {
         const val KEY_NATIONALITY = "nationality"
         const val KEY_SECOND_NATIONALITY = "second_nationality"
         const val KEY_PARTNER_NATIONALITY = "partner_nationality"
-        const val KEY_EXPIRY_PRIMARY = "passport_expiry_primary"
-        const val KEY_EXPIRY_SECOND = "passport_expiry_second"
+        const val KEY_EXPIRY_PREFIX = "passport_expiry_"
         const val KEY_COLLAPSED_HEADERS = "collapsed_headers"
         const val KEY_SEEN_ACHIEVEMENTS = "seen_achievements"
         const val KEY_LAST_BACKUP_AT = "last_backup_at"
@@ -467,6 +459,3 @@ class SettingsStore(context: Context) {
 /** The stored partner after the user's own passport became [own]: dropped when they are the same. */
 internal fun partnerAfterOwnChange(partner: String?, own: String?): String? =
     if (partner != null && partner == own) null else partner
-
-/** A different country, or none, is a different document, so its expiry date must not carry over. */
-internal fun shouldClearExpiry(current: String?, new: String?): Boolean = new == null || new != current

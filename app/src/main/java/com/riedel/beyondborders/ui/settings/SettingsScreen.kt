@@ -109,10 +109,8 @@ import com.riedel.beyondborders.ui.theme.LocalIsDarkTheme
 import com.riedel.beyondborders.ui.visa.PassportPickerButton
 import com.riedel.beyondborders.ui.visa.PassportPickerDialog
 import com.riedel.beyondborders.widget.TravelWidgetProvider
-import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import java.time.ZoneOffset
 
 /**
  * Settings: how the app looks, and how to get the data out.
@@ -1159,9 +1157,3 @@ private fun ExpiryRow(passportName: String, date: LocalDate?, today: LocalDate, 
         ) { DatePicker(state = state) }
     }
 }
-
-/** The date picker's timestamp for [date]: UTC midnight, whatever the device's zone. */
-internal fun toPickerMillis(date: LocalDate): Long = date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
-
-/** The date the user tapped, from the picker's UTC-midnight timestamp. */
-internal fun fromPickerMillis(millis: Long): LocalDate = Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()
