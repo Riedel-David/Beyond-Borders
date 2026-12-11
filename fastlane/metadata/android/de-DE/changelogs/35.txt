@@ -2,4 +2,4 @@
 - Impfhinweise von UKHSA TravelHealthPro, verglichen mit deinen Haken in den Einstellungen. Die bleiben auf deinem Gerät. Keine medizinische Beratung.
 - Link zum offiziellen Einreiseportal für 45 Reiseziele.
 - Notrufnummern, Steckertypen, Währung, Sprachen, Zeitzone, Fahrtrichtung, Vorwahl und Feiertage.
-- Diese Daten werden wöchentlich signaturgeprüft aktualisiert.
+- Diese Daten aktualisieren sich selbst, signaturgeprüft und ohne neue App-Version.

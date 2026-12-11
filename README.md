@@ -1,7 +1,7 @@
 <img src="docs/screenshots/social-preview.png" alt="Beyond Borders" />
 
 An Android app for tracking where you have been and where your passport gets you
-without a visa. Works offline, no account; visa data, government travel advisories and the country reference data refresh themselves weekly (the automatic check can be switched off in Settings).
+without a visa. Works offline, no account; visa data, government travel advisories and the country reference data are checked for updates weekly (the automatic check can be switched off in Settings).
 
 **Needs Android 11+ on an arm64 phone** (no x86 emulators). Install steps are [below](#install).
 

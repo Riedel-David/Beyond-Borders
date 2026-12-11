@@ -2,4 +2,4 @@
 - Vaccination advice from UKHSA TravelHealthPro, compared with vaccines you tick in Settings. Ticks stay on your device. Not medical advice.
 - Link to the official entry portal for 45 destinations.
 - Emergency numbers, plug types, currency, languages, time zone, driving side, calling code and public holidays.
-- This data now updates weekly with the visa data, signature-checked.
+- This data updates itself, signature-checked, without an app update.
