@@ -46,7 +46,9 @@ import com.riedel.beyondborders.data.advisory.AdvisoryData
 import com.riedel.beyondborders.data.advisory.AdvisoryEntry
 import com.riedel.beyondborders.data.advisory.Agreement
 import com.riedel.beyondborders.data.advisory.agreementOf
-import com.riedel.beyondborders.ui.Freshness
+import com.riedel.beyondborders.ui.SheetSection
+import com.riedel.beyondborders.ui.SheetState
+import com.riedel.beyondborders.ui.sheetStateFor
 import com.riedel.beyondborders.ui.advisoryFreshness
 import java.time.LocalDate
 import java.time.ZoneId
@@ -60,33 +62,57 @@ import java.util.Locale
  * Looked up by the place's own ISO code and nothing else, so a territory shows what the data
  * has for that exact code (usually nothing), never its sovereign's rating.
  *
- * Renders nothing when there is no advisory data at all (asset missing or unparsable), as
- * opposed to a place the data simply does not cover, which says "no data".
+ * Never renders as nothing: while the data is being read the block holds its place, and when it
+ * could not be read at all (asset missing or unparsable) it says so, as opposed to a place the
+ * data simply does not cover, which says "no data".
  */
 @Composable
 internal fun AdvisorySection(countryCode: String, modifier: Modifier = Modifier) {
-    val repo = (LocalContext.current.applicationContext as? BeyondBordersApp)?.container?.advisory ?: return
+    val repo = (LocalContext.current.applicationContext as? BeyondBordersApp)?.container?.advisory
+    val title = stringResource(R.string.advisory_title)
+    if (repo == null) {
+        SheetSection(title, SheetState.Unavailable(R.string.sheet_unavailable), modifier) {}
+        return
+    }
     val version by repo.dataVersion.collectAsState()
     // Starts from the repository's cache so a second expansion does not pop in a frame late, and
     // keeps the old value while a refreshed copy loads, so an open block never blinks out.
     var data by remember(repo) { mutableStateOf<AdvisoryData?>(repo.cached()) }
+    // Whether a read has finished, so a failed one is told apart from one still running.
+    var settled by remember(repo) { mutableStateOf(data != null) }
     // Only a non-null result replaces the held value: current() is null when nothing could be read.
-    LaunchedEffect(repo, version) { repo.current()?.let { data = it } }
-    val advisory = data ?: return
+    LaunchedEffect(repo, version) {
+        repo.current()?.let { data = it }
+        settled = true
+    }
+    val advisory = data
+    if (advisory == null) {
+        val state = if (settled) SheetState.Unavailable(R.string.sheet_unavailable) else SheetState.Loading
+        SheetSection(title, state, modifier, loadingHeight = ADVISORY_RESERVED_HEIGHT) {}
+        return
+    }
     val entries = advisory.forPlace(countryCode)
     val agreement = agreementOf(entries)
     val locale = LocalConfiguration.current.locales[0]
+    val asOf = asOfDate(advisory)
+    // Soften only, never hide: the content stays and the age note follows it.
+    val state = sheetStateFor(
+        advisoryFreshness(asOf, LocalDate.now()),
+        outdated = R.string.advisory_outdated_soft,
+        veryOutdated = R.string.advisory_outdated_strong,
+    )
+    val source = listOf(
+        stringResource(R.string.advisory_as_of, formatAdvisoryDate(asOf, locale)),
+        stringResource(R.string.advisory_check_official),
+    ).joinToString(" ")
 
-    Column(modifier.fillMaxWidth().padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(
-            stringResource(R.string.advisory_title),
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.Medium,
-            modifier = Modifier.semantics { heading() },
-        )
-        advisoryHeadline(agreement)?.let { (resId, args) ->
-            Text(stringResource(resId, *args), style = MaterialTheme.typography.bodyMedium)
-        }
+    SheetSection(
+        title,
+        state,
+        modifier,
+        summary = advisoryHeadline(agreement)?.let { (resId, args) -> stringResource(resId, *args) },
+        sourceLine = source,
+    ) {
         if (agreement.withData in 1 until ADVISORY_SOURCES.size) {
             Text(
                 stringResource(R.string.advisory_partial_data, agreement.withData, ADVISORY_SOURCES.size),
@@ -97,37 +123,16 @@ internal fun AdvisorySection(countryCode: String, modifier: Modifier = Modifier)
         ADVISORY_SOURCES.forEach { key ->
             AdvisoryRow(key, advisory.sourceLabels[key] ?: key, entries[key], locale)
         }
-        Text(
-            stringResource(R.string.advisory_as_of, formatAdvisoryDate(asOfDate(advisory), locale)),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        // Soften only, never hide: the as-of line stays, an age note follows it.
-        val asOf = asOfDate(advisory)
-        when (advisoryFreshness(asOf, LocalDate.now())) {
-            Freshness.FRESH, Freshness.UNKNOWN -> Unit
-            Freshness.OUTDATED -> Text(
-                stringResource(R.string.advisory_outdated_soft),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Freshness.VERY_OUTDATED -> Text(
-                stringResource(R.string.advisory_outdated_strong),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        Text(
-            stringResource(R.string.advisory_check_official),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
 }
 
+/** Roughly three source rows, held while the data is read so a late arrival eases the sheet instead of jumping it. */
+private val ADVISORY_RESERVED_HEIGHT = 240.dp
+
 @Composable
 private fun AdvisoryRow(key: String, source: String, entry: AdvisoryEntry?, locale: Locale) {
-    Column(Modifier.fillMaxWidth()) {
+    // One TalkBack stop per source (name, stance, notes, date), double-tap opens its link.
+    Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}) {
         Text(source, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (entry == null) {
             // Absent is not "no warning": the source simply has nothing for this place.

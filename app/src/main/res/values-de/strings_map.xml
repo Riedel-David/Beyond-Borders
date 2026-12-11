@@ -134,4 +134,7 @@
     <string name="sheet_collapse">Weniger Details anzeigen</string>
     <string name="sheet_state_expanded">Ausgeklappt</string>
     <string name="sheet_state_collapsed">Eingeklappt</string>
+    <string name="sheet_section_visa">Visabestimmungen</string>
+    <string name="sheet_loading">Wird geladen …</string>
+    <string name="sheet_unavailable">Diese Angaben konnten nicht geladen werden.</string>
 </resources>
