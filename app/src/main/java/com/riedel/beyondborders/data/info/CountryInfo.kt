@@ -52,7 +52,7 @@ data class FactsData(val generatedAt: String, val holidayYears: List<Int>, val p
 data class EntryLink(val url: String, val host: String, val checkedAt: java.time.LocalDate)
 
 /** What the bundled files held; each part is null when its file is missing or unreadable. */
-data class CountryInfoData(val climate: ClimateData?, val facts: FactsData?, val entry: Map<String, EntryLink>? = null)
+data class CountryInfoData(val climate: ClimateData?, val facts: FactsData?, val entry: Map<String, EntryLink>? = null, val regions: Map<String, List<ClimateRegion>>? = null)
 
 private fun JSONArray.strings(): List<String>? {
     val out = ArrayList<String>(length())
@@ -196,6 +196,7 @@ class CountryInfoRepository(private val read: (String) -> String?) {
             climate = runCatching { read(CLIMATE_FILE)?.let(::parseClimate) }.getOrNull(),
             facts = runCatching { read(FACTS_FILE)?.let(::parseFacts) }.getOrNull(),
             entry = runCatching { read(ENTRY_FILE)?.let(::parseEntry) }.getOrNull(),
+            regions = runCatching { read(CLIMATE_REGIONS_FILE)?.let(::parseRegions) }.getOrNull(),
         )
         cache = loaded
         loaded

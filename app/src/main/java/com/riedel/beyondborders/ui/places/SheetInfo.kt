@@ -1,5 +1,6 @@
 package com.riedel.beyondborders.ui.places
 
+import com.riedel.beyondborders.data.info.ClimateRegion
 import com.riedel.beyondborders.data.info.CountryInfoData
 import com.riedel.beyondborders.data.info.EmergencyRole
 import com.riedel.beyondborders.data.info.EntryLink
@@ -17,7 +18,17 @@ import java.util.Locale
 /** A fact whose as-of is older than this is hidden rather than softened: a wrong emergency number is worse than none. */
 internal const val FACT_MAX_AGE_MONTHS = 18L
 
-internal data class WeatherInfo(val tempC: List<Double>, val precipMm: List<Int>, val regionVaries: Boolean)
+internal data class WeatherInfo(
+    val tempC: List<Double>,
+    val precipMm: List<Int>,
+    val regionVaries: Boolean,
+    /** The country's sub-national regions when climate_regions.json has them; empty means no picker. */
+    val regions: List<ClimateRegion> = emptyList(),
+)
+
+/** The numbers to draw: the country's own, or the chosen region's. The colour bands and ranges follow from these. */
+internal fun weatherDataFor(base: WeatherInfo, region: ClimateRegion?): WeatherInfo =
+    if (region == null) base else base.copy(tempC = region.tempC, precipMm = region.precipMm)
 
 /** [label] is "UTC+1" (or the zone id when the JVM does not know it); [andOthers] when the zones differ in offset. */
 internal data class ZoneSummary(val label: String, val andOthers: Boolean)
@@ -119,7 +130,7 @@ internal fun sheetInfoFor(
 private fun factsInfoFor(code: String, data: CountryInfoData?, today: LocalDate, now: Instant): SheetInfo {
     if (data == null) return SheetInfo()
     val key = code.uppercase()
-    val climate = data.climate?.places?.get(key)?.let { WeatherInfo(it.tempC, it.precipMm, it.regionVaries) }
+    val climate = data.climate?.places?.get(key)?.let { WeatherInfo(it.tempC, it.precipMm, it.regionVaries, data.regions?.get(key).orEmpty()) }
     val facts = data.facts ?: return SheetInfo(weather = climate)
     val p = facts.places[key] ?: return SheetInfo(weather = climate)
     fun <T> Fact<T>?.fresh(): T? = this?.takeIf { factIsFresh(it.asOf, facts.generatedAt, today) }?.value
