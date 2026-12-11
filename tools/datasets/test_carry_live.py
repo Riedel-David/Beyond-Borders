@@ -36,9 +36,10 @@ class Site:
 
 def datasets_files(tmp: Path):
     write_assets(tmp)
-    m, files = mk.build(tmp, FORMATS, None, NOW, GEN)
+    m, files = mk.build(tmp, FORMATS, None, NOW, GEN, advisory=ADVISORY)
     out = {"datasets.json": mk.serialize(m), "datasets.sig": SIG.encode()}
     out.update(files)
+    out["advisory.json"] = ADVISORY
     return out
 
 
@@ -143,7 +144,7 @@ class CarrySite(unittest.TestCase):
     def test_the_whole_output_tree_holds_visa_advisory_and_datasets_together(self):
         with tempfile.TemporaryDirectory() as t:
             ds = datasets_files(Path(t))
-            live = dict(visa_files(), **{"advisory.json": ADVISORY}, **ds)
+            live = dict(visa_files(), **ds)
             site = Site(live)
             _, dfiles = cl.carry_datasets(BASE, ["k"], site.fetch, NOSLEEP, ok_verify)
             files = self.carry(live)

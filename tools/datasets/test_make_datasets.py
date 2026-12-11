@@ -213,5 +213,77 @@ class SignScript(unittest.TestCase):
                 self.assertNotEqual(r.returncode, 0, name)
 
 
+class Advisory(unittest.TestCase):
+    """The sixth entry signs the root advisory.json (the file apps that predate signing read unsigned)."""
+
+    def test_the_entry_lists_the_root_file_and_is_not_copied_under_datasets(self):
+        adv = json.dumps(doc("advisory")).encode()
+        with tempfile.TemporaryDirectory() as d:
+            write_assets(Path(d))
+            m, files = mk.build(Path(d), FORMATS, None, NOW, GEN, advisory=adv)
+        e = m["datasets"]["advisory"]
+        import hashlib
+        self.assertEqual((e["file"], e["sha256"], e["bytes"]), ("advisory.json", hashlib.sha256(adv).hexdigest(), len(adv)))
+        self.assertNotIn("advisory.json", files)
+        self.assertNotIn("datasets/advisory.json", files)
+
+    def test_a_truncated_advisory_refuses_the_whole_build(self):
+        with tempfile.TemporaryDirectory() as d:
+            write_assets(Path(d), advisory=doc("advisory", 10))
+            with self.assertRaises(mk.DatasetError):
+                mk.build(Path(d), FORMATS, None, NOW, GEN)
+
+    def test_with_advisory_changes_only_the_advisory_entry_and_generated_at(self):
+        with tempfile.TemporaryDirectory() as d:
+            write_assets(Path(d))
+            live, _ = mk.build(Path(d), FORMATS, None, NOW, GEN)
+        new_adv = json.dumps(doc("advisory", 200)).encode()
+        later = NOW + timedelta(days=7)
+        m = mk.with_advisory(live, new_adv, FORMATS, later)
+        self.assertEqual(m["generatedAt"], later.isoformat(timespec="seconds"))
+        for i in mk.IDS:
+            if i != "advisory":
+                self.assertEqual(m["datasets"][i], live["datasets"][i], i)
+        self.assertNotEqual(m["datasets"]["advisory"]["sha256"], live["datasets"]["advisory"]["sha256"])
+        self.assertEqual(m["datasets"]["advisory"]["revision"], later.isoformat(timespec="seconds"))
+
+    def test_with_advisory_keeps_the_revision_of_an_unchanged_file(self):
+        with tempfile.TemporaryDirectory() as d:
+            write_assets(Path(d))
+            live, _ = mk.build(Path(d), FORMATS, None, NOW, GEN)
+            same = (Path(d) / "advisory.json").read_bytes()
+        m = mk.with_advisory(live, same, FORMATS, NOW + timedelta(days=7))
+        self.assertEqual(m["datasets"]["advisory"], live["datasets"]["advisory"])
+
+    def test_with_advisory_script_removes_the_stale_signature_and_reports_a_missing_manifest(self):
+        import with_advisory as wa
+        with tempfile.TemporaryDirectory() as d:
+            site = Path(d)
+            self.assertFalse(wa.rewrite(site, FORMATS, NOW))
+            assets = site / "assets"
+            assets.mkdir()
+            write_assets(assets)
+            live, _ = mk.build(assets, FORMATS, None, NOW, GEN)
+            (site / "datasets.json").write_bytes(mk.serialize(live))
+            (site / "datasets.sig").write_text("old")
+            (site / "advisory.json").write_text(json.dumps(doc("advisory", 180)))
+            self.assertTrue(wa.rewrite(site, FORMATS, NOW + timedelta(days=1)))
+            self.assertFalse((site / "datasets.sig").exists())
+            self.assertEqual(len(json.loads((site / "datasets.json").read_text())["datasets"]), len(mk.IDS))
+
+    def test_with_advisory_refuses_a_broken_advisory_and_leaves_the_manifest_alone(self):
+        import with_advisory as wa
+        with tempfile.TemporaryDirectory() as d:
+            site = Path(d)
+            write_assets(site)
+            live, _ = mk.build(site, FORMATS, None, NOW, GEN)
+            (site / "datasets.json").write_bytes(mk.serialize(live))
+            before = (site / "datasets.json").read_bytes()
+            (site / "advisory.json").write_text("<html>")
+            with self.assertRaises(mk.DatasetError):
+                wa.rewrite(site, FORMATS, NOW)
+            self.assertEqual((site / "datasets.json").read_bytes(), before)
+
+
 if __name__ == "__main__":
     unittest.main()

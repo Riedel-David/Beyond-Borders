@@ -1,6 +1,9 @@
 package com.riedel.beyondborders.data.advisory
 
+import com.riedel.beyondborders.data.info.update.SHA_REGEX
+import com.riedel.beyondborders.data.info.update.SUPPORTED_DATASETS_MANIFEST_VERSION
 import com.riedel.beyondborders.data.visa.update.DATE_REGEX
+import com.riedel.beyondborders.data.visa.update.generatedAtAcceptable
 import com.riedel.beyondborders.data.visa.update.isHttps
 import java.time.Instant
 import java.time.LocalDate
@@ -9,6 +12,9 @@ import org.json.JSONObject
 /** The only `advisory.json` dataFormat this build understands; any other file is ignored whole. */
 const val SUPPORTED_ADVISORY_FORMAT = 1
 const val ADVISORY_FILE = "advisory.json"
+
+/** The id under which the signed datasets manifest (datasets.json) vouches for [ADVISORY_FILE]. */
+const val ADVISORY_DATASET_ID = "advisory"
 
 // Three sources, one line each, a country a few hundred bytes a source: well under this, and
 // a bound so a wrong file on the host cannot fill memory. Larger than the visa files' limit.
@@ -174,6 +180,50 @@ private fun parseEntry(o: JSONObject?): AdvisoryEntry? {
     // Optional and additive, like notes: only a non-blank string counts, anything else means "no key".
     val labelKey = (o.opt("labelKey") as? String)?.trim()?.takeIf(String::isNotEmpty)
     return AdvisoryEntry(stance, label, updated, url, tags ?: emptyList(), notes ?: emptyList(), labelKey)
+}
+
+/**
+ * What the signed datasets manifest says about advisory.json. The manifest's signature is checked by the caller,
+ * so everything here is already authentic; it still has to be one this build accepts.
+ */
+internal sealed interface AdvisoryManifest {
+    /** Not a manifest this build uses: malformed, another manifestVersion, or outside the 90-day / 2-day window. */
+    object Unusable : AdvisoryManifest
+
+    /** A good manifest that does not (yet) list the advisory: nothing signed to be up to date with. */
+    object NoEntry : AdvisoryManifest
+
+    /** [sha256] and [bytes] describe the exact bytes of advisory.json; a copy that differs is not this one. */
+    data class Entry(val sha256: String, val bytes: Int, val format: Int, val minAppVersionCode: Int) : AdvisoryManifest
+}
+
+/**
+ * Reads the "advisory" entry of datasets.json (the same document, ids and rules the dataset updater uses, so an
+ * app that predates this entry ignores it). The entry's `file` must be exactly [ADVISORY_FILE]: the path is fixed
+ * here, never taken from the manifest. A malformed entry is [AdvisoryManifest.NoEntry], not an error.
+ */
+internal fun parseAdvisoryManifest(json: String, today: String): AdvisoryManifest = try {
+    val root = JSONObject(json)
+    if (root.optInt("manifestVersion", -1) != SUPPORTED_DATASETS_MANIFEST_VERSION ||
+        !generatedAtAcceptable(root.optString("generatedAt"), today)
+    ) {
+        AdvisoryManifest.Unusable
+    } else {
+        val o = root.getJSONObject("datasets").optJSONObject(ADVISORY_DATASET_ID)
+        val sha = o?.optString("sha256")?.lowercase().orEmpty()
+        val bytes = o?.optInt("bytes", -1) ?: -1
+        val format = o?.optInt("format", -1) ?: -1
+        val min = o?.optInt("minAppVersionCode", -1) ?: -1
+        if (o == null || o.optString("file") != ADVISORY_FILE || !SHA_REGEX.matches(sha) ||
+            bytes !in 1..MAX_ADVISORY_BYTES || format < 1 || min < 0
+        ) {
+            AdvisoryManifest.NoEntry
+        } else {
+            AdvisoryManifest.Entry(sha, bytes, format, min)
+        }
+    }
+} catch (e: Exception) {
+    AdvisoryManifest.Unusable
 }
 
 /** Tomorrow's instant, to allow for a publisher a time zone ahead. */

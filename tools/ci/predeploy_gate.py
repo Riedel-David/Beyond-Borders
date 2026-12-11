@@ -221,7 +221,7 @@ def check_datasets(site: Path, keys: list, now: datetime, verify=openssl_verify,
         if ds_id not in mk.IDS or not isinstance(e, dict):
             problems.append(f"datasets.json lists an unexpected entry {ds_id!r}")
             continue
-        if e.get("file") != f"datasets/{ds_id}.json":
+        if e.get("file") != mk.entry_file(ds_id):
             problems.append(f"{ds_id}: unexpected file name {e.get('file')!r}")
             continue
         f = site / e["file"]
@@ -254,6 +254,15 @@ def check_datasets(site: Path, keys: list, now: datetime, verify=openssl_verify,
             if code is not None and formats[ds_id][1] > code:
                 problems.append(f"{ds_id}: formats.json needs app versionCode {formats[ds_id][1]} but app/build.gradle.kts "
                                 f"has {code}; no installed app could use it yet (bump versionCode in the release, or fix formats.json)")
+    adv = entries.get("advisory")
+    if isinstance(adv, dict):
+        # The signed entry and the file installed apps that predate signing read are one file: a site where
+        # they differ would make every verifying app reject what the others accept.
+        root = site / "advisory.json"
+        if not root.is_file() or hashlib.sha256(root.read_bytes()).hexdigest() != adv.get("sha256"):
+            problems.append("advisory: the site's advisory.json is not the one datasets.json signs")
+    elif build:
+        problems.append("datasets.json does not list advisory")
     return problems
 
 
@@ -339,7 +348,7 @@ def datasets_phase(site: Path, base: str, keys: list, now: datetime, build: bool
         live_files = {}
         for k, e in live["datasets"].items():
             try:
-                body = fetch(base, e["file"]) if isinstance(e, dict) and k in mk.IDS and e.get("file") == f"datasets/{k}.json" else None
+                body = fetch(base, e["file"]) if isinstance(e, dict) and k in mk.IDS and e.get("file") == mk.entry_file(k) else None
             except Exception:
                 body = None
             if body is not None:

@@ -3,5 +3,6 @@
   "climate_regions": {"format": 1, "minAppVersionCode": 35},
   "facts": {"format": 1, "minAppVersionCode": 35},
   "entry": {"format": 1, "minAppVersionCode": 35},
-  "vaccines": {"format": 1, "minAppVersionCode": 35}
+  "vaccines": {"format": 1, "minAppVersionCode": 35},
+  "advisory": {"format": 1, "minAppVersionCode": 35}
 }

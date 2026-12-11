@@ -12,14 +12,21 @@ import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "visa"))
+import make_datasets as mk  # noqa: E402
 from check_published import check_signature, get  # noqa: E402
 from manifest_sig import KEYS_FILE, app_keys, openssl_verify  # noqa: E402
 from make_site import validate_generated_at  # noqa: E402
 
 BASE = "https://riedel-david.github.io/Beyond-Borders"
 MAX_AGE = timedelta(days=10)
-FILE_RE_PREFIX = "datasets/"
+# generatedAt is renewed by every publish, so it cannot show a dataset whose own refresh stopped. Each entry's
+# `revision` (when its content last changed) can: vaccines, facts and entry renew their bundled copy after
+# STALE_DAYS = 90 even when upstream is unchanged (tools/*/data_pr.py), so a revision older than that plus one
+# refresh interval means the refresh is failing or its PR is held. Climate refreshes yearly (15 July) from a
+# source that itself releases yearly. climate_regions and advisory are judged elsewhere (static; upstream_age.py).
+REVISION_MAX_AGE_DAYS = {"vaccines": 105, "facts": 125, "entry": 125, "climate": 400}
 
 
 def check(raw: bytes, sig, files: dict, keys: list, now: datetime, verify=openssl_verify) -> list:
@@ -44,6 +51,15 @@ def check(raw: bytes, sig, files: dict, keys: list, now: datetime, verify=openss
     except ValueError as e:
         problems.append(str(e))
     for ds_id, e in sorted(entries.items()):
+        limit = REVISION_MAX_AGE_DAYS.get(ds_id)
+        if limit and isinstance(e, dict):
+            try:
+                age = (now - validate_generated_at(e.get("revision"))).days
+                if age > limit:
+                    problems.append(f"{ds_id}: its own revision {e['revision']} is {age} days old (limit {limit}); "
+                                    f"its refresh is failing or its data PR is held, although the manifest is re-signed weekly")
+            except ValueError:
+                problems.append(f"{ds_id}: the revision is unreadable, so its age cannot be checked")
         name = e.get("file") if isinstance(e, dict) else None
         body = files.get(name)
         if body is None:
@@ -65,7 +81,7 @@ def main(argv: list) -> int:
         files = {}
         for e in entries.values() if isinstance(entries, dict) else ():
             name = e.get("file") if isinstance(e, dict) else None
-            if isinstance(name, str) and name.startswith(FILE_RE_PREFIX) and ".." not in name:
+            if isinstance(name, str) and name in {mk.entry_file(i) for i in mk.IDS}:
                 files[name] = get(f"{base}/{name}")
     except Exception as e:  # noqa: BLE001
         print(f"datasets.json could not be fetched or read: {e}")

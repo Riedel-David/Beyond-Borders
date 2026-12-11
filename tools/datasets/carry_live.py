@@ -5,7 +5,8 @@ Usage: python3 -I tools/datasets/carry_live.py fetch-manifest <base-url> <dest>
        python3 -I tools/datasets/carry_live.py site <base-url> <site-dir> <fallback-advisory.json> [--require-signature]
 
   fetch-manifest  copies the live datasets.json to <dest> (input for make_datasets.py --live); no verification.
-  datasets        writes the live datasets.json, datasets.sig and every file it lists into <site-dir>, after
+  datasets        writes the live datasets.json, datasets.sig and every file it lists (the advisory entry lists the
+                  root advisory.json) into <site-dir>, after
                   checking the signature against the keys the app trusts and every sha256/size. Used by the
                   visa and advisory publishers, whose deploy would otherwise delete them.
   site            writes the live visa files (manifest.json, manifest.sig, visa_*.json, verified against the live
@@ -83,7 +84,7 @@ def carry_datasets(base: str, keys: list, fetch=fetch_live.get, sleep=time.sleep
         raise CarryError("the live datasets.json lists no datasets")
     files = {"datasets.json": raw, "datasets.sig": sig}
     for ds_id, e in sorted(entries.items()):
-        if ds_id not in mk.IDS or not isinstance(e, dict) or e.get("file") != f"datasets/{ds_id}.json":
+        if ds_id not in mk.IDS or not isinstance(e, dict) or e.get("file") != mk.entry_file(ds_id):
             raise CarryError(f"the live datasets.json lists an unexpected entry {ds_id!r}")
         code, body = live_get(base, e["file"], fetch, sleep)
         if code == ABSENT:

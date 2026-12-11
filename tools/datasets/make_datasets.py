@@ -1,9 +1,9 @@
 """Build datasets.json, the signed-by-sign_manifest.sh manifest of the five bundled reference datasets
-the app can update over the air (climate, climate_regions, facts, entry, vaccines), and the byte-identical
-copies it lists. Standard library only; run with python3 -I.
+the app can update over the air (climate, climate_regions, facts, entry, vaccines), the byte-identical
+copies it lists, and the entry that signs advisory.json (below). Standard library only; run with python3 -I.
 
 Usage: python3 -I tools/datasets/make_datasets.py <assets-dir> <out-dir> [--live live-datasets.json]
-           [--formats tools/datasets/formats.json] [--generated-at ISO] [--no-skip] [--github-output FILE]
+           [--advisory FILE] [--formats tools/datasets/formats.json] [--generated-at ISO] [--no-skip] [--github-output FILE]
 
 Writes <out-dir>/datasets.json and <out-dir>/datasets/<id>.json (out-dir must be empty). Schema (the contract
 with the app, docs/DATA.md "Datasets over the air"):
@@ -18,6 +18,13 @@ unchanged, else generatedAt. format and minAppVersionCode come from formats.json
 a parser); large is bytes >= LARGE_BYTES, computed. With --live, the run also prints skip=true (and appends it to
 --github-output) when nothing changed and the live manifest is younger than SKIP_WITHIN, so the workflow can
 leave the site alone.
+
+The sixth entry, "advisory", signs the travel advisories. Its "file" is the root advisory.json, the very file
+installed apps that predate signing already fetch unsigned (so there is one copy, and the manifest vouches for
+exactly the bytes they read); it is not copied under datasets/. Apps that predate it read only the five ids they
+know and ignore this one, so adding it is invisible to them. The bytes listed are --advisory FILE (the advisory
+file the site will carry: the live one), default <assets-dir>/advisory.json. with_advisory() re-lists only that
+entry in an existing manifest, for advisory-refresh.yml, which must not touch the other five.
 
 Refuses (exit 1, writes nothing) when a file does not parse into the shape the app's parser needs, has too few
 places (a truncated build) or is over the app's download cap.
@@ -46,8 +53,15 @@ DATASETS = (
     ("facts", "facts", "places", 150),
     ("entry", "entry", "places", 30),
     ("vaccines", "vaccines", "places", 150),
+    ("advisory", "advisory", "countries", 150),
 )
 IDS = tuple(d[0] for d in DATASETS)
+# Where a dataset's file lives in the site when it is not datasets/<id>.json.
+ENTRY_FILES = {"advisory": "advisory.json"}
+
+
+def entry_file(ds_id: str) -> str:
+    return ENTRY_FILES.get(ds_id, f"datasets/{ds_id}.json")
 
 
 class DatasetError(Exception):
@@ -119,30 +133,50 @@ def _usable_revision(value, now: datetime):
         return None
 
 
-def build(assets: Path, formats: dict, live, now: datetime, generated_at: str = None):
-    """Returns (manifest dict, {relative file name: bytes}). Raises DatasetError."""
+def _entry(ds_id: str, raw: bytes, formats: dict, old, generated_at: str, now: datetime) -> dict:
+    digest = sha256(raw)
+    revision = generated_at
+    if isinstance(old, dict) and old.get("sha256") == digest:
+        revision = _usable_revision(old.get("revision"), now) or generated_at
+    fmt, min_code = formats[ds_id]
+    return {"file": entry_file(ds_id), "sha256": digest, "bytes": len(raw), "revision": revision,
+            "format": fmt, "minAppVersionCode": min_code, "large": len(raw) >= LARGE_BYTES}
+
+
+def with_advisory(live: dict, advisory: bytes, formats: dict, now: datetime, generated_at: str = None) -> dict:
+    """The live manifest with only the advisory entry (re)listed and generatedAt renewed; the five other
+    entries are copied verbatim, so their revisions and files stay exactly as published."""
+    generated_at = generated_at or now.isoformat(timespec="seconds")
+    validate_generated_at(generated_at)
+    place_keys("advisory", advisory)
+    if len(advisory) > MAX_FILE_BYTES:
+        raise DatasetError(f"advisory.json is {len(advisory)} bytes, over the app's {MAX_FILE_BYTES} download cap")
+    entries = dict(_live_entries(live))
+    entries["advisory"] = _entry("advisory", advisory, formats, entries.get("advisory"), generated_at, now)
+    return {"manifestVersion": MANIFEST_VERSION, "generatedAt": generated_at, "datasets": entries}
+
+
+def build(assets: Path, formats: dict, live, now: datetime, generated_at: str = None, advisory: bytes = None):
+    """Returns (manifest dict, {relative file name: bytes}). Raises DatasetError. [advisory] is the advisory.json
+    to list (default: the one in [assets]); its bytes are not part of the returned files, the site carries them."""
     generated_at = generated_at or now.isoformat(timespec="seconds")
     validate_generated_at(generated_at)
     live_entries = _live_entries(live)
     entries, files = {}, {}
     for ds_id, _, _, _ in DATASETS:
         path = assets / f"{ds_id}.json"
-        if not path.is_file():
+        if ds_id == "advisory" and advisory is not None:
+            raw = advisory
+        elif not path.is_file():
             raise DatasetError(f"{path.name} is missing from {assets}")
-        raw = path.read_bytes()
+        else:
+            raw = path.read_bytes()
         place_keys(ds_id, raw)
         if len(raw) > MAX_FILE_BYTES:
-            raise DatasetError(f"{path.name} is {len(raw)} bytes, over the app's {MAX_FILE_BYTES} download cap")
-        digest = sha256(raw)
-        old = live_entries.get(ds_id)
-        revision = generated_at
-        if isinstance(old, dict) and old.get("sha256") == digest:
-            revision = _usable_revision(old.get("revision"), now) or generated_at
-        fmt, min_code = formats[ds_id]
-        name = f"datasets/{ds_id}.json"
-        entries[ds_id] = {"file": name, "sha256": digest, "bytes": len(raw), "revision": revision,
-                          "format": fmt, "minAppVersionCode": min_code, "large": len(raw) >= LARGE_BYTES}
-        files[name] = raw
+            raise DatasetError(f"{ds_id}.json is {len(raw)} bytes, over the app's {MAX_FILE_BYTES} download cap")
+        entries[ds_id] = _entry(ds_id, raw, formats, live_entries.get(ds_id), generated_at, now)
+        if ds_id not in ENTRY_FILES:
+            files[entry_file(ds_id)] = raw
     return {"manifestVersion": MANIFEST_VERSION, "generatedAt": generated_at, "datasets": entries}, files
 
 
@@ -201,6 +235,7 @@ def main(argv) -> int:
     ap.add_argument("assets")
     ap.add_argument("out")
     ap.add_argument("--live")
+    ap.add_argument("--advisory")
     ap.add_argument("--formats", default=str(FORMATS_FILE))
     ap.add_argument("--generated-at")
     ap.add_argument("--no-skip", action="store_true")
@@ -212,7 +247,8 @@ def main(argv) -> int:
         if out.exists() and any(out.iterdir()):
             raise DatasetError(f"{out} is not empty")
         live = read_live(a.live)
-        manifest, files = build(Path(a.assets), load_formats(Path(a.formats).read_bytes()), live, now, a.generated_at)
+        manifest, files = build(Path(a.assets), load_formats(Path(a.formats).read_bytes()), live, now, a.generated_at,
+                                 Path(a.advisory).read_bytes() if a.advisory else None)
     except (DatasetError, ValueError, OSError) as e:
         print(f"datasets build FAILED, nothing written: {e}", file=sys.stderr)
         return 1

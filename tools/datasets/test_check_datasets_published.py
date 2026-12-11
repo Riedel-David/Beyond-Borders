@@ -20,7 +20,32 @@ def fixture(gen=GEN):
     with tempfile.TemporaryDirectory() as d:
         write_assets(Path(d))
         m, files = mk.build(Path(d), FORMATS, None, NOW, gen)
+        files["advisory.json"] = (Path(d) / "advisory.json").read_bytes()
     return mk.serialize(m), files
+
+
+class RevisionAge(unittest.TestCase):
+    def test_a_dataset_whose_own_revision_is_old_is_flagged_while_the_manifest_is_fresh(self):
+        raw, files = fixture()
+        m = json.loads(raw)
+        m["datasets"]["vaccines"]["revision"] = "2026-08-01T06:00:00+00:00"  # 135 days before NOW
+        m["datasets"]["climate"]["revision"] = "2026-01-01T06:00:00+00:00"  # within the yearly limit
+        problems = c.check(json.dumps(m).encode(), SIG, files, ["k"], NOW, ok)
+        self.assertEqual([p.split(":")[0] for p in problems], ["vaccines"])
+        self.assertIn("135 days old", problems[0])
+
+    def test_datasets_without_a_limit_and_fresh_ones_are_not_flagged(self):
+        raw, files = fixture()
+        m = json.loads(raw)
+        m["datasets"]["climate_regions"]["revision"] = "2020-01-01T06:00:00+00:00"
+        m["datasets"]["advisory"]["revision"] = "2020-01-01T06:00:00+00:00"
+        self.assertEqual(c.check(json.dumps(m).encode(), SIG, files, ["k"], NOW, ok), [])
+
+    def test_an_unreadable_revision_is_a_problem_not_a_pass(self):
+        raw, files = fixture()
+        m = json.loads(raw)
+        m["datasets"]["facts"]["revision"] = "yesterday"
+        self.assertTrue(any("facts" in p and "unreadable" in p for p in c.check(json.dumps(m).encode(), SIG, files, ["k"], NOW, ok)))
 
 
 class Check(unittest.TestCase):
