@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings: unit system for the weather section, collapsible vaccination header -->
+    <string name="settings_units_title">Одиниці виміру</string>
+    <string name="settings_units_detail">Застосовується до розділу про погоду в країні.</string>
+    <string name="settings_units_automatic">Автоматично</string>
+    <string name="settings_units_metric">Метричні (°C, мм)</string>
+    <string name="settings_units_imperial">Імперські (°F, дюйми)</string>
+    <string name="vaccines_ticked_count">Позначено: %1$d з %2$d</string>
+    <string name="vaccines_state_expanded">Розгорнуто</string>
+    <string name="vaccines_state_collapsed">Згорнуто</string>
+</resources>

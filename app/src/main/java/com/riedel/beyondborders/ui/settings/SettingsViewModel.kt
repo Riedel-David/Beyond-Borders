@@ -28,6 +28,8 @@ import com.riedel.beyondborders.settings.MapSlot
 import com.riedel.beyondborders.settings.PassportSlot
 import com.riedel.beyondborders.settings.SettingsStore
 import com.riedel.beyondborders.settings.ThemeMode
+import com.riedel.beyondborders.settings.UnitPreference
+import com.riedel.beyondborders.settings.UnitSystem
 import com.riedel.beyondborders.settings.VaccineId
 import com.riedel.beyondborders.ui.Freshness
 import com.riedel.beyondborders.ui.UiText
@@ -117,6 +119,8 @@ class SettingsViewModel(
     val lastBackupAt: StateFlow<Long?> = settings.lastBackupAt
     val visaAutoUpdate: StateFlow<Boolean> = settings.visaAutoUpdate
     val vaccines: StateFlow<Set<VaccineId>> = settings.vaccines
+    val unitPreference: StateFlow<UnitPreference> = settings.unitPreference
+    val unitSystem: StateFlow<UnitSystem> = settings.unitSystem
 
     // Epoch millis of the advisory data in use (bundled or downloaded), null when there is none.
     // Reloaded whenever a download replaces it, so a finished Check now shows the new date.
@@ -194,6 +198,7 @@ class SettingsViewModel(
 
     fun setThemeMode(mode: ThemeMode) = settings.setThemeMode(mode)
 
+    fun setUnitPreference(value: UnitPreference) = settings.setUnitPreference(value)
     fun setVaccine(id: VaccineId, held: Boolean) = settings.setVaccine(id, held)
 
     fun setMapHue(slot: MapSlot, hue: MapHue) = settings.setMapHue(slot, hue)
