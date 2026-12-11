@@ -136,6 +136,8 @@ travel advice (contains public sector information licensed under the Open Govern
 the English Wikipedia "Visa policy of ..." articles (CC BY-SA 4.0, contributors of those articles) and
 Wikidata (CC0 1.0). Only the web addresses are taken, on the destination government's own domains.
 
+The vaccine advice categories in `vaccines.json` come from the UK Health Security Agency's TravelHealthPro (NaTHNaC) country pages, <https://travelhealthpro.org.uk>. Contains public sector information licensed under the Open Government Licence v3.0 (<https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/>); the site states that all its content is available under that licence except where otherwise stated (<https://travelhealthpro.org.uk/about.php>). Only the names of the vaccines listed under each advice category are taken, condensed to categories (adapted); no text, images, logos or Crown emblem are used, and no endorsement by UKHSA or NaTHNaC is implied. The advice is general, depends on region, season and your health, and is not medical advice.
+
 ## Icons
 
 The vector icons under `app/src/main/res/drawable/` are the project's own, except as

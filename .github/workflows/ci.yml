@@ -48,6 +48,9 @@ jobs:
       - name: Climate regions tooling tests
         run: python3 -m unittest discover -s tools/climate/regions -p 'test_*.py'
 
+      - name: Vaccines tooling tests
+        run: python3 -I -m unittest discover -s tools/vaccines -p 'test_*.py'
+
       - name: Facts tooling tests
         run: |
           python3 -m venv /tmp/facts-venv
