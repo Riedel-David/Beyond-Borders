@@ -1,0 +1,23 @@
+Sources and licences of app/src/main/assets/facts.json (tools/facts/build_facts.py).
+The owner adds these to THIRD_PARTY_NOTICES and docs/ASSET_SOURCES.md; this file is the source of truth.
+
+IANA time zone database (zone1970.tab, https://data.iana.org/time-zones/tzdb/)
+  Public domain (the files say so in their first lines). Fetched at build time; the release name
+  (for example 2026f) is the as-of of every time zone field.
+
+Unicode CLDR (currencyData.json, territoryInfo.json; https://github.com/unicode-org/cldr-json)
+  Copyright Unicode, Inc. Licensed under the Unicode License v3
+  (https://www.unicode.org/license.txt). The copyright and permission notice must accompany the data.
+  The CLDR release (for example 49.0.0) is the as-of of every currency and language field.
+
+Wikidata (https://www.wikidata.org; properties P2852, P2853, P1622, P474 via query.wikidata.org)
+  CC0 1.0 Universal: no attribution required, given here anyway. Community edited: every run is compared
+  with the published file and a change to an emergency number or plug type is held for human review.
+
+python-holidays (https://github.com/vacanza/holidays, pinned in requirements.txt)
+  MIT licence, Copyright (c) Vacanza Team and contributors. Holiday lists are generated at build time
+  for the current and the next year; the library version is the as-of of the field.
+
+SIX ISO 4217 list one (https://www.six-group.com/...list-one.xml)
+  Used only to check that each CLDR currency code exists; none of its content is shipped. Its licence
+  text was not read (see docs/audit-2026-12-11/r4-basic-facts.md).
