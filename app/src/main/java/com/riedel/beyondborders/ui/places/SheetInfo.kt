@@ -6,6 +6,8 @@ import com.riedel.beyondborders.data.info.EmergencyRole
 import com.riedel.beyondborders.data.info.EntryLink
 import com.riedel.beyondborders.data.info.Fact
 import com.riedel.beyondborders.data.info.Holiday
+import com.riedel.beyondborders.data.info.VaccineAdvice
+import com.riedel.beyondborders.data.info.vaccineAdviceFor
 import com.riedel.beyondborders.data.visa.VisaCategory
 import java.time.Instant
 import java.time.LocalDate
@@ -59,9 +61,11 @@ internal data class SheetInfo(
     val holidays: HolidaysInfo? = null,
     val plugHint: PlugHint? = null,
     val entry: EntryLink? = null,
+    val vaccines: VaccineAdvice? = null,
 ) {
     /** The sections this place has, in the order the sheet shows them. */
     fun sections(): List<SheetSectionId> = buildList {
+        if (vaccines != null) add(SheetSectionId.VACCINES)
         if (weather != null) add(SheetSectionId.WEATHER)
         if (emergency.isNotEmpty()) add(SheetSectionId.EMERGENCY)
         if (plugs.isNotEmpty()) add(SheetSectionId.PLUGS)
@@ -124,6 +128,7 @@ internal fun sheetInfoFor(
     return base.copy(
         plugHint = plugHint(base.plugs, homePlugs),
         entry = entryLinkFor(code, data, visaCategory, today),
+        vaccines = vaccineAdviceFor(code, data, today),
     )
 }
 
@@ -241,10 +246,12 @@ internal fun sheetFooterLines(
     hasFacts: Boolean,
     checkOfficial: String,
     entryCredit: String? = null,
+    vaccineCredit: String? = null,
 ): List<String> = buildList {
     visaNotice?.let(::add)
     advisoryAsOf?.let(::add)
     entryCredit?.let(::add)
+    vaccineCredit?.let(::add)
     if (visaNotice == null && (advisoryAsOf != null || hasFacts)) add(checkOfficial)
     climateCredit?.let(::add)
 }

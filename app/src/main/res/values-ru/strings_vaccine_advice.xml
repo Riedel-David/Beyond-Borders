@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vaccine_dengue">Лихорадка денге</string>
+    <string name="vaccine_chikungunya">Чикунгунья</string>
+    <string name="vaccine_tuberculosis">Туберкулёз</string>
+    <string name="vaccine_adv_summary_all">Все рекомендованные прививки отмечены</string>
+    <string name="vaccine_adv_summary_missing">Рекомендованные прививки без отметки: %1$d</string>
+    <string name="vaccine_adv_tier_required">Может потребоваться сертификат</string>
+    <string name="vaccine_adv_tier_most">Рекомендуется большинству путешественников</string>
+    <string name="vaccine_adv_tier_some">Стоит рассмотреть, зависит от поездки</string>
+    <string name="vaccine_adv_required_hint">например, сертификат о прививке от жёлтой лихорадки при въезде из страны риска; подтверждение прививки от полиомиелита и менингококка может требоваться при выезде или для паломников</string>
+    <string name="vaccine_adv_note_yellow_fever">При въезде из страны с риском жёлтой лихорадки</string>
+    <string name="vaccine_adv_note_other">Может потребоваться подтверждение вакцинации, см. официальную страницу</string>
+    <string name="vaccine_adv_regional">Рекомендации различаются по регионам</string>
+    <string name="vaccine_adv_general">Общие рекомендации; они зависят от региона, сезона и вашего здоровья и не заменяют консультацию врача. Обратитесь к врачу или в центр медицины путешествий.</string>
+    <string name="vaccine_adv_link">Подробнее на TravelHealthPro</string>
+    <string name="vaccine_adv_link_desc">Подробнее на TravelHealthPro, откроется в браузере</string>
+    <string name="vaccine_adv_credit">Рекомендации по вакцинации: UKHSA TravelHealthPro (Open Government Licence v3.0), по состоянию на %1$s</string>
+    <string name="vaccine_adv_chip_ticked">%1$s, %2$s, отмечено</string>
+    <string name="vaccine_adv_chip_not_ticked">%1$s, %2$s, не отмечено</string>
+</resources>

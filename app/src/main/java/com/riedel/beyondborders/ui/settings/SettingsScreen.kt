@@ -849,7 +849,10 @@ internal fun vaccineLabelRes(id: VaccineId): Int = when (id) {
     VaccineId.TICK_BORNE_ENCEPHALITIS -> R.string.vaccine_tick_borne_encephalitis
     VaccineId.MENINGOCOCCAL -> R.string.vaccine_meningococcal
     VaccineId.CHOLERA -> R.string.vaccine_cholera
+    VaccineId.DENGUE -> R.string.vaccine_dengue
+    VaccineId.CHIKUNGUNYA -> R.string.vaccine_chikungunya
     VaccineId.POLIO -> R.string.vaccine_polio
+    VaccineId.TUBERCULOSIS -> R.string.vaccine_tuberculosis
     VaccineId.MMR -> R.string.vaccine_mmr
     VaccineId.TETANUS_DIPHTHERIA_PERTUSSIS -> R.string.vaccine_tdap
     VaccineId.COVID_19 -> R.string.vaccine_covid_19

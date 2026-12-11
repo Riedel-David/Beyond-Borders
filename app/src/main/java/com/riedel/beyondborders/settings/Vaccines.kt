@@ -3,8 +3,8 @@ package com.riedel.beyondborders.settings
 /**
  * The closed list of vaccines the user can tick off in Settings. A fixed enum on
  * purpose: no free text means nothing the user types can end up stored, and the app
- * claims nothing about which vaccine any country needs (there is no per-country data
- * behind this, see docs/PRIVACY.md). Declaration order is the display order: the
+ * claims nothing about which vaccine any country needs: the country sheet's own advice
+ * comes from a bundled file and only reads this list to colour what is ticked. Declaration order is the display order: the
  * usual travel vaccines first, then routine and seasonal ones.
  *
  * Persisted by [name], so a constant must never be renamed; one that disappears is
@@ -20,7 +20,10 @@ enum class VaccineId {
     TICK_BORNE_ENCEPHALITIS,
     MENINGOCOCCAL,
     CHOLERA,
+    DENGUE,
+    CHIKUNGUNYA,
     POLIO,
+    TUBERCULOSIS,
     MMR,
     TETANUS_DIPHTHERIA_PERTUSSIS,
     COVID_19,
