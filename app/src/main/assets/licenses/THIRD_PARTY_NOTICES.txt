@@ -128,6 +128,12 @@ whose copyright and permission notice accompanies the data); Wikidata (CC0 1.0) 
 numbers, plug types, driving side and calling codes; and public holidays generated with
 python-holidays (MIT licence, Copyright (c) Vacanza Team and contributors).
 
+The entry portal addresses in `entry.json` come from the UK Foreign, Commonwealth & Development Office
+travel advice (contains public sector information licensed under the Open Government Licence v3.0,
+<https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/>), the external links of
+the English Wikipedia "Visa policy of ..." articles (CC BY-SA 4.0, contributors of those articles) and
+Wikidata (CC0 1.0). Only the web addresses are taken, on the destination government's own domains.
+
 ## Icons
 
 The vector icons under `app/src/main/res/drawable/` are the project's own, except as
