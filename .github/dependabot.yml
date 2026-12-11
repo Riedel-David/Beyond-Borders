@@ -32,6 +32,8 @@ updates:
         patterns: ["*"]
   - package-ecosystem: pip
     directory: /tools/facts
+    labels:
+      - dependencies
     schedule:
       interval: weekly
     open-pull-requests-limit: 2
