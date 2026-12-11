@@ -174,6 +174,7 @@ fun PassportScreen(
     // code set. Looked up against the full registry rather than [rows], which is
     // already filtered by query/status and would drop codes the popup still needs.
     val places by viewModel.places.collectAsStateWithLifecycle()
+    val vaccines by viewModel.vaccines.collectAsStateWithLifecycle()
     val statuses by viewModel.statuses.collectAsStateWithLifecycle()
     val query by viewModel.query.collectAsStateWithLifecycle()
     val partnerAvailable by viewModel.partnerAvailable.collectAsStateWithLifecycle()
@@ -395,6 +396,7 @@ fun PassportScreen(
                 partnerSources = partnerSources,
                 expiryAlerts = expiryAlerts,
                 passportNames = passportNames,
+                vaccines = vaccines,
             )
             return@LazyColumn
         }

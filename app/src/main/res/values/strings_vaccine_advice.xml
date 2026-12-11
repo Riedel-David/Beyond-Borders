@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vaccine_dengue">Dengue</string>
+    <string name="vaccine_chikungunya">Chikungunya</string>
+    <string name="vaccine_tuberculosis">Tuberculosis (TB)</string>
+    <string name="vaccine_adv_summary_all">All recommended vaccines ticked</string>
+    <string name="vaccine_adv_summary_missing">Recommended vaccines not ticked: %1$d</string>
+    <string name="vaccine_adv_tier_required">Certificate may be required</string>
+    <string name="vaccine_adv_tier_most">Recommended for most travellers</string>
+    <string name="vaccine_adv_tier_some">Consider, depends on your trip</string>
+    <string name="vaccine_adv_required_hint">e.g. yellow fever certificate if you arrive from a risk country; polio and meningococcal proof can apply on exit or for pilgrims</string>
+    <string name="vaccine_adv_note_yellow_fever">If you arrive from a yellow fever risk country</string>
+    <string name="vaccine_adv_note_other">Proof of vaccination may be required, see the official page</string>
+    <string name="vaccine_adv_regional">Advice varies by region</string>
+    <string name="vaccine_adv_general">General advice, depends on region, season and your health; not medical advice. Ask a doctor or travel clinic.</string>
+    <string name="vaccine_adv_link">More at TravelHealthPro</string>
+    <string name="vaccine_adv_link_desc">More at TravelHealthPro, opens in browser</string>
+    <string name="vaccine_adv_credit">Vaccine advice: UKHSA TravelHealthPro (Open Government Licence v3.0), as of %1$s</string>
+    <string name="vaccine_adv_chip_ticked">%1$s, %2$s, ticked</string>
+    <string name="vaccine_adv_chip_not_ticked">%1$s, %2$s, not ticked</string>
+</resources>

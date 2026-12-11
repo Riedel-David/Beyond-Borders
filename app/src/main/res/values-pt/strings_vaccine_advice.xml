@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vaccine_dengue">Dengue</string>
+    <string name="vaccine_chikungunya">Chikungunya</string>
+    <string name="vaccine_tuberculosis">Tuberculose (TB)</string>
+    <string name="vaccine_adv_summary_all">Todas as vacinas recomendadas marcadas</string>
+    <string name="vaccine_adv_summary_missing">Vacinas recomendadas sem marcar: %1$d</string>
+    <string name="vaccine_adv_tier_required">Pode ser exigido um certificado</string>
+    <string name="vaccine_adv_tier_most">Recomendada para a maioria dos viajantes</string>
+    <string name="vaccine_adv_tier_some">A considerar, depende da viagem</string>
+    <string name="vaccine_adv_required_hint">p. ex. certificado de febre amarela se você chega de um país de risco; comprovante de pólio e meningocócica pode valer na saída ou para peregrinos</string>
+    <string name="vaccine_adv_note_yellow_fever">Se você chega de um país com risco de febre amarela</string>
+    <string name="vaccine_adv_note_other">Pode ser exigido comprovante de vacinação, veja a página oficial</string>
+    <string name="vaccine_adv_regional">A recomendação varia conforme a região</string>
+    <string name="vaccine_adv_general">Orientação geral, que depende da região, da época e da sua saúde; não é aconselhamento médico. Consulte um médico ou um centro de saúde do viajante.</string>
+    <string name="vaccine_adv_link">Mais no TravelHealthPro</string>
+    <string name="vaccine_adv_link_desc">Mais no TravelHealthPro, abre no navegador</string>
+    <string name="vaccine_adv_credit">Orientações de vacinação: UKHSA TravelHealthPro (Open Government Licence v3.0), em %1$s</string>
+    <string name="vaccine_adv_chip_ticked">%1$s, %2$s, marcada</string>
+    <string name="vaccine_adv_chip_not_ticked">%1$s, %2$s, sem marcar</string>
+</resources>

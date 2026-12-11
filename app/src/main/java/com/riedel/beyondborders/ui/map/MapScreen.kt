@@ -181,6 +181,8 @@ import com.riedel.beyondborders.ui.SheetFooter
 import com.riedel.beyondborders.ui.EmergencyBlock
 import com.riedel.beyondborders.ui.SummaryBlock
 import com.riedel.beyondborders.ui.WeatherBlock
+import com.riedel.beyondborders.ui.VaccineSection
+import com.riedel.beyondborders.ui.vaccineCreditText
 import com.riedel.beyondborders.data.info.CountryInfoRepository
 import com.riedel.beyondborders.ui.passport.formatAdvisoryDate
 import com.riedel.beyondborders.ui.passport.rememberAdvisoryAsOfDay
@@ -312,6 +314,7 @@ fun MapScreen(
     val places by viewModel.places.collectAsStateWithLifecycle()
     val homePassport by viewModel.homePassport.collectAsStateWithLifecycle()
     val unitSystem by viewModel.unitSystem.collectAsStateWithLifecycle()
+    val vaccines by viewModel.vaccines.collectAsStateWithLifecycle()
     val palette = LocalMapPalette.current
 
     val controller = remember { PlacesMapController() }
@@ -858,6 +861,7 @@ fun MapScreen(
                     partnerComparison = combined?.partner,
                     partnerActive = partnerMode,
                     unitSystem = unitSystem,
+                    vaccines = vaccines,
                     onShowInList = {
                         onShowInList(place.code, if (lens) PassportMode.VISA else PassportMode.TRAVEL)
                     },
@@ -1872,6 +1876,7 @@ private fun SelectedPlaceCard(
     partnerComparison: PartnerComparison?,
     partnerActive: Boolean,
     unitSystem: com.riedel.beyondborders.settings.UnitSystem,
+    vaccines: Set<com.riedel.beyondborders.settings.VaccineId>,
     onToggle: (PlaceStatus) -> Unit,
     onShowInList: () -> Unit,
     showInListLabel: String,
@@ -2058,6 +2063,7 @@ private fun SelectedPlaceCard(
                     hasFacts = sheetInfo.hasFacts,
                     checkOfficial = stringResource(R.string.advisory_check_official),
                     entryCredit = if (sheetInfo.entry != null) stringResource(R.string.sheet_footer_entry) else null,
+                    vaccineCredit = sheetInfo.vaccines?.let { vaccineCreditText(it) },
                 ),
             )
         }
@@ -2158,6 +2164,7 @@ private fun SelectedPlaceCard(
                         SheetSectionId.VISA -> VisaBlock(open)
                         SheetSectionId.ADVISORY -> AdvisorySection(place.code)
                         SheetSectionId.STATUS -> StatusChips()
+                        SheetSectionId.VACCINES -> sheetInfo.vaccines?.let { VaccineSection(it, vaccines) }
                         SheetSectionId.WEATHER -> sheetInfo.weather?.let { WeatherBlock(it, place.code, unitSystem) }
                         SheetSectionId.EMERGENCY -> EmergencyBlock(emergencyRows(sheetInfo.emergency, sheetInfo.emergencyRoles))
                         SheetSectionId.PLUGS -> PlugsBlock(sheetInfo.plugs, sheetInfo.plugHint)

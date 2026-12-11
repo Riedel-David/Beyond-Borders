@@ -44,11 +44,11 @@ class VaccinesTest {
     }
 
     @Test
-    fun `the persisted names are the contract so the list is the agreed fourteen`() {
+    fun `the persisted names are the contract so the list is the agreed seventeen`() {
         assertEquals(
             listOf(
                 "HEPATITIS_A", "HEPATITIS_B", "TYPHOID", "YELLOW_FEVER", "RABIES", "JAPANESE_ENCEPHALITIS",
-                "TICK_BORNE_ENCEPHALITIS", "MENINGOCOCCAL", "CHOLERA", "POLIO", "MMR",
+                "TICK_BORNE_ENCEPHALITIS", "MENINGOCOCCAL", "CHOLERA", "DENGUE", "CHIKUNGUNYA", "POLIO", "TUBERCULOSIS", "MMR",
                 "TETANUS_DIPHTHERIA_PERTUSSIS", "COVID_19", "INFLUENZA",
             ),
             VaccineId.entries.map { it.name },

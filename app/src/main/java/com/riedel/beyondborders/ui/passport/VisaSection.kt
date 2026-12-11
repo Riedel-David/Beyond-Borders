@@ -78,6 +78,11 @@ import com.riedel.beyondborders.ui.places.rowSource
 import com.riedel.beyondborders.ui.places.entryLinkFor
 import com.riedel.beyondborders.data.info.CountryInfoRepository
 import com.riedel.beyondborders.data.info.EntryLink
+import com.riedel.beyondborders.data.info.VaccineAdvice
+import com.riedel.beyondborders.data.info.vaccineAdviceFor
+import com.riedel.beyondborders.settings.VaccineId
+import com.riedel.beyondborders.ui.VaccineRowBlock
+import com.riedel.beyondborders.ui.vaccineCreditText
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -125,6 +130,8 @@ internal fun LazyListScope.visaSection(
     // Passports running short of validity, worst first; drawn inside the summary card.
     expiryAlerts: List<ExpiryAlert> = emptyList(),
     passportNames: Map<String, String> = emptyMap(),
+    // What the user ticked in Settings; the expanded row's vaccine line colours those green.
+    vaccines: Set<VaccineId> = emptySet(),
 ) {
     if (visa == null) {
         item("visa-missing") { VisaUnavailable() }
@@ -262,6 +269,7 @@ internal fun LazyListScope.visaSection(
                 secondVisa = secondVisa,
                 partnerSources = partnerSources,
                 combinedRequirementOf = combinedRequirementOf,
+                vaccines = vaccines,
                 modifier = with(Motion) { animateItemMotion() },
             )
         }
@@ -549,6 +557,7 @@ private fun VisaListRow(
     secondVisa: VisaRegistry?,
     partnerSources: PartnerSources?,
     combinedRequirementOf: (String) -> CombinedRequirement?,
+    vaccines: Set<VaccineId>,
     modifier: Modifier = Modifier,
 ) {
     val ramp = LocalMapPalette.current.visa
@@ -614,6 +623,8 @@ private fun VisaListRow(
                 partner = combined?.partner,
                 partnerSources = partnerSources,
                 entryLink = rememberEntryLink(row.place.code, row.requirement.category),
+                vaccineAdvice = rememberVaccineAdvice(row.place.code),
+                vaccinesTicked = vaccines,
                 modifier = Modifier.padding(start = 32.dp, end = 16.dp, top = 8.dp),
             )
         }
@@ -642,6 +653,9 @@ internal fun VisaDetail(
     // The official application page, shown compactly under the visa line when the caller's rule
     // (entryLinkFor) allowed one. The sheet credits its sources in its own footer; a row here does it itself.
     entryLink: EntryLink? = null,
+    // The same for the vaccine line (vaccineAdviceFor); the sheet draws its own section and footer credit instead.
+    vaccineAdvice: VaccineAdvice? = null,
+    vaccinesTicked: Set<VaccineId> = emptySet(),
 ) {
     val requirement = row.requirement
     // Where the partner's answer limits the pair, their registry is the one the links point at.
@@ -652,6 +666,7 @@ internal fun VisaDetail(
             Text(note, style = MaterialTheme.typography.bodyMedium)
         }
         entryLink?.let { EntryLinkRow(it) }
+        vaccineAdvice?.let { VaccineRowBlock(it, vaccinesTicked) }
         requirement.confidence?.let { confidence ->
             if (confidence == VisaConfidence.LOW) {
                 // labelSmall is the bottom of the type scale, so there is no
@@ -713,6 +728,13 @@ internal fun VisaDetail(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            if (vaccineAdvice != null) {
+                Text(
+                    vaccineCreditText(vaccineAdvice),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
         if (source !== visa) {
             source.sourceUrl?.let { LinkText(stringResource(R.string.visa_source_link, source.passport), it) }
@@ -749,6 +771,15 @@ private fun rememberEntryLink(code: String, category: VisaCategory?): EntryLink?
     var data by remember { mutableStateOf(repo.cached()) }
     LaunchedEffect(repo) { data = repo.current() }
     return remember(code, data, category) { entryLinkFor(code, data, category, LocalDate.now()) }
+}
+
+/** The vaccine advice for one Passport row, by the same [vaccineAdviceFor] rule the sheet uses; absent until the data has loaded. */
+@Composable
+private fun rememberVaccineAdvice(code: String): VaccineAdvice? {
+    val repo = CountryInfoRepository.shared(LocalContext.current.assets)
+    var data by remember { mutableStateOf(repo.cached()) }
+    LaunchedEffect(repo) { data = repo.current() }
+    return remember(code, data) { vaccineAdviceFor(code, data, LocalDate.now()) }
 }
 
 /** The one as-of sentence for the answer on screen, with its "check official government sources" wording. */

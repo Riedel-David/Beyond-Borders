@@ -68,6 +68,7 @@ class StringParityTest {
         "passport_group_alphabetical", // "A-Z"
         "visa_band_eta", // "ETA" is the official abbreviation
         "settings_ok", "info_button_ok", // "OK"
+        "vaccine_dengue", "vaccine_chikungunya", // disease names spelled the same in most languages here
         "vaccine_covid_19", // the disease's name is the same in every language here
         "stats_hero_percent", "badge_rank_line", "share_stamp", // pure format strings
         "visa_legend_item", "visa_dataset_credit", "visa_summary_with_days", "map_legend_count_labeled", "map_legend_chip",
@@ -90,7 +91,7 @@ class StringParityTest {
             "geo_group_benelux", "geo_group_indochina", // proper nouns
             "geo_continent_asia", "geo_region_melanesia", "geo_region_micronesia", // spelled the same in Spanish
             "visa_category_e_visa", // "eVisa" is the official label
-            "vaccine_hepatitis_a", "vaccine_hepatitis_b", // same in Spanish
+            "vaccine_hepatitis_a", "vaccine_hepatitis_b", "vaccine_tuberculosis", // same in Spanish
         ),
         "fr" to setOf(
             "sheet_role_police", "sheet_role_ambulance", // spelled the same in French

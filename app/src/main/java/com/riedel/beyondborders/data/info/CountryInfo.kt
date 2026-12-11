@@ -52,7 +52,12 @@ data class FactsData(val generatedAt: String, val holidayYears: List<Int>, val p
 data class EntryLink(val url: String, val host: String, val checkedAt: java.time.LocalDate)
 
 /** What the bundled files held; each part is null when its file is missing or unreadable. */
-data class CountryInfoData(val climate: ClimateData?, val facts: FactsData?, val entry: Map<String, EntryLink>? = null)
+data class CountryInfoData(
+    val climate: ClimateData?,
+    val facts: FactsData?,
+    val entry: Map<String, EntryLink>? = null,
+    val vaccines: VaccineData? = null,
+)
 
 private fun JSONArray.strings(): List<String>? {
     val out = ArrayList<String>(length())
@@ -196,6 +201,7 @@ class CountryInfoRepository(private val read: (String) -> String?) {
             climate = runCatching { read(CLIMATE_FILE)?.let(::parseClimate) }.getOrNull(),
             facts = runCatching { read(FACTS_FILE)?.let(::parseFacts) }.getOrNull(),
             entry = runCatching { read(ENTRY_FILE)?.let(::parseEntry) }.getOrNull(),
+            vaccines = runCatching { read(VACCINES_FILE)?.let(::parseVaccineAdvice) }.getOrNull(),
         )
         cache = loaded
         loaded
@@ -205,6 +211,7 @@ class CountryInfoRepository(private val read: (String) -> String?) {
         const val CLIMATE_FILE = "climate.json"
         const val FACTS_FILE = "facts.json"
         const val ENTRY_FILE = "entry.json"
+        const val VACCINES_FILE = "vaccines.json"
 
         @Volatile
         private var shared: CountryInfoRepository? = null
