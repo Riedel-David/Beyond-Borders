@@ -279,6 +279,22 @@ class SettingsStore(context: Context) {
     }
 
     /**
+     * Newest reference-data (datasets.json) manifest `generatedAt` ever accepted; null = none yet. Unlike
+     * the visa mark this one is NOT in [KEPT_KEYS]: "Delete everything" also deletes the downloaded files
+     * it guarded, and starting over from the bundled copy must let the next manifest in. It is only ever
+     * cleared there, never because a read came out empty.
+     */
+    fun datasetsHighestGeneratedAt(): String? = prefs.getString(KEY_DATASETS_HIGHEST_GENERATED_AT, null)
+
+    @Synchronized
+    fun setDatasetsHighestGeneratedAt(value: String) {
+        val current = prefs.getString(KEY_DATASETS_HIGHEST_GENERATED_AT, null)
+            ?.let { runCatching { Instant.parse(it) }.getOrNull() }
+        val new = runCatching { Instant.parse(value) }.getOrNull() ?: return
+        if (current == null || new.isAfter(current)) prefs.edit { putString(KEY_DATASETS_HIGHEST_GENERATED_AT, new.toString()) }
+    }
+
+    /**
      * Stable per-install id, stamped onto every row we write.
      *
      * A future sync feature needs to tell "this device already knows about that
@@ -482,6 +498,7 @@ class SettingsStore(context: Context) {
         val REVIEW_KEYS = setOf(KEY_REVIEW_ASKS, KEY_REVIEW_LAST_ASKED, KEY_REVIEW_DONE)
         const val KEY_VISA_AUTO_UPDATE = "visa_auto_update"
         const val KEY_VISA_HIGHEST_GENERATED_AT = "visa_highest_generated_at"
+        const val KEY_DATASETS_HIGHEST_GENERATED_AT = "datasets_highest_generated_at"
         val VISA_KEYS = setOf(KEY_VISA_AUTO_UPDATE, KEY_VISA_HIGHEST_GENERATED_AT)
 
         /** What [resetAll] leaves in place. */

@@ -1,6 +1,12 @@
 package com.riedel.beyondborders.data.info
 
-import android.content.res.AssetManager
+import android.content.Context
+import com.riedel.beyondborders.data.info.update.DatasetEnv
+import com.riedel.beyondborders.data.info.update.FileDatasetStore
+import com.riedel.beyondborders.data.info.update.StoredDataset
+import com.riedel.beyondborders.data.info.update.chooseStored
+import com.riedel.beyondborders.data.info.update.datasetSpec
+import com.riedel.beyondborders.data.info.update.defaultDatasetEnv
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -187,26 +193,58 @@ fun parseEntry(text: String): Map<String, EntryLink>? = runCatching {
 }.getOrNull()
 
 /**
- * Reads the bundled files once and keeps the result for the process. A missing or unparsable
+ * Reads the data files once and keeps the result for the process. A missing or unparsable
  * file leaves its half null, which the sheet reads as "no such sections", never as an error.
+ *
+ * Each file comes from the bundled asset unless a downloaded copy passes [chooseStored] and parses; any
+ * failure on that path (a thrown exception included) silently means the bundled text.
  */
-class CountryInfoRepository(private val read: (String) -> String?) {
+class CountryInfoRepository internal constructor(
+    private val read: (String) -> String?,
+    private val readStored: (String) -> StoredDataset?,
+    private val env: () -> DatasetEnv,
+) {
+    constructor(read: (String) -> String?) : this(read, { null }, ::defaultDatasetEnv)
+
     @Volatile
     private var cache: CountryInfoData? = null
+
+    // Bumped by invalidate(): a load that started before it must not put its (older) result back.
+    @Volatile
+    private var generation = 0
 
     /** The data if [current] has already finished, else null; never touches the disk. */
     fun cached(): CountryInfoData? = cache
 
+    /** Drops the parsed copies so the next [current] re-reads, picking up a finished download. */
+    fun invalidate() {
+        generation++
+        cache = null
+    }
+
     suspend fun current(): CountryInfoData = cache ?: withContext(Dispatchers.IO) {
+        val started = generation
         val loaded = CountryInfoData(
-            climate = runCatching { read(CLIMATE_FILE)?.let(::parseClimate) }.getOrNull(),
-            facts = runCatching { read(FACTS_FILE)?.let(::parseFacts) }.getOrNull(),
-            entry = runCatching { read(ENTRY_FILE)?.let(::parseEntry) }.getOrNull(),
-            vaccines = runCatching { read(VACCINES_FILE)?.let(::parseVaccineAdvice) }.getOrNull(),
-            regions = runCatching { read(CLIMATE_REGIONS_FILE)?.let(::parseRegions) }.getOrNull(),
+            climate = load("climate", CLIMATE_FILE, ::parseClimate),
+            facts = load("facts", FACTS_FILE, ::parseFacts),
+            entry = load("entry", ENTRY_FILE, ::parseEntry),
+            vaccines = load("vaccines", VACCINES_FILE, ::parseVaccineAdvice),
+            regions = load("climate_regions", CLIMATE_REGIONS_FILE, ::parseRegions),
         )
-        cache = loaded
+        if (generation == started) cache = loaded
         loaded
+    }
+
+    private fun <T : Any> load(id: String, asset: String, parse: (String) -> T?): T? {
+        val spec = datasetSpec(id)
+        if (spec != null) {
+            val fromStored = runCatching {
+                val stored = readStored(id)
+                if (chooseStored(spec, stored, env())) parse(stored!!.text) else null
+            }.getOrNull()
+            if (fromStored != null) return fromStored
+        }
+        return runCatching { read(asset)?.let(parse) }.getOrNull()
     }
 
     companion object {
@@ -218,10 +256,16 @@ class CountryInfoRepository(private val read: (String) -> String?) {
         @Volatile
         private var shared: CountryInfoRepository? = null
 
-        /** One repository per process, so the two files are parsed once however many times the sheet opens. */
-        fun shared(assets: AssetManager): CountryInfoRepository = shared ?: synchronized(this) {
-            shared ?: CountryInfoRepository { name ->
-                runCatching { assets.open(name).use { it.readBytes().toString(Charsets.UTF_8) } }.getOrNull()
+        /** One repository per process, so the files are parsed once however many times the sheet opens. */
+        fun shared(context: Context): CountryInfoRepository = shared ?: synchronized(this) {
+            shared ?: run {
+                val app = context.applicationContext
+                val store = FileDatasetStore.forContext(app)
+                CountryInfoRepository(
+                    read = { name -> runCatching { app.assets.open(name).use { it.readBytes().toString(Charsets.UTF_8) } }.getOrNull() },
+                    readStored = store::read,
+                    env = ::defaultDatasetEnv,
+                )
             }.also { shared = it }
         }
     }
