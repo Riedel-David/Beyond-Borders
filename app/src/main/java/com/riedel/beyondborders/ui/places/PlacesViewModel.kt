@@ -1693,6 +1693,17 @@ internal fun sheetSettleExpanded(fraction: Float, velocityPxPerSec: Float): Bool
     else -> fraction >= 0.5f
 }
 
+/** Share of the collapsed card's height a downward drag must pass to dismiss it on release. */
+internal const val SHEET_DISMISS_FRACTION = 0.3f
+
+/** How far a collapsed card sits pulled down after the finger moved [dy] (down positive); only ever collapsed, never above rest. */
+internal fun sheetDismissOffsetAfterDrag(fraction: Float, offsetPx: Float, dy: Float): Float =
+    if (fraction > 0f) offsetPx else (offsetPx + dy).coerceAtLeast(0f)
+
+/** Whether releasing a collapsed card pulled down by [offsetPx] dismisses it: past [thresholdPx], or a downward flick of any length. */
+internal fun sheetDismissOnRelease(fraction: Float, offsetPx: Float, velocityPxPerSec: Float, thresholdPx: Float): Boolean =
+    fraction == 0f && offsetPx > 0f && (offsetPx >= thresholdPx || velocityPxPerSec >= SHEET_FLING_PX_PER_SEC)
+
 /**
  * The sheet's openness after the nested-scroll connection saw [dy] pixels of drag, or [fraction]
  * unchanged when it takes none. Only a finger counts ([userInput]): a fling is for settling. In

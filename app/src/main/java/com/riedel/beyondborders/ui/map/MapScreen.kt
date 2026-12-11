@@ -112,6 +112,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.riedel.beyondborders.R
@@ -208,6 +209,9 @@ import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Constraints
 import com.riedel.beyondborders.ui.places.sheetBodyAlpha
+import com.riedel.beyondborders.ui.places.SHEET_DISMISS_FRACTION
+import com.riedel.beyondborders.ui.places.sheetDismissOffsetAfterDrag
+import com.riedel.beyondborders.ui.places.sheetDismissOnRelease
 import com.riedel.beyondborders.ui.places.sheetFractionAfterDrag
 import com.riedel.beyondborders.ui.places.sheetNestedFraction
 import com.riedel.beyondborders.ui.places.sheetSettleExpanded
@@ -874,6 +878,7 @@ fun MapScreen(
                         viewModel.vibrate()
                         viewModel.toggle(place.code, target)
                     },
+                    onDismiss = { viewModel.select(null) },
                 )
             }
         }
@@ -1881,6 +1886,7 @@ private fun SelectedPlaceCard(
     onToggle: (PlaceStatus) -> Unit,
     onShowInList: () -> Unit,
     showInListLabel: String,
+    onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val flag = rememberPlaceFlag(place.code)
@@ -1911,8 +1917,44 @@ private fun SelectedPlaceCard(
     val bodyScroll = rememberScrollState()
     val scope = rememberCoroutineScope()
     val settleJob = remember { arrayOfNulls<Job>(1) }
+    // How far a collapsed card has been dragged down on its way to being dismissed; 0 when not
+    // dragging. Per place, like the fraction, so a new country never starts displaced. The card
+    // composes afresh after its exit animation, so a re-tap of the same country starts at 0 too.
+    val dismissOffset = remember(place.code) { mutableFloatStateOf(0f) }
+    val dismissJob = remember { arrayOfNulls<Job>(1) }
+    val dismissThresholdPx = with(density) { (collapsedMax * SHEET_DISMISS_FRACTION).toPx() }
+    val offScreenPx = with(density) { screenHeightDp.dp.toPx() }
     // A settle belongs to the place it started on: never let one write the next place's state.
-    DisposableEffect(place.code) { onDispose { settleJob[0]?.cancel() } }
+    DisposableEffect(place.code) { onDispose { settleJob[0]?.cancel(); dismissJob[0]?.cancel() } }
+    fun animateDismissOffset(target: Float, velocityPxPerSec: Float, then: () -> Unit = {}) {
+        dismissJob[0]?.cancel()
+        dismissJob[0] = scope.launch {
+            animate(
+                initialValue = dismissOffset.floatValue,
+                targetValue = target,
+                initialVelocity = velocityPxPerSec,
+                animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow),
+            ) { v, _ -> dismissOffset.floatValue = v }
+            then()
+        }
+    }
+    /** Finger lifted with the collapsed card pulled down: off the screen and deselected, or back. */
+    fun releaseDismiss(velocityPxPerSec: Float) {
+        if (sheetDismissOnRelease(fractionState.value, dismissOffset.floatValue, velocityPxPerSec, dismissThresholdPx)) {
+            animateDismissOffset(offScreenPx, velocityPxPerSec) { onDismiss() }
+        } else if (dismissOffset.floatValue > 0f) {
+            animateDismissOffset(0f, velocityPxPerSec)
+        }
+    }
+    /** Moves the card down (or back up) while collapsed; returns the part of [dy] it did not take. */
+    fun dragDismiss(dy: Float): Float {
+        val before = dismissOffset.floatValue
+        val after = sheetDismissOffsetAfterDrag(fractionState.value, before, dy)
+        if (after == before) return dy
+        dismissJob[0]?.cancel()
+        dismissOffset.floatValue = after
+        return dy - (after - before)
+    }
     fun settleTo(target: Float, velocityPxPerSec: Float) {
         settleJob[0]?.cancel()
         // A spring that does not overshoot, started with the finger's own speed so a fling
@@ -1949,12 +1991,26 @@ private fun SelectedPlaceCard(
                 fractionState.value = after
                 return Offset(0f, (before - after) * travel())
             }
-            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset =
-                move(available.y, source, pre = true)
-            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset =
-                move(available.y, source, pre = false)
+            // A pulled-down collapsed card is given back before the body scrolls up, and takes the
+            // downward overshoot once the body is at its top.
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (source == NestedScrollSource.UserInput && available.y < 0f && dismissOffset.floatValue > 0f) {
+                    return Offset(0f, available.y - dragDismiss(available.y))
+                }
+                return move(available.y, source, pre = true)
+            }
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                if (source == NestedScrollSource.UserInput && available.y > 0f && fractionState.value == 0f) {
+                    return Offset(0f, available.y - dragDismiss(available.y))
+                }
+                return move(available.y, source, pre = false)
+            }
             // The finger lifted (or the gesture was cancelled) with the card part-way: settle it.
             override suspend fun onPreFling(available: Velocity): Velocity {
+                if (dismissOffset.floatValue > 0f) {
+                    releaseDismiss(available.y)
+                    return Velocity(0f, available.y)
+                }
                 val f = fractionState.value
                 if (f <= 0f || f >= 1f) return Velocity.Zero
                 settleAfter(available.y)
@@ -1974,11 +2030,12 @@ private fun SelectedPlaceCard(
     MaterialTheme(colorScheme = BeyondBordersDark, typography = AppTypography, shapes = AppShapes) {
     CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
     val colors = flag?.colors.orEmpty().map { Color(it) }
+    // The gestures sit on this outer box and the translation on the inner one: a touch target that
+    // moves with the finger would see no movement at all.
     Box(
         modifier = modifier
             .widthIn(max = MAX_CONTENT_WIDTH_DP.dp)
             .fillMaxWidth()
-            .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
             // A plain Box, unlike the Card it replaced, does not consume touches: without
             // this, taps on its empty areas fall through to the map beneath.
             .pointerInput(Unit) {}
@@ -1987,11 +2044,21 @@ private fun SelectedPlaceCard(
             .draggable(
                 orientation = Orientation.Vertical,
                 state = rememberDraggableState { dy ->
-                    fractionState.value = sheetFractionAfterDrag(fractionState.value, dy, travel())
+                    val rest = dragDismiss(dy)
+                    if (rest != 0f) fractionState.value = sheetFractionAfterDrag(fractionState.value, rest, travel())
                 },
-                onDragStarted = { settleJob[0]?.cancel() },
-                onDragStopped = { velocity -> settleAfter(velocity) },
-            )
+                onDragStarted = { settleJob[0]?.cancel(); dismissJob[0]?.cancel() },
+                onDragStopped = { velocity ->
+                    if (dismissOffset.floatValue > 0f) releaseDismiss(velocity)
+                    settleAfter(velocity)
+                },
+            ),
+    ) {
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .graphicsLayer { translationY = dismissOffset.floatValue }
+            .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
             .then(
                 if (colors.size >= 2) Modifier.background(Brush.linearGradient(colors))
                 else Modifier.background(colors.firstOrNull() ?: BANNER_FALLBACK_COLOR)
@@ -2298,6 +2365,7 @@ private fun SelectedPlaceCard(
                     .background(Color.White.copy(alpha = 0.55f), CircleShape),
             )
         }
+    }
     }
     }
     }
