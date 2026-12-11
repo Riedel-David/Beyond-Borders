@@ -7,7 +7,6 @@
     <string name="map_not_ready">O mapa ainda não está pronto</string>
     <string name="map_share_action">Partilhar</string>
     <string name="map_share_style_title">Estilo</string>
-    <string name="map_share_cancel">Cancelar</string>
     <string name="map_description">Mapa-múndi. Toca num lugar para o selecionar.</string>
     <string name="map_a11y_alternative">Também disponível no separador Passaporte e na pesquisa.</string>
 
@@ -64,14 +63,22 @@
 
     <!-- Share cards (drawn onto a canvas) -->
     <string name="share_style_bar_label">Barra de legenda</string>
-    <string name="share_style_bar_blurb">Logótipo e números em baixo</string>
     <string name="share_style_stamp_label">Selo no canto</string>
-    <string name="share_style_stamp_blurb">Selo pequeno no canto</string>
     <string name="share_style_stats_label">Cartão de números</string>
-    <string name="share_style_stats_blurb">Só os números, sem mapa</string>
+    <string name="share_stat_of">%1$d de %2$d</string>
+    <string name="share_style_visa_label">Mapa de vistos</string>
+    <string name="share_style_visa_off">Ative a vista de vistos no mapa para usar este estilo</string>
+    <string name="share_toggle_want">Mostrar países da lista de desejos</string>
+    <string name="share_toggle_legend">Mostrar legenda</string>
+    <string name="share_preview_description">Pré-visualização da imagem</string>
+    <plurals name="share_visa_free">
+        <item quantity="one">%1$d destino sem visto</item>
+        <item quantity="many">%1$d de destinos sem visto</item>
+        <item quantity="other">%1$d destinos sem visto</item>
+    </plurals>
     <string name="share_of_the_world_caps">DO MUNDO</string>
     <string name="share_of_the_world">do mundo</string>
-    <string name="share_stamp">%1$d%% · %2$d/%3$d</string>
+    <string name="share_stamp">%1$d%% · %2$d de %3$d</string>
     <plurals name="share_detail">
         <item quantity="one">%1$d de %2$d · %3$d continente</item>
         <item quantity="many">%1$d de %2$d · %3$d continentes</item>

@@ -7,7 +7,6 @@
     <string name="map_not_ready">El mapa aún no está listo</string>
     <string name="map_share_action">Compartir</string>
     <string name="map_share_style_title">Estilo</string>
-    <string name="map_share_cancel">Cancelar</string>
     <string name="map_description">Mapa del mundo. Toca un lugar para seleccionarlo.</string>
     <string name="map_a11y_alternative">También disponible en la pestaña Pasaporte y en la búsqueda.</string>
 
@@ -64,14 +63,22 @@
 
     <!-- Share cards (drawn onto a canvas) -->
     <string name="share_style_bar_label">Barra inferior</string>
-    <string name="share_style_bar_blurb">Logotipo y cifras abajo</string>
     <string name="share_style_stamp_label">Sello de esquina</string>
-    <string name="share_style_stamp_blurb">Sello pequeño en la esquina</string>
     <string name="share_style_stats_label">Tarjeta de estadísticas</string>
-    <string name="share_style_stats_blurb">Solo las cifras, sin mapa</string>
+    <string name="share_stat_of">%1$d de %2$d</string>
+    <string name="share_style_visa_label">Mapa de visados</string>
+    <string name="share_style_visa_off">Activa la vista de visados en el mapa para usar este estilo</string>
+    <string name="share_toggle_want">Mostrar países de la lista de deseos</string>
+    <string name="share_toggle_legend">Mostrar leyenda</string>
+    <string name="share_preview_description">Vista previa de la imagen</string>
+    <plurals name="share_visa_free">
+        <item quantity="one">%1$d destino sin visado</item>
+        <item quantity="many">%1$d de destinos sin visado</item>
+        <item quantity="other">%1$d destinos sin visado</item>
+    </plurals>
     <string name="share_of_the_world_caps">DEL MUNDO</string>
     <string name="share_of_the_world">del mundo</string>
-    <string name="share_stamp">%1$d%% · %2$d/%3$d</string>
+    <string name="share_stamp">%1$d%% · %2$d de %3$d</string>
     <plurals name="share_detail">
         <item quantity="one">%1$d de %2$d · %3$d continente</item>
         <item quantity="many">%1$d de %2$d · %3$d continentes</item>

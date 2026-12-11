@@ -4,6 +4,9 @@ import android.content.ComponentCallbacks2
 import android.content.res.Configuration
 import android.graphics.PointF
 import android.graphics.RectF
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
@@ -85,6 +88,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.layout.ContentScale
@@ -361,7 +365,9 @@ fun MapScreen(
     // pill used to live here too and was dropped: pinching back out is the gesture
     // everyone already knows, so the button only cost space.
     var controlsExpanded by rememberSaveable { mutableStateOf(false) }
-    var showShareStyleDialog by remember { mutableStateOf(false) }
+    // The map as it was when Share was tapped; non-null means the share sheet is open.
+    var shareFrozen by remember { mutableStateOf<ShareFrozen?>(null) }
+    var shareResnapping by remember { mutableStateOf(false) }
     // Local to this screen rather than hoisted: a failed share is a map-only
     // concern, and nothing else on this tab needs to post to it.
     val snackbarHostState = remember { SnackbarHostState() }
@@ -442,24 +448,41 @@ fun MapScreen(
         }
     }
 
-    fun shareStats() {
+    // What the snapshot shows decides the legend, whichever card style is picked.
+    // Only a lens that is really painting (registry loaded, no heatmap on top) counts.
+    val shareInfo = remember(palette, lens, visa, secondVisa, visaNoData, regionActive) {
+        ShareMapInfo(
+            visitedColor = palette.visited.toArgb(),
+            livedColor = palette.lived.toArgb(),
+            wishlistColor = palette.wishlist.toArgb(),
+            lens = if (lens && visa != null && !regionActive) {
+                ShareLens(
+                    bandCounts = combinedBandCounts(visa, secondVisa),
+                    bandColors = VisaBand.entries.associateWith { palette.visa.colorFor(it).toArgb() },
+                    noDataCount = visaNoData.size,
+                    noDataColor = palette.visa.noData.toArgb(),
+                )
+            } else {
+                null
+            },
+            regionActive = regionActive,
+        )
+    }
+
+    fun shareCard(frozen: ShareFrozen, style: ShareCardStyle, options: ShareOptions) {
         shareScope.launch {
-            runCatching { shareStatsCard(context, stats) }
-                .onFailure { reportShareFailure(::shareStats) }
+            runCatching { shareMapCard(context, frozen.bitmap, frozen.stats, style, options, frozen.info) }
+                .onFailure { reportShareFailure { shareCard(frozen, style, options) } }
         }
     }
 
-    fun shareSnapshot(style: ShareCardStyle) {
+    fun openShareSheet() {
         // The map's snapshot callback never fires while the style is still
         // loading, which otherwise left a tap doing nothing at all with no sign
         // anything was wrong.
-        val started = controller.snapshot { bitmap ->
-            shareScope.launch {
-                runCatching { shareMapSnapshot(context, bitmap, stats, style) }
-                    .onFailure { reportShareFailure { shareSnapshot(style) } }
-            }
-        }
-        if (!started) {
+        // A tap while a snapshot is already being taken is that same request again.
+        if (controller.snapshotBusy) return
+        fun notReady() {
             scope.launch {
                 snackbarHostState.showSnackbar(
                     message = resources.getString(R.string.map_not_ready),
@@ -467,6 +490,31 @@ fun MapScreen(
                 )
             }
         }
+        val started = controller.snapshot { bitmap ->
+            if (bitmap == null) {
+                notReady()
+            } else {
+                // The wish-list-free twin is captured at once, behind the open sheet, so
+                // the switch later flips between two held bitmaps instead of waiting on a
+                // snapshot. Without a wish list (or under a lens) the two would be the
+                // same picture, so one bitmap serves both.
+                val twin = wantVariantNeeded(stats, shareInfo)
+                shareFrozen = ShareFrozen(bitmap, stats, shareInfo, hidden = if (twin) null else bitmap, hiddenPending = twin)
+                if (twin) {
+                    val queued = controller.snapshot(hideWishlist = true) { hiddenBitmap ->
+                        val current = shareFrozen
+                        if (current == null || current.shown !== bitmap) {
+                            hiddenBitmap?.recycle()
+                        } else {
+                            // A failed twin leaves hidden null: the switch then falls back to a re-snapshot.
+                            shareFrozen = current.with(hidden = hiddenBitmap, hiddenPending = false)
+                        }
+                    }
+                    if (!queued) shareFrozen = shareFrozen?.with(hiddenPending = false)
+                }
+            }
+        }
+        if (!started) notReady()
     }
 
     // Switching the heatmap on mid-selection would otherwise leave a marking card
@@ -916,20 +964,51 @@ fun MapScreen(
                     contentDescription = stringResource(R.string.map_share_action),
                     onClick = {
                         viewModel.vibrate()
-                        showShareStyleDialog = true
+                        openShareSheet()
                     },
                 )
             }
         }
 
-        if (showShareStyleDialog) {
-            ShareStyleDialog(
-                onDismiss = { showShareStyleDialog = false },
-                onStylePicked = { style ->
-                    showShareStyleDialog = false
-                    // No map bitmap involved for the stats-only style, so there is
-                    // nothing to wait on the map controller for.
-                    if (style == ShareCardStyle.STATS_ONLY) shareStats() else shareSnapshot(style)
+        shareFrozen?.let { frozen ->
+            ShareSheet(
+                snapshot = frozen.bitmap,
+                stats = frozen.stats,
+                info = frozen.info,
+                wantHidden = frozen.wantHidden,
+                resnapping = shareResnapping || frozen.hiddenPending,
+                onWantChanged = { show ->
+                  val held = pickWantVariant(show, frozen.shown, frozen.hidden)
+                  if (held != null) {
+                    shareFrozen = shareFrozen?.with(bitmap = held, wantHidden = !show)
+                    true
+                  } else {
+                    // The map's own wish list colour is in the pixels, so the picture
+                    // is re-taken rather than recoloured; the sheet renders from
+                    // whichever bitmap it currently holds. False: could not start.
+                    val started = controller.snapshot(hideWishlist = !show) { bitmap ->
+                        shareResnapping = false
+                        if (bitmap != null) {
+                            shareFrozen = shareFrozen?.with(bitmap = bitmap, wantHidden = !show)
+                        }
+                    }
+                    if (started) {
+                        shareResnapping = true
+                    } else {
+                        scope.launch {
+                            snackbarHostState.showSnackbar(
+                                message = resources.getString(R.string.map_not_ready),
+                                duration = SnackbarDuration.Short,
+                            )
+                        }
+                    }
+                    started
+                  }
+                },
+                onDismiss = { shareFrozen?.recycleAll(); shareFrozen = null },
+                onShare = { style, options ->
+                    shareFrozen = null
+                    shareCard(frozen, style, options)
                 },
             )
         }
@@ -947,52 +1026,6 @@ fun MapScreen(
 
         if (showQuickAdd) QuickAddDialog(viewModel, onDismiss = { showQuickAdd = false })
     }
-}
-
-/**
- * Lets the user choose one of three share styles. Each row is a single clickable
- * target with label and blurb, meeting the 48 dp minimum without nested clicks.
- */
-@Composable
-private fun ShareStyleDialog(
-    onDismiss: () -> Unit,
-    onStylePicked: (ShareCardStyle) -> Unit,
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.map_share_style_title)) },
-        text = {
-            Column {
-                ShareCardStyle.entries.forEach { style ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .minimumInteractiveComponentSize()
-                            // Role, so TalkBack announces a button rather than an
-                            // unlabelled clickable — the same reason the passport
-                            // picker's rows carry one.
-                            .clickable(role = Role.Button) { onStylePicked(style) }
-                            .padding(vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                stringResource(style.labelRes),
-                                style = MaterialTheme.typography.bodyLarge,
-                                fontWeight = FontWeight.Medium,
-                            )
-                            Text(
-                                stringResource(style.blurbRes),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.map_share_cancel)) } },
-    )
 }
 
 /** Which region/grouping a tapped place belongs to, in the mode that was active. */
@@ -1020,6 +1053,9 @@ private fun regionInfoFor(
     }
 }
 
+private const val SNAPSHOT_SETTLE_MS = 1200L
+private const val SNAPSHOT_GIVE_UP_MS = 4000L
+
 /**
  * Holds the live [MapLibreMap] and [Style] so Compose can push state into a view
  * that finishes loading long after the first composition.
@@ -1029,6 +1065,13 @@ private fun regionInfoFor(
  */
 private class PlacesMapController {
     private var map: MapLibreMap? = null
+    private var mapView: MapView? = null
+    private var snapshotPending = false
+    // The wish list filter was put back by a snapshot, and no frame has shown it yet.
+    private var lastRestoreAt: Long? = null
+    private var lastSnapshotEndAt: Long? = null
+    private var cancelSnapshot: (() -> Unit)? = null
+    val snapshotBusy: Boolean get() = snapshotPending
     private var style: Style? = null
 
     private var appliedVisited: Set<String> = emptySet()
@@ -1072,8 +1115,9 @@ private class PlacesMapController {
         map?.animateCamera(CameraUpdateFactory.newCameraPosition(camera.toCameraPosition()), 600)
     }
 
-    fun attach(map: MapLibreMap) {
+    fun attach(map: MapLibreMap, view: MapView) {
         this.map = map
+        this.mapView = view
         mapReady = true
         // A new style is about to load (first load or a palette change); until it
         // lands, the old one belongs to layers the map is discarding.
@@ -1101,6 +1145,10 @@ private class PlacesMapController {
 
     fun detach() {
         map = null
+        // Ends a pending snapshot now: its posted callbacks must not touch the map
+        // that is being destroyed, and the busy flag must not outlive it.
+        cancelSnapshot?.invoke()
+        mapView = null
         mapReady = false
         style = null
     }
@@ -1275,9 +1323,68 @@ private class PlacesMapController {
      * first) closes the gap where the map could detach between the check and the
      * call.
      */
-    fun snapshot(onReady: (android.graphics.Bitmap) -> Unit): Boolean {
+    fun snapshot(hideWishlist: Boolean = false, onDone: (android.graphics.Bitmap?) -> Unit): Boolean {
         val map = map ?: return false
-        map.snapshot { bitmap -> onReady(bitmap) }
+        // One at a time: a second request while the wish list is hidden would capture
+        // (or restore) against the first one's state.
+        if (snapshotPending) return false
+        snapshotPending = true
+        val handler = Handler(Looper.getMainLooper())
+        // The share card's "Show wishlist countries" switch: the wish list fill layer is
+        // emptied for the snapshot and always put back in [finish], whichever way it ends.
+        val layer = if (hideWishlist && appliedWishlist.isNotEmpty()) {
+            style?.getLayerAs<FillLayer>(PlacesMapStyle.LAYER_WISHLIST)
+        } else {
+            null
+        }
+        // A snapshot straight after a restore would still capture the hidden state, so it
+        // waits for a rendered frame too, whatever it asks for itself.
+        val startedAt = SystemClock.uptimeMillis()
+        val needsWait = snapshotNeedsWait(layer != null, lastRestoreAt?.let { startedAt - it })
+        val framesRequired = snapshotFramesRequired(lastSnapshotEndAt?.let { startedAt - it })
+        var finished = false
+        val cleanups = mutableListOf<() -> Unit>()
+        fun finish(bitmap: android.graphics.Bitmap?) {
+            if (finished) return
+            finished = true
+            handler.removeCallbacksAndMessages(null)
+            cancelSnapshot = null
+            cleanups.forEach { runCatching(it) }
+            // Not on a map that has been detached since: its style may be gone.
+            if (this.map === map && layer != null) {
+                layer.setFilter(PlacesMapStyle.onlyPlaces(appliedWishlist))
+                lastRestoreAt = SystemClock.uptimeMillis()
+            }
+            snapshotPending = false
+            if (bitmap != null) lastSnapshotEndAt = SystemClock.uptimeMillis()
+            onDone(bitmap)
+        }
+        fun capture() {
+            if (finished) return
+            runCatching { map.snapshot { bitmap -> finish(bitmap) } }.onFailure { finish(null) }
+        }
+        cancelSnapshot = { finish(null) }
+        // Never leave the layer hidden: if the snapshot callback does not come, give up.
+        handler.postDelayed({ finish(null) }, SNAPSHOT_GIVE_UP_MS)
+        val view = mapView
+        if (!needsWait || view == null) {
+            capture()
+            return true
+        }
+        layer?.setFilter(PlacesMapStyle.noPlaces())
+        // setFilter only schedules the change: the fill is re-built on a worker thread
+        // and a snapshot taken at once still shows the old colour. Wait for a frame that
+        // started after the change and then for idle, with a timeout as the fallback.
+        val gate = SnapshotGate(framesRequired)
+        val willStart = MapView.OnWillStartRenderingFrameListener { gate.onFrameStart() }
+        val idle = MapView.OnDidBecomeIdleListener { if (gate.onIdle()) capture() }
+        view.addOnWillStartRenderingFrameListener(willStart)
+        view.addOnDidBecomeIdleListener(idle)
+        cleanups.add {
+            view.removeOnWillStartRenderingFrameListener(willStart)
+            view.removeOnDidBecomeIdleListener(idle)
+        }
+        handler.postDelayed({ if (gate.onTimeout()) capture() }, SNAPSHOT_SETTLE_MS)
         return true
     }
 }
@@ -1410,7 +1517,7 @@ private fun PlacesMapView(
         var disposed = false
         mapView.getMapAsync { map ->
             if (disposed) return@getMapAsync
-            controller.attach(map)
+            controller.attach(map, mapView)
             map.setStyle(PlacesMapStyle.builder(palette)) { style ->
                 if (disposed) return@setStyle
                 controller.onStyleLoaded(style)
@@ -1924,18 +2031,28 @@ private fun SelectedPlaceCard(
     val dismissJob = remember { arrayOfNulls<Job>(1) }
     val dismissThresholdPx = with(density) { (collapsedMax * SHEET_DISMISS_FRACTION).toPx() }
     val offScreenPx = with(density) { screenHeightDp.dp.toPx() }
+    val cardLeftPx = with(density) { collapsedMax.toPx() }
     // A settle belongs to the place it started on: never let one write the next place's state.
     DisposableEffect(place.code) { onDispose { settleJob[0]?.cancel(); dismissJob[0]?.cancel() } }
     fun animateDismissOffset(target: Float, velocityPxPerSec: Float, then: () -> Unit = {}) {
         dismissJob[0]?.cancel()
         dismissJob[0] = scope.launch {
+            var done = false
             animate(
                 initialValue = dismissOffset.floatValue,
                 targetValue = target,
                 initialVelocity = velocityPxPerSec,
                 animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow),
-            ) { v, _ -> dismissOffset.floatValue = v }
-            then()
+            ) { v, _ ->
+                dismissOffset.floatValue = v
+                // Dismiss only starts from the collapsed card, whose height is capped at
+                // collapsedMax, so that cap is never less than the card's real height.
+                // Deselect as soon as the card has left the screen's visible part, not when the
+                // spring finishes: it travels a whole screen height, the card is a fraction of
+                // that, so waiting left the outline up for the long invisible tail.
+                if (!done && target > 0f && v >= cardLeftPx) { done = true; then() }
+            }
+            if (!done) then()
         }
     }
     /** Finger lifted with the collapsed card pulled down: off the screen and deselected, or back. */
