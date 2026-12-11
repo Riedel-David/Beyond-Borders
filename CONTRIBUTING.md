@@ -6,7 +6,7 @@ Issues and pull requests are welcome. Before opening a PR:
 - `./gradlew :app:testDebugUnitTest` must be green and
   `./gradlew :app:lintDebug` must be clean. `main` is protected: a change lands through a pull
   request, and the `test` and `lint` checks must pass. CI also runs the Python tooling tests
-  (`python3 -m unittest discover -s tools/<visa|geo|advisory> -p 'test_*.py'`) and
+  (`python3 -m unittest discover -s tools/<visa|geo|advisory|ci> -p 'test_*.py'`) and
   `assembleRelease`.
 - The app is offline-first by design: no feature may *require* a network connection.
   `INTERNET` is used only by the visa updater (`data/visa/update/`) and the travel-advisory

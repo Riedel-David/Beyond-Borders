@@ -175,6 +175,17 @@
     <string name="settings_source_us">Держдепартамент США (суспільне надбання)</string>
     <string name="settings_source_uk">Міністерство закордонних справ Великобританії (FCDO). Contains public sector information licensed under the Open Government Licence v3.0.</string>
     <string name="settings_source_de">Reise- und Sicherheitshinweise: Auswärtiges Amt. Показано: рівень попередження, короткий напис, дату і до трьох власних речень, що не радять їхати, дослівно.</string>
+    <string name="settings_source_climate">Клімат</string>
+    <string name="settings_source_climate_body">Climatic Research Unit, University of East Anglia: CRU-CY і CRU TS v4.10, середні значення за 1991–2020; межі регіонів із Natural Earth (суспільне надбання). База даних за Open Database License 1.0, вміст за Database Contents License 1.0.</string>
+    <string name="settings_source_facts">Дані про країни</string>
+    <string name="settings_source_facts_body">Часові пояси: база tz IANA (суспільне надбання). Валюти й мови: Unicode CLDR, Copyright Unicode, Inc. (Unicode License v3). Екстрені номери, розетки, бік руху, телефонні коди: Wikidata (CC0). Свята: python-holidays (MIT).</string>
+    <string name="settings_source_entry">Посилання про в’їзд</string>
+    <string name="settings_source_entry_body">Лише вебадреси з порад британського FCDO (contains public sector information licensed under the Open Government Licence v3.0), англійської Вікіпедії (CC BY-SA 4.0) і Wikidata (CC0).</string>
+    <string name="settings_source_vaccines">Рекомендації щодо вакцинації</string>
+    <string name="settings_source_vaccines_body">UKHSA TravelHealthPro. Contains public sector information licensed under the Open Government Licence v3.0. Адаптовано до загальних категорій; схвалення з боку UKHSA не мається на увазі. Не є медичною порадою.</string>
+    <string name="settings_notices_full">Повні повідомлення</string>
+    <string name="settings_notices_unicode">Текст ліцензії Unicode</string>
+    <string name="settings_notices_unavailable">Не вдалося прочитати текст.</string>
     <string name="settings_licence_libraries">Бібліотеки</string>
 
     <!-- Backup transfer results -->

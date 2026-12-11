@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.Checkbox
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
@@ -65,6 +66,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
+import com.riedel.beyondborders.settings.UnitPreference
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -101,6 +107,7 @@ import com.riedel.beyondborders.settings.MapHue
 import com.riedel.beyondborders.settings.MapSlot
 import com.riedel.beyondborders.settings.PassportSlot
 import com.riedel.beyondborders.settings.ThemeMode
+import com.riedel.beyondborders.settings.VaccineId
 import com.riedel.beyondborders.ui.UiText
 import com.riedel.beyondborders.ui.asString
 import com.riedel.beyondborders.ui.openPlayStorePage
@@ -160,6 +167,8 @@ fun SettingsScreen(
     val visaCheck by viewModel.visaCheck.collectAsStateWithLifecycle()
     val lastBackupAt by viewModel.lastBackupAt.collectAsStateWithLifecycle()
     val visaAutoUpdate by viewModel.visaAutoUpdate.collectAsStateWithLifecycle()
+    val vaccines by viewModel.vaccines.collectAsStateWithLifecycle()
+    val unitPreference by viewModel.unitPreference.collectAsStateWithLifecycle()
     val advisoryAsOf by viewModel.advisoryAsOf.collectAsStateWithLifecycle()
     val snapshotAvailable by viewModel.snapshotAvailable.collectAsStateWithLifecycle()
     val reset by viewModel.reset.collectAsStateWithLifecycle()
@@ -211,6 +220,29 @@ fun SettingsScreen(
                     onChange = viewModel::setPureBlack,
                 )
             }
+
+            Spacer(Modifier.height(16.dp))
+            Text(stringResource(R.string.settings_units_title), style = MaterialTheme.typography.titleSmall)
+            Text(
+                stringResource(R.string.settings_units_detail),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 2.dp, bottom = 8.dp),
+            )
+            ChoiceRow(
+                options = UnitPreference.entries,
+                selected = unitPreference,
+                label = { pref ->
+                    stringResource(
+                        when (pref) {
+                            UnitPreference.AUTOMATIC -> R.string.settings_units_automatic
+                            UnitPreference.METRIC -> R.string.settings_units_metric
+                            UnitPreference.IMPERIAL -> R.string.settings_units_imperial
+                        },
+                    )
+                },
+                onSelect = viewModel::setUnitPreference,
+            )
         }
 
         Section(
@@ -549,6 +581,27 @@ fun SettingsScreen(
             }
         }
 
+        var vaccinesOpen by rememberSaveable { mutableStateOf(false) }
+        Section(stringResource(R.string.vaccines_title), null, showTitle = false) {
+            VaccineHeader(
+                title = stringResource(R.string.vaccines_title),
+                summary = stringResource(R.string.vaccines_ticked_count, vaccines.size, VaccineId.entries.size),
+                expanded = vaccinesOpen,
+                onToggle = { vaccinesOpen = !vaccinesOpen },
+            )
+            if (vaccinesOpen) {
+                Text(
+                    stringResource(R.string.vaccines_detail),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 4.dp, bottom = 10.dp),
+                )
+                VaccineId.entries.forEach { id ->
+                    VaccineRow(stringResource(vaccineLabelRes(id)), id in vaccines) { viewModel.setVaccine(id, it) }
+                }
+            }
+        }
+
         Section(stringResource(R.string.settings_data_title), null) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilledTonalButton(
@@ -745,6 +798,67 @@ fun SettingsScreen(
     }
 }
 
+/** The collapsible header: title and count on the left, a caret on the right, one 48dp+ target. */
+@Composable
+private fun VaccineHeader(title: String, summary: String, expanded: Boolean, onToggle: () -> Unit) {
+    val stateText = stringResource(if (expanded) R.string.vaccines_state_expanded else R.string.vaccines_state_collapsed)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.medium)
+            .clickable(onClickLabel = null, role = Role.Button, onClick = onToggle)
+            .semantics(mergeDescendants = true) { stateDescription = stateText }
+            .heightIn(min = 48.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text(summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Icon(
+            Icons.Filled.KeyboardArrowDown,
+            contentDescription = null,
+            modifier = Modifier.rotate(if (expanded) 180f else 0f),
+        )
+    }
+}
+
+/** One "I have this" row; the whole row toggles, the checkbox inside is display only. */
+@Composable
+private fun VaccineRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.medium)
+            .toggleable(value = checked, role = Role.Checkbox, onValueChange = onChange)
+            .heightIn(min = 48.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Checkbox(checked = checked, onCheckedChange = null)
+        Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 12.dp))
+    }
+}
+
+internal fun vaccineLabelRes(id: VaccineId): Int = when (id) {
+    VaccineId.HEPATITIS_A -> R.string.vaccine_hepatitis_a
+    VaccineId.HEPATITIS_B -> R.string.vaccine_hepatitis_b
+    VaccineId.TYPHOID -> R.string.vaccine_typhoid
+    VaccineId.YELLOW_FEVER -> R.string.vaccine_yellow_fever
+    VaccineId.RABIES -> R.string.vaccine_rabies
+    VaccineId.JAPANESE_ENCEPHALITIS -> R.string.vaccine_japanese_encephalitis
+    VaccineId.TICK_BORNE_ENCEPHALITIS -> R.string.vaccine_tick_borne_encephalitis
+    VaccineId.MENINGOCOCCAL -> R.string.vaccine_meningococcal
+    VaccineId.CHOLERA -> R.string.vaccine_cholera
+    VaccineId.DENGUE -> R.string.vaccine_dengue
+    VaccineId.CHIKUNGUNYA -> R.string.vaccine_chikungunya
+    VaccineId.POLIO -> R.string.vaccine_polio
+    VaccineId.TUBERCULOSIS -> R.string.vaccine_tuberculosis
+    VaccineId.MMR -> R.string.vaccine_mmr
+    VaccineId.TETANUS_DIPHTHERIA_PERTUSSIS -> R.string.vaccine_tdap
+    VaccineId.COVID_19 -> R.string.vaccine_covid_19
+    VaccineId.INFLUENZA -> R.string.vaccine_influenza
+}
+
 @Composable
 private fun Section(
     title: String,
@@ -752,6 +866,7 @@ private fun Section(
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
     titleColor: Color = MaterialTheme.colorScheme.onSurface,
     border: BorderStroke? = null,
+    showTitle: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     Card(
@@ -760,13 +875,15 @@ private fun Section(
         border = border,
     ) {
         Column(Modifier.padding(16.dp)) {
-            Text(
+            if (showTitle) Text(
                 title,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = titleColor,
             )
-            if (detail != null) {
+            if (!showTitle) {
+                // the caller draws its own header
+            } else if (detail != null) {
                 Text(
                     detail,
                     style = MaterialTheme.typography.bodySmall,

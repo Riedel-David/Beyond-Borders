@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sheet_section_weather">Clima</string>
+    <string name="sheet_weather_temp_range">Temperatura: de %1$s a %2$s</string>
+    <string name="sheet_weather_rain_range">Chuva por mês: de %1$s a %2$s</string>
+    <string name="sheet_weather_varies">Varia conforme a região: são médias nacionais, então montanhas, litorais e países grandes podem ser diferentes.</string>
+    <string name="sheet_section_emergency">Números de emergência</string>
+    <string name="sheet_section_plugs">Tipos de tomada</string>
+    <string name="sheet_section_money">Dinheiro</string>
+    <string name="sheet_section_basics">Informações básicas</string>
+    <string name="sheet_basics_timezone">Fuso horário</string>
+    <string name="sheet_tz_and_others">%1$s e outros</string>
+    <string name="sheet_basics_driving">Lado da direção</string>
+    <string name="sheet_driving_left">Esquerda</string>
+    <string name="sheet_driving_right">Direita</string>
+    <string name="sheet_basics_calling">Código de discagem</string>
+    <string name="sheet_basics_languages">Idiomas oficiais</string>
+    <string name="sheet_section_holidays">Feriados</string>
+    <string name="sheet_holidays_lang">Os nomes dos feriados estão em %1$s.</string>
+    <string name="sheet_footer_advisory">Avisos de viagem: dados de %1$s</string>
+    <string name="sheet_footer_climate">Clima: Climatic Research Unit, University of East Anglia (CRU-CY v4.10, médias de 1991-2020), ODbL 1.0, opendatacommons.org/licenses/odbl/1-0/</string>
+    <string name="sheet_footer_climate_regions">Clima: Climatic Research Unit, University of East Anglia (CRU TS v4.10, médias de 1991-2020), ODbL 1.0, opendatacommons.org/licenses/odbl/1-0/</string>
+    <string name="sheet_weather_readout">%1$s: %2$s, %3$s de chuva</string>
+    <string name="sheet_holidays_soon">Nos próximos 7 dias</string>
+    <string name="sheet_holidays_none">Nenhum feriado nos próximos 7 dias</string>
+    <string name="sheet_holidays_show_all">Mostrar os %1$d feriados deste ano</string>
+    <string name="sheet_holidays_hide">Ocultar a lista</string>
+    <string name="sheet_plug_type">Tipo %1$s</string>
+    <string name="sheet_plug_fits">Suas tomadas servem (tipo %1$s)</string>
+    <string name="sheet_plug_adapter">Você provavelmente vai precisar de um adaptador</string>
+    <string name="sheet_plug_voltage">A tensão e a frequência não estão nos nossos dados. Confira se seus aparelhos aceitam a tensão local (muitos carregadores indicam 110-240 V) antes de ligar.</string>
+    <string name="sheet_tz_local">Hora local %1$s, %2$s</string>
+    <string name="sheet_entry_apply">Solicitar ou registrar-se on-line</string>
+    <string name="sheet_entry_open_desc">Solicitar ou registrar-se on-line em %1$s, abre no navegador</string>
+    <string name="sheet_footer_entry">Links de entrada: UK FCDO, Wikipedia, Wikidata</string>
+</resources>

@@ -175,6 +175,17 @@
     <string name="settings_source_us">Госдепартамент США (общественное достояние)</string>
     <string name="settings_source_uk">Министерство иностранных дел Великобритании (FCDO). Contains public sector information licensed under the Open Government Licence v3.0.</string>
     <string name="settings_source_de">Reise- und Sicherheitshinweise: Auswärtiges Amt. Показываются: уровень предупреждения, краткая метка, дата и до трёх собственных предложений, не советующих ехать, дословно.</string>
+    <string name="settings_source_climate">Климат</string>
+    <string name="settings_source_climate_body">Climatic Research Unit, University of East Anglia: CRU-CY и CRU TS v4.10, средние значения за 1991–2020; границы регионов из Natural Earth (общественное достояние). База данных под Open Database License 1.0, содержимое под Database Contents License 1.0.</string>
+    <string name="settings_source_facts">Сведения о странах</string>
+    <string name="settings_source_facts_body">Часовые пояса: база tz IANA (общественное достояние). Валюты и языки: Unicode CLDR, Copyright Unicode, Inc. (Unicode License v3). Экстренные номера, розетки, сторона движения, телефонные коды: Wikidata (CC0). Праздники: python-holidays (MIT).</string>
+    <string name="settings_source_entry">Ссылки о въезде</string>
+    <string name="settings_source_entry_body">Только веб-адреса из рекомендаций британского FCDO (contains public sector information licensed under the Open Government Licence v3.0), английской Википедии (CC BY-SA 4.0) и Wikidata (CC0).</string>
+    <string name="settings_source_vaccines">Рекомендации по вакцинации</string>
+    <string name="settings_source_vaccines_body">UKHSA TravelHealthPro. Contains public sector information licensed under the Open Government Licence v3.0. Адаптировано до общих категорий; одобрение со стороны UKHSA не подразумевается. Не является медицинской консультацией.</string>
+    <string name="settings_notices_full">Полные уведомления</string>
+    <string name="settings_notices_unicode">Текст лицензии Unicode</string>
+    <string name="settings_notices_unavailable">Не удалось прочитать текст.</string>
     <string name="settings_licence_libraries">Библиотеки</string>
 
     <!-- Backup transfer results -->

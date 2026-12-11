@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sheet_role_police">Polizei</string>
+    <string name="sheet_role_fire">Feuerwehr</string>
+    <string name="sheet_role_ambulance">Rettungsdienst</string>
+</resources>

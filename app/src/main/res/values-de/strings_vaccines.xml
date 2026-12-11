@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Machine-made German draft: needs a proofread by a native speaker. -->
+<resources>
+    <!-- Settings: personal vaccination checklist (device-only) -->
+    <string name="vaccines_title">Impfungen</string>
+    <string name="vaccines_detail">Deine eigene Übersicht, nur auf diesem Gerät gespeichert: nicht gesichert, nicht exportiert, mit „Alles löschen“ entfernt. Keine medizinische Beratung; frage Ärztin, Arzt oder Tropeninstitut, welche Impfungen du brauchst.</string>
+    <string name="vaccine_hepatitis_a">Hepatitis A</string>
+    <string name="vaccine_hepatitis_b">Hepatitis B</string>
+    <string name="vaccine_typhoid">Typhus</string>
+    <string name="vaccine_yellow_fever">Gelbfieber</string>
+    <string name="vaccine_rabies">Tollwut</string>
+    <string name="vaccine_japanese_encephalitis">Japanische Enzephalitis</string>
+    <string name="vaccine_tick_borne_encephalitis">FSME (Frühsommer-Meningoenzephalitis)</string>
+    <string name="vaccine_meningococcal">Meningokokken</string>
+    <string name="vaccine_cholera">Cholera</string>
+    <string name="vaccine_polio">Polio</string>
+    <string name="vaccine_mmr">Masern, Mumps, Röteln (MMR)</string>
+    <string name="vaccine_tdap">Tetanus, Diphtherie, Keuchhusten</string>
+    <string name="vaccine_covid_19">COVID-19</string>
+    <string name="vaccine_influenza">Grippe (Influenza)</string>
+</resources>

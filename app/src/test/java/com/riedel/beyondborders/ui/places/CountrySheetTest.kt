@@ -8,33 +8,56 @@ import org.junit.Test
 class CountrySheetTest {
     @Test
     fun `collapsed card under the visa lens shows only the visa answer`() {
-        val s = countryCardSections(lens = true, expanded = false, hasRequirement = true, advisoryApplies = true)
-        assertEquals(CountryCardSections(statusChips = false, visaSummary = true, visaDetail = false, advisory = false), s)
+        assertEquals(listOf(SheetSectionId.VISA), countryCardSections(lens = true, expanded = false, advisoryApplies = true))
     }
 
     @Test
     fun `collapsed card without the lens shows only the status chips`() {
-        val s = countryCardSections(lens = false, expanded = false, hasRequirement = true, advisoryApplies = true)
-        assertEquals(CountryCardSections(statusChips = true, visaSummary = false, visaDetail = false, advisory = false), s)
+        assertEquals(listOf(SheetSectionId.STATUS), countryCardSections(lens = false, expanded = false, advisoryApplies = true))
     }
 
     @Test
-    fun `expanded sheet shows chips and visa detail whichever lens is on`() {
+    fun `expanded sheet reads the status chips, then visa, then advisory whichever lens is on`() {
         for (lens in listOf(true, false)) {
-            val s = countryCardSections(lens, expanded = true, hasRequirement = true, advisoryApplies = true)
-            assertTrue(s.statusChips && s.visaSummary && s.visaDetail)
+            assertEquals(
+                listOf(SheetSectionId.STATUS, SheetSectionId.VISA, SheetSectionId.ADVISORY, SheetSectionId.FOOTER),
+                countryCardSections(lens, expanded = true, advisoryApplies = true),
+            )
         }
     }
 
     @Test
-    fun `expanded sheet shows its own advisory only when there is no requirement to carry it`() {
-        assertTrue(countryCardSections(false, true, hasRequirement = false, advisoryApplies = true).advisory)
-        assertFalse(countryCardSections(false, true, hasRequirement = true, advisoryApplies = true).advisory)
+    fun `expanded sheet drops the advisory for the home country and keeps the rest in order`() {
+        assertEquals(
+            listOf(SheetSectionId.STATUS, SheetSectionId.VISA, SheetSectionId.FOOTER),
+            countryCardSections(false, expanded = true, advisoryApplies = false),
+        )
     }
 
     @Test
-    fun `expanded sheet hides the advisory for the home country`() {
-        assertFalse(countryCardSections(false, true, hasRequirement = false, advisoryApplies = false).advisory)
+    fun `data blocks follow the advisory in order and the footer closes the sheet`() {
+        val info = listOf(SheetSectionId.WEATHER, SheetSectionId.PLUGS, SheetSectionId.HOLIDAYS)
+        assertEquals(
+            listOf(SheetSectionId.STATUS, SheetSectionId.VISA, SheetSectionId.ADVISORY) + info + SheetSectionId.FOOTER,
+            countryCardSections(true, expanded = true, advisoryApplies = true, info = info),
+        )
+    }
+
+    @Test
+    fun `the collapsed card never carries data blocks or the footer`() {
+        val info = listOf(SheetSectionId.WEATHER)
+        for (lens in listOf(true, false)) {
+            val c = countryCardSections(lens, expanded = false, advisoryApplies = true, info = info)
+            assertFalse(SheetSectionId.WEATHER in c)
+            assertFalse(SheetSectionId.FOOTER in c)
+        }
+    }
+
+    @Test
+    fun `the collapsed card never carries the advisory`() {
+        for (lens in listOf(true, false)) {
+            assertFalse(SheetSectionId.ADVISORY in countryCardSections(lens, expanded = false, advisoryApplies = true))
+        }
     }
 
     @Test

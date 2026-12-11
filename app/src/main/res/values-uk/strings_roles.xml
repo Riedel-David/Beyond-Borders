@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sheet_role_police">Поліція</string>
+    <string name="sheet_role_fire">Пожежна служба</string>
+    <string name="sheet_role_ambulance">Швидка допомога</string>
+</resources>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings: unit system for the weather section, collapsible vaccination header -->
+    <string name="settings_units_title">Units</string>
+    <string name="settings_units_detail">Applies to the weather section: °C and mm, or °F and inches.</string>
+    <string name="settings_units_automatic">Automatic</string>
+    <string name="settings_units_metric">Metric</string>
+    <string name="settings_units_imperial">Imperial</string>
+    <string name="vaccines_ticked_count">%1$d of %2$d ticked</string>
+    <string name="vaccines_state_expanded">Expanded</string>
+    <string name="vaccines_state_collapsed">Collapsed</string>
+</resources>

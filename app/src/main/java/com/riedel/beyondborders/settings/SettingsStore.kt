@@ -5,6 +5,7 @@ import androidx.core.content.edit
 import com.riedel.beyondborders.core.Uuid
 import java.time.Instant
 import java.time.LocalDate
+import java.util.Locale
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -219,6 +220,9 @@ class SettingsStore(context: Context) {
         _collapsedHeaders.value = emptySet()
         _seenAchievements.value = null
         _lastBackupAt.value = null
+        _vaccines.value = emptySet()
+        _unitPreference.value = UnitPreference.AUTOMATIC
+        _unitSystem.value = resolveUnitSystem(UnitPreference.AUTOMATIC, Locale.getDefault())
         // Not clear(): the review answer survives "Delete everything". The user has
         // already told us whether they want to be asked, and wiping the data is not a
         // reason to ask again.
@@ -354,6 +358,42 @@ class SettingsStore(context: Context) {
         prefs.edit { putStringSet(KEY_SEEN_ACHIEVEMENTS, ids) }
     }
 
+    /**
+     * Vaccines the user has ticked in Settings. Health data, so it stays on this device:
+     * the settings file is excluded from Auto Backup and device transfer (backup_rules.xml,
+     * data_extraction_rules.xml, guarded by BackupRulesTest), it is not in the JSON export
+     * or the staged cloud snapshot (both are built from the places only), and [resetAll]
+     * removes the key because it is not in [KEPT_KEYS]. Only Settings writes it; the
+     * country sheet reads it. No "empty means clean up" rule touches it.
+     */
+    private val _vaccines = MutableStateFlow(parseVaccines(prefs.getStringSet(KEY_VACCINES, null)))
+    val vaccines: StateFlow<Set<VaccineId>> = _vaccines.asStateFlow()
+
+    fun setVaccine(id: VaccineId, held: Boolean) {
+        val next = withVaccine(_vaccines.value, id, held)
+        _vaccines.value = next
+        // An empty set removes the key rather than leaving an empty entry behind.
+        prefs.edit { if (next.isEmpty()) remove(KEY_VACCINES) else putStringSet(KEY_VACCINES, encodeVaccines(next)) }
+    }
+
+    /**
+     * Metric or imperial for the weather section. [unitPreference] is what Settings shows
+     * (an absent key is Automatic); [unitSystem] is what the country sheet reads, resolved
+     * against the phone's region when the store is built and on every change. Only Settings
+     * writes it; [resetAll] removes the key (it is a display setting like the theme, not in
+     * [KEPT_KEYS]) and sets both flows back to Automatic.
+     */
+    private val _unitPreference = MutableStateFlow(parseUnitPreference(prefs.getString(KEY_UNIT_SYSTEM, null)))
+    val unitPreference: StateFlow<UnitPreference> = _unitPreference.asStateFlow()
+    private val _unitSystem = MutableStateFlow(resolveUnitSystem(_unitPreference.value, Locale.getDefault()))
+    val unitSystem: StateFlow<UnitSystem> = _unitSystem.asStateFlow()
+
+    fun setUnitPreference(value: UnitPreference) {
+        _unitPreference.value = value
+        _unitSystem.value = resolveUnitSystem(value, Locale.getDefault())
+        prefs.edit { if (value == UnitPreference.AUTOMATIC) remove(KEY_UNIT_SYSTEM) else putString(KEY_UNIT_SYSTEM, value.name) }
+    }
+
     fun setThemeMode(mode: ThemeMode) {
         _themeMode.value = mode
         prefs.edit { putString(KEY_THEME, mode.name) }
@@ -431,6 +471,8 @@ class SettingsStore(context: Context) {
         const val KEY_PARTNER_NATIONALITY = "partner_nationality"
         const val KEY_EXPIRY_PREFIX = "passport_expiry_"
         const val KEY_COLLAPSED_HEADERS = "collapsed_headers"
+        const val KEY_VACCINES = "vaccines_held"
+        const val KEY_UNIT_SYSTEM = "unit_system"
         const val KEY_SEEN_ACHIEVEMENTS = "seen_achievements"
         const val KEY_LAST_BACKUP_AT = "last_backup_at"
         const val KEY_DEVICE_ID = "device_id"

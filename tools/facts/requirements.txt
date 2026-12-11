@@ -1,0 +1,3 @@
+# Pinned: facts-refresh.yml installs exactly this. Bump by hand (or Dependabot) together with a green run.
+holidays==0.110
+python-dateutil==4.0.0

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vaccine_dengue">Dengue</string>
+    <string name="vaccine_chikungunya">Chikungunya</string>
+    <string name="vaccine_tuberculosis">Tuberkulose</string>
+    <string name="vaccine_adv_summary_all">Alle empfohlenen Impfungen angehakt</string>
+    <string name="vaccine_adv_summary_missing">Empfohlene Impfungen nicht angehakt: %1$d</string>
+    <string name="vaccine_adv_tier_required">Impfnachweis kann verlangt werden</string>
+    <string name="vaccine_adv_tier_most">Für die meisten Reisenden empfohlen</string>
+    <string name="vaccine_adv_tier_some">Zu erwägen, je nach Reise</string>
+    <string name="vaccine_adv_required_hint">z. B. Gelbfieber-Nachweis bei Einreise aus einem Risikoland; Nachweise für Polio und Meningokokken können bei der Ausreise oder für Pilger gelten</string>
+    <string name="vaccine_adv_note_yellow_fever">Bei Einreise aus einem Gelbfieber-Risikoland</string>
+    <string name="vaccine_adv_note_other">Ein Impfnachweis kann verlangt werden, siehe die offizielle Seite</string>
+    <string name="vaccine_adv_regional">Empfehlung je nach Region verschieden</string>
+    <string name="vaccine_adv_general">Allgemeine Hinweise; sie hängen von Region, Jahreszeit und deiner Gesundheit ab und sind keine medizinische Beratung. Frag eine Ärztin, einen Arzt oder eine Reisemedizin-Praxis.</string>
+    <string name="vaccine_adv_link">Mehr bei TravelHealthPro</string>
+    <string name="vaccine_adv_link_desc">Mehr bei TravelHealthPro, öffnet im Browser</string>
+    <string name="vaccine_adv_credit">Impfhinweise: UKHSA TravelHealthPro, Stand %1$s. Contains public sector information licensed under the Open Government Licence v3.0, nationalarchives.gov.uk/doc/open-government-licence/version/3/</string>
+    <string name="vaccine_adv_chip_ticked">%1$s, %2$s, angehakt</string>
+    <string name="vaccine_adv_chip_not_ticked">%1$s, %2$s, nicht angehakt</string>
+</resources>

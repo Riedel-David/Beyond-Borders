@@ -1,0 +1,196 @@
+name: Vaccine advice refresh
+
+# Monthly rebuild of the bundled per-country vaccine advice (app/src/main/assets/vaccines.json,
+# tools/vaccines/build_vaccines.py): which vaccines UKHSA TravelHealthPro lists under its fixed tiers (Certificate
+# requirements, Most travellers, Some travellers) on each country page (OGL v3.0), as ids from a closed list, a
+# "regional" flag and the page URL. Ids and flags only, no site text. Sources and licence: tools/vaccines/ATTRIBUTION.txt.
+# The crawl is sequential with a one second delay and honours robots.txt (about 262 pages, roughly 10 minutes).
+#
+# Like vaccines-refresh.yml it opens one data/vaccines-YYYY-MM-DD pull request, only when the rebuilt file differs
+# from main in more than the dates that move on every build (tools/vaccines/data_pr.py; a file older than 90 days is
+# renewed regardless), closes an older open one, and arms auto-merge (tools/ci/enable_auto_merge.sh) unless the
+# PR looks unusual. Merging does NOT release anything.
+#
+# The review gate (tools/vaccines/gate.py): any country whose certificate-requirement list changed, more than 25
+# countries changed, or no previous file at all makes the build exit 3: the file is written and the PR opens, but it
+# is held for a human. A crawl under 200 pages, pages that parse to no tier, a heading mapped to two ids, a coverage
+# collapse against main's file or an output failing the sanity checks exits 1: nothing is written, the job goes red
+# and the failure issue opens.
+#
+# Repo settings needed: see visa-refresh.yml (Actions may create pull requests; Allow auto-merge). A PR opened
+# with GITHUB_TOKEN does not trigger pull_request workflows, so the checks are started with `gh workflow run`.
+on:
+  schedule:
+    - cron: "30 8 4 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vaccines-refresh
+  cancel-in-progress: false
+
+jobs:
+  pull-request:
+    # A dispatch from another ref must not open a PR against main.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    outputs:
+      error: ${{ steps.explain.outputs.error }}
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The build overwrites the bundled file, so main's copy is kept aside to compare against. The build reads
+      # the same file as its "previous" before it writes.
+      - name: Rebuild vaccines.json
+        run: |
+          set -o pipefail  # the build's exit code must survive the tee
+          git show HEAD:app/src/main/assets/vaccines.json > "$RUNNER_TEMP/main-vaccines.json" 2>/dev/null || rm -f "$RUNNER_TEMP/main-vaccines.json"
+          python3 -I -m unittest discover -s tools/vaccines -p 'test_*.py'
+          RC=0
+          python3 -I tools/vaccines/build_vaccines.py --hold-out "$RUNNER_TEMP/hold-gate.txt" 2>&1 | tee "$RUNNER_TEMP/build.log" || RC=$?
+          # 3 = written, but the gate wants a human: carry on, the PR is held. Anything else is a failure.
+          if [ "$RC" = 3 ]; then
+            echo "The review gate tripped: the data PR will be held." >> "$GITHUB_STEP_SUMMARY"
+          elif [ "$RC" != 0 ]; then
+            exit "$RC"
+          fi
+
+      - name: Show the build's warnings
+        if: always()
+        run: |
+          { echo '### Vaccine build warnings'; echo '```'; grep -h '^WARNING:\|^vaccines:' "$RUNNER_TEMP/build.log" 2>/dev/null | tr -d '`' | cut -c1-300 | head -n 60; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Decide whether anything changed
+        id: diff
+        run: |
+          OLD="$RUNNER_TEMP/main-vaccines.json"
+          [ -f "$OLD" ] || OLD=/nonexistent
+          changed="$(python3 -I tools/vaccines/data_pr.py changed "$OLD" app/src/main/assets/vaccines.json)"
+          echo "changed=$changed" >> "$GITHUB_OUTPUT"
+          if [ "$changed" = false ]; then
+            echo "No change in the vaccine advice data." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Close stale data pull requests
+        if: steps.diff.outputs.changed == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh pr list --state open --json number,headRefName \
+            --jq '.[] | select(.headRefName | startswith("data/vaccines-")) | .number' |
+          while read -r N; do
+            gh pr close "$N" --delete-branch --comment "Data on main now matches the latest sources."
+          done
+
+      - name: Open or update the data pull request
+        if: steps.diff.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          BRANCH="data/vaccines-$(date -u +%F)"
+          OLD="$RUNNER_TEMP/main-vaccines.json"
+          [ -f "$OLD" ] || OLD=/nonexistent
+          {
+            echo "Monthly refresh of the bundled vaccine advice (UKHSA TravelHealthPro country pages, OGL v3.0; ids and flags only). Shipped as built; no app-side curation."
+            echo
+            echo "Merging does not release anything. Rows that differ from main:"
+            echo
+            echo '```'
+            python3 -I tools/vaccines/data_pr.py body "$OLD" app/src/main/assets/vaccines.json
+            echo '```'
+          } > "$RUNNER_TEMP/body.md"
+
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git checkout -B "$BRANCH"
+          git add app/src/main/assets/vaccines.json
+          git commit -m "Refresh the bundled vaccine advice from the latest TravelHealthPro pages"
+          git push --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$BRANCH"
+
+          # One data PR at a time: close older ones (and drop their branches).
+          gh pr list --state open --json number,headRefName \
+            --jq '.[] | select((.headRefName | startswith("data/vaccines-")) and .headRefName != "'"$BRANCH"'") | .number' |
+          while read -r N; do
+            gh pr close "$N" --delete-branch --comment "Superseded by $BRANCH."
+          done
+
+          # Same hold check as the visa PR: it appends this month's warning set to the body (the baseline block
+          # next month reads) and holds on warnings absent from the last MERGED vaccines PR, or on more than 100
+          # changed rows. A baseline that cannot be read holds on any warning.
+          if ! gh pr list --state merged --base main --search 'head:data/vaccines-' --limit 10 --json body,mergedAt,headRefName --jq '[.[] | select(.headRefName | startswith("data/vaccines-"))]' > "$RUNNER_TEMP/prev-prs.json"; then
+            echo "::notice::Could not read the previous merged vaccines data PR; any build warning will hold this PR."
+            echo '[]' > "$RUNNER_TEMP/prev-prs.json"
+          fi
+          python3 -I tools/ci/auto_merge_hold.py visa "$RUNNER_TEMP/body.md" "$RUNNER_TEMP/build.log" --baseline "$RUNNER_TEMP/prev-prs.json" > "$RUNNER_TEMP/hold-am.txt" || echo "the hold check crashed" > "$RUNNER_TEMP/hold-am.txt"
+          # The gate's own marker wins: it is always a reason to hold, whatever the baseline says.
+          if [ -s "$RUNNER_TEMP/hold-gate.txt" ]; then
+            cp "$RUNNER_TEMP/hold-gate.txt" "$RUNNER_TEMP/hold.txt"
+          else
+            cp "$RUNNER_TEMP/hold-am.txt" "$RUNNER_TEMP/hold.txt"
+          fi
+
+          if [ -n "$(gh pr list --state open --head "$BRANCH" --json number --jq '.[].number')" ]; then
+            gh pr edit "$BRANCH" --body-file "$RUNNER_TEMP/body.md"
+          else
+            gh pr create --head "$BRANCH" --base main \
+              --title "Vaccine advice data refresh $(date -u +%F)" --body-file "$RUNNER_TEMP/body.md"
+          fi
+
+          # Start the required checks on the pushed head commit.
+          gh workflow run ci.yml --ref "$BRANCH"
+
+          # Data PRs only. A PR that looks unusual is held for a human (the reason goes in its body);
+          # otherwise auto-merge is armed and the PR merges when test and lint pass. Never fails the job.
+          bash tools/ci/enable_auto_merge.sh "$BRANCH" "$RUNNER_TEMP/body.md" "$RUNNER_TEMP/hold.txt"
+
+      - name: Explain the failure
+        id: explain
+        if: failure()
+        run: |
+          TEXT="$( { [ -f "$RUNNER_TEMP/build.log" ] && tail -n 25 "$RUNNER_TEMP/build.log" || echo "(no build output: the failure was before the build ran, or in a step that does not log)"; } | tr -d '`' | cut -c1-600 | head -c 3000)"
+          { echo "### Vaccine advice data pull request failed"; echo '```'; echo "$TEXT"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          # The text comes from fetched content, so the delimiter is random per run and regenerated
+          # if the text happens to contain it: a fixed one could be forged to end the output early.
+          DELIM="EOF_$(openssl rand -hex 16)"
+          while printf '%s' "$TEXT" | grep -qF "$DELIM"; do DELIM="EOF_$(openssl rand -hex 16)"; done
+          {
+            echo "error<<$DELIM"
+            echo "$TEXT"
+            echo "$DELIM"
+          } >> "$GITHUB_OUTPUT"
+
+  # Scheduled runs only: a manual dispatch is watched by whoever started it. The token is widened here only.
+  notify:
+    needs: [pull-request]
+    if: ${{ always() && github.event_name == 'schedule' && needs.pull-request.result == 'failure' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Open or update the failure issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          PR_ERROR: ${{ needs.pull-request.outputs.error }}
+        run: |
+          TITLE="Vaccine advice data refresh failed"
+          BODY="The pull-request job failed: $RUN_URL"
+          [ -n "$PR_ERROR" ] && BODY="$BODY"$'\n\n```\n'"$PR_ERROR"$'\n```\n'
+          N="$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$TITLE\" in:title" --json number,title --jq '.[] | select(.title == "'"$TITLE"'") | .number' | head -n 1)"
+          if [ -z "$N" ]; then
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body "$BODY"
+          else
+            gh issue comment "$N" --repo "$GITHUB_REPOSITORY" --body "$BODY"
+          fi

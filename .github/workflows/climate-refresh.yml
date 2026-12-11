@@ -1,0 +1,194 @@
+name: Climate data refresh
+
+# Yearly rebuild of the bundled climate tables (app/src/main/assets/climate.json: 1991-2020 monthly
+# mean temperature and precipitation per country, from CRU-CY, tools/climate/build_climate.py; and
+# climate_regions.json: the same per first-level region for the countries where regions differ,
+# from the CRU TS grid and Natural Earth, tools/climate/regions/build_regions.py). A country whose
+# CRU-CY figure contradicts that grid by more than 2 C or max(25%, 60 mm) is left out of climate.json
+# and listed in the log as "dropped: disagrees with the grid" (a warning in the summary).
+# CRU publishes a new version about once a year (v4.10 in June 2026) and the 1991-2020 window is
+# fixed, so most runs find nothing new; the schedule only exists to notice a new release or a
+# corrected one. It runs on 15 July, a few weeks after CRU's usual release, and by hand any time.
+#
+# Unlike advisory-refresh.yml there is nothing to publish to Pages: the app only reads the bundled
+# copy, so this is the pull-request half alone. The build fails closed (a download, name-mapping or
+# plausibility failure writes nothing), so a bad run goes red with no PR, and a scheduled failure
+# opens or comments on one issue. The PR is opened only when the rebuilt file differs from main,
+# on one data/climate-YYYY-MM-DD branch, and an older open one is closed in favour of it; a stale
+# one is closed when main already matches. Only branches starting data/climate- are touched.
+#
+# Auto-merge is NOT armed. The file is licence-bearing (ODbL, attribution in
+# THIRD_PARTY_NOTICES.txt) and changes once a year at most, so a human reads the diff.
+# Merging does NOT release anything.
+#
+# Repo settings needed (see advisory-refresh.yml): Settings > Actions > General > "Allow GitHub
+# Actions to create and approve pull requests". A PR opened with GITHUB_TOKEN does not trigger
+# pull_request workflows, so the checks are started with `gh workflow run ci.yml` on the data branch.
+on:
+  schedule:
+    - cron: "0 7 15 7 *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: climate-refresh
+  cancel-in-progress: false
+
+jobs:
+  pull-request:
+    # A dispatch from another ref must not open a PR against main.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      error: ${{ steps.explain.outputs.error }}
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Rebuild climate.json
+        run: |
+          set -o pipefail  # the build's exit code must survive the tee
+          python3 -m unittest discover -s tools/climate -p 'test_*.py'
+          python3 -m unittest discover -s tools/climate/regions -p 'test_*.py'
+          # A failed build writes nothing and the job goes red with no PR.
+          # Both builders read the same ~100 MB CRU TS grid (climate.json checks every CRU-CY
+          # country against it, climate_regions.json is built from it): one cache directory, so it
+          # is downloaded once, here, and the regions step below finds it on disk.
+          python3 -I tools/climate/build_climate.py --cache-dir "$RUNNER_TEMP/climate-cache" 2>&1 | tee "$RUNNER_TEMP/build.log"
+
+      # The regional table is built from the same CRU TS release, after the country table so its
+      # sanity check compares against the file just written (climate.json, from which countries that
+      # disagree with the grid are already dropped, and so get no regions either). The grid and the
+      # admin-1 file come from the cache the step above filled, so nothing is downloaded twice;
+      # fails closed like the step above, and appends to the same log so warnings and the PR body
+      # cover both files.
+      - name: Rebuild climate_regions.json
+        run: |
+          set -o pipefail
+          python3 -I tools/climate/regions/build_regions.py --cache-dir "$RUNNER_TEMP/climate-cache" 2>&1 | tee -a "$RUNNER_TEMP/build.log"
+
+      # Warnings (a CRU entry the name map has never seen) do not fail the run, so they would be
+      # lost in the log: put them in the summary and as an annotation. Never fails.
+      - name: Show the build's warnings
+        if: always()
+        run: |
+          [ -f "$RUNNER_TEMP/build.log" ] || exit 0
+          grep '^WARNING' "$RUNNER_TEMP/build.log" | while read -r L; do
+            echo "::warning::$L"
+            echo "- $L" >> "$GITHUB_STEP_SUMMARY"
+          done
+          exit 0
+
+      - name: Decide whether anything changed
+        id: diff
+        run: |
+          # status, not diff: the very first run has no tracked file to diff against.
+          if [ -z "$(git status --porcelain -- app/src/main/assets/climate.json app/src/main/assets/climate_regions.json)" ]; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "No change in the climate data." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Close stale data pull requests
+        if: steps.diff.outputs.changed == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh pr list --state open --json number,headRefName \
+            --jq '.[] | select(.headRefName | startswith("data/climate-")) | .number' |
+          while read -r N; do
+            gh pr close "$N" --delete-branch --comment "Data on main now matches the latest CRU release."
+          done
+
+      - name: Open or update the data pull request
+        if: steps.diff.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          BRANCH="data/climate-$(date -u +%F)"
+          {
+            echo "Yearly refresh of the bundled climate tables (country means from CRU-CY, regional means from the CRU TS grid and Natural Earth admin-1; 1991-2020 monthly means). Shipped as built; no app-side curation."
+            echo
+            echo "Merging does not release anything. Auto-merge is not armed: read the diff (ODbL data, attribution in THIRD_PARTY_NOTICES.txt)."
+            echo
+            echo '```'
+            grep -v '^included\|^nearest-flagged' "$RUNNER_TEMP/build.log" | tr -d '`' | cut -c1-600 | head -n 24
+            echo '```'
+          } > "$RUNNER_TEMP/body.md"
+
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git checkout -B "$BRANCH"
+          git add app/src/main/assets/climate.json app/src/main/assets/climate_regions.json
+          git commit -m "Refresh the bundled climate tables from the latest CRU releases"
+          git push --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$BRANCH"
+
+          # One data PR at a time: close older ones (and drop their branches).
+          gh pr list --state open --json number,headRefName \
+            --jq '.[] | select((.headRefName | startswith("data/climate-")) and .headRefName != "'"$BRANCH"'") | .number' |
+          while read -r N; do
+            gh pr close "$N" --delete-branch --comment "Superseded by $BRANCH."
+          done
+
+          if [ -n "$(gh pr list --state open --head "$BRANCH" --json number --jq '.[].number')" ]; then
+            gh pr edit "$BRANCH" --body-file "$RUNNER_TEMP/body.md"
+          else
+            gh pr create --head "$BRANCH" --base main \
+              --title "Climate data refresh $(date -u +%F)" --body-file "$RUNNER_TEMP/body.md"
+          fi
+
+          # Start the required checks on the pushed head commit.
+          gh workflow run ci.yml --ref "$BRANCH"
+
+      - name: Explain the failure
+        id: explain
+        if: failure()
+        run: |
+          # Backticks are removed so the text cannot close the issue's code fence.
+          TEXT="$( { [ -f "$RUNNER_TEMP/build.log" ] && tail -n 25 "$RUNNER_TEMP/build.log" || echo "(no build output: the failure was before the build ran, or in a step that does not log)"; } | tr -d '`' | cut -c1-600 | head -c 3000)"
+          { echo "### Climate data pull request failed"; echo '```'; echo "$TEXT"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          # The delimiter is random per run and regenerated if the text happens to contain it.
+          DELIM="EOF_$(openssl rand -hex 16)"
+          while printf '%s' "$TEXT" | grep -qF "$DELIM"; do DELIM="EOF_$(openssl rand -hex 16)"; done
+          {
+            echo "error<<$DELIM"
+            echo "$TEXT"
+            echo "$DELIM"
+          } >> "$GITHUB_OUTPUT"
+
+  # Scheduled runs only: a manual dispatch is watched by whoever started it, and an issue nobody
+  # closes is worse than none. The token is widened here only.
+  notify:
+    needs: [pull-request]
+    if: ${{ always() && github.event_name == 'schedule' && needs.pull-request.result == 'failure' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Open or update the failure issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          PR_ERROR: ${{ needs.pull-request.outputs.error }}
+        run: |
+          TITLE="Climate data refresh failed"
+          BODY="The pull-request job failed: $RUN_URL"
+          [ -n "$PR_ERROR" ] && BODY="$BODY"$'\n\n```\n'"$PR_ERROR"$'\n```\n'
+          N="$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$TITLE\" in:title" --json number,title --jq '.[] | select(.title == "'"$TITLE"'") | .number' | head -n 1)"
+          if [ -z "$N" ]; then
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body "$BODY"
+          else
+            gh issue comment "$N" --repo "$GITHUB_REPOSITORY" --body "$BODY"
+          fi

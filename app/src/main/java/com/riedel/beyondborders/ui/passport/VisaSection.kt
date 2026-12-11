@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -74,6 +75,20 @@ import com.riedel.beyondborders.ui.theme.VisaRamp
 import com.riedel.beyondborders.ui.places.PartnerComparison
 import com.riedel.beyondborders.ui.places.PartnerSources
 import com.riedel.beyondborders.ui.places.rowSource
+import com.riedel.beyondborders.ui.places.entryLinkFor
+import com.riedel.beyondborders.data.info.CountryInfoRepository
+import com.riedel.beyondborders.data.info.EntryLink
+import com.riedel.beyondborders.data.info.VaccineAdvice
+import com.riedel.beyondborders.data.info.vaccineAdviceFor
+import com.riedel.beyondborders.settings.VaccineId
+import com.riedel.beyondborders.ui.VaccineRowBlock
+import com.riedel.beyondborders.ui.vaccineCreditText
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import java.time.LocalDate
 import com.riedel.beyondborders.ui.visa.PartnerRows
 import com.riedel.beyondborders.ui.visa.asOfNoticeText
 import com.riedel.beyondborders.ui.visa.partnerAsOfNoticeText
@@ -115,6 +130,8 @@ internal fun LazyListScope.visaSection(
     // Passports running short of validity, worst first; drawn inside the summary card.
     expiryAlerts: List<ExpiryAlert> = emptyList(),
     passportNames: Map<String, String> = emptyMap(),
+    // What the user ticked in Settings; the expanded row's vaccine line colours those green.
+    vaccines: Set<VaccineId> = emptySet(),
 ) {
     if (visa == null) {
         item("visa-missing") { VisaUnavailable() }
@@ -252,6 +269,7 @@ internal fun LazyListScope.visaSection(
                 secondVisa = secondVisa,
                 partnerSources = partnerSources,
                 combinedRequirementOf = combinedRequirementOf,
+                vaccines = vaccines,
                 modifier = with(Motion) { animateItemMotion() },
             )
         }
@@ -539,6 +557,7 @@ private fun VisaListRow(
     secondVisa: VisaRegistry?,
     partnerSources: PartnerSources?,
     combinedRequirementOf: (String) -> CombinedRequirement?,
+    vaccines: Set<VaccineId>,
     modifier: Modifier = Modifier,
 ) {
     val ramp = LocalMapPalette.current.visa
@@ -603,6 +622,9 @@ private fun VisaListRow(
                 secondVisa = secondVisa,
                 partner = combined?.partner,
                 partnerSources = partnerSources,
+                entryLink = rememberEntryLink(row.place.code, row.requirement.category),
+                vaccineAdvice = rememberVaccineAdvice(row.place.code),
+                vaccinesTicked = vaccines,
                 modifier = Modifier.padding(start = 32.dp, end = 16.dp, top = 8.dp),
             )
         }
@@ -624,6 +646,16 @@ internal fun VisaDetail(
     partner: PartnerComparison?,
     partnerSources: PartnerSources?,
     modifier: Modifier = Modifier,
+    // The country sheet shows the as-of line and age note once, in its shared section footer, and
+    // the advisory as a block of its own; the passport row keeps both in here.
+    includeFooter: Boolean = true,
+    includeAdvisory: Boolean = true,
+    // The official application page, shown compactly under the visa line when the caller's rule
+    // (entryLinkFor) allowed one. The sheet credits its sources in its own footer; a row here does it itself.
+    entryLink: EntryLink? = null,
+    // The same for the vaccine line (vaccineAdviceFor); the sheet draws its own section and footer credit instead.
+    vaccineAdvice: VaccineAdvice? = null,
+    vaccinesTicked: Set<VaccineId> = emptySet(),
 ) {
     val requirement = row.requirement
     // Where the partner's answer limits the pair, their registry is the one the links point at.
@@ -633,6 +665,8 @@ internal fun VisaDetail(
         requirement.note?.let { note ->
             Text(note, style = MaterialTheme.typography.bodyMedium)
         }
+        entryLink?.let { EntryLinkRow(it) }
+        vaccineAdvice?.let { VaccineRowBlock(it, vaccinesTicked) }
         requirement.confidence?.let { confidence ->
             if (confidence == VisaConfidence.LOW) {
                 // labelSmall is the bottom of the type scale, so there is no
@@ -672,31 +706,92 @@ internal fun VisaDetail(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        val rowAsOf = visaAsOfOf(visa, secondVisa, partnerSources)
-        Text(
-            (when {
-                partner != null -> partnerAsOfNoticeText(visa, rowAsOf)
-                secondVisa != null -> asOfNoticeText(visa, secondVisa)
-                else -> asOfNoticeText(visa)
-            }).asString(),
-            // labelSmall — one step below the LOW-confidence warning's
-            // labelMedium, at full-strength onSurfaceVariant. The separation is
-            // size, not contrast: cutting this colour's alpha would put a
-            // caption under WCAG AA's 4.5:1, which is a worse trade than the
-            // crowding it was meant to fix.
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 4.dp),
-        )
-        // Rows can be read without the summary card in view, so they carry the short form.
-        VisaAgeNote(rowAsOf, Modifier.padding(top = 2.dp), short = true)
+        if (includeFooter) {
+            val rowAsOf = visaAsOfOf(visa, secondVisa, partnerSources)
+            Text(
+                visaAsOfNotice(visa, secondVisa, partner, partnerSources).asString(),
+                // labelSmall — one step below the LOW-confidence warning's
+                // labelMedium, at full-strength onSurfaceVariant. The separation is
+                // size, not contrast: cutting this colour's alpha would put a
+                // caption under WCAG AA's 4.5:1, which is a worse trade than the
+                // crowding it was meant to fix.
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+            // Rows can be read without the summary card in view, so they carry the short form.
+            VisaAgeNote(rowAsOf, Modifier.padding(top = 2.dp), short = true)
+            if (entryLink != null) {
+                Text(
+                    stringResource(R.string.sheet_footer_entry),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (vaccineAdvice != null) {
+                Text(
+                    vaccineCreditText(vaccineAdvice),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
         if (source !== visa) {
             source.sourceUrl?.let { LinkText(stringResource(R.string.visa_source_link, source.passport), it) }
         }
         // Advice about travelling to your own country is not for you; the partner's country still gets it.
         val ownPassports = ownPassportCodes(visa.passport, secondVisa?.passport, partnerSources?.own?.map { it.passport })
-        if (showsAdvisory(row.place.code, ownPassports)) AdvisorySection(row.place.code)
+        if (includeAdvisory && showsAdvisory(row.place.code, ownPassports)) AdvisorySection(row.place.code)
     }
+}
+
+/** The official application page with its real host in view; one 48 dp row that opens the browser. */
+@Composable
+internal fun EntryLinkRow(link: EntryLink) {
+    val uriHandler = LocalUriHandler.current
+    val description = stringResource(R.string.sheet_entry_open_desc, link.host)
+    Column(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(8.dp))
+            .clickable(role = Role.Button) { runCatching { uriHandler.openUri(link.url) } }
+            .semantics(mergeDescendants = true) { contentDescription = description },
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Text(stringResource(R.string.sheet_entry_apply), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+        Text(link.host, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/**
+ * The entry link for one Passport row, from the shared repository (read once per process, off the
+ * main thread) by the same [entryLinkFor] rule the sheet uses. Absent until the data has loaded.
+ */
+@Composable
+private fun rememberEntryLink(code: String, category: VisaCategory?): EntryLink? {
+    val repo = CountryInfoRepository.shared(LocalContext.current.assets)
+    var data by remember { mutableStateOf(repo.cached()) }
+    LaunchedEffect(repo) { data = repo.current() }
+    return remember(code, data, category) { entryLinkFor(code, data, category, LocalDate.now()) }
+}
+
+/** The vaccine advice for one Passport row, by the same [vaccineAdviceFor] rule the sheet uses; absent until the data has loaded. */
+@Composable
+private fun rememberVaccineAdvice(code: String): VaccineAdvice? {
+    val repo = CountryInfoRepository.shared(LocalContext.current.assets)
+    var data by remember { mutableStateOf(repo.cached()) }
+    LaunchedEffect(repo) { data = repo.current() }
+    return remember(code, data) { vaccineAdviceFor(code, data, LocalDate.now()) }
+}
+
+/** The one as-of sentence for the answer on screen, with its "check official government sources" wording. */
+internal fun visaAsOfNotice(
+    visa: VisaRegistry,
+    secondVisa: VisaRegistry?,
+    partner: PartnerComparison?,
+    partnerSources: PartnerSources?,
+): UiText = when {
+    partner != null -> partnerAsOfNoticeText(visa, visaAsOfOf(visa, secondVisa, partnerSources))
+    secondVisa != null -> asOfNoticeText(visa, secondVisa)
+    else -> asOfNoticeText(visa)
 }
 
 /**
@@ -733,7 +828,9 @@ private fun CompactLink(label: String, url: String) {
         modifier = Modifier
             .fillMaxWidth()
             .clickable(role = Role.Button) { runCatching { uriHandler.openUri(url) } }
-            .padding(vertical = 4.dp),
+            // 48dp touch target, the label centred in it.
+            .heightIn(min = 48.dp)
+            .wrapContentHeight(Alignment.CenterVertically),
     )
 }
 

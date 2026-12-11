@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Machine-made draft: needs a proofread by a native speaker. -->
+<resources>
+    <!-- Settings: personal vaccination checklist (device-only) -->
+    <string name="vaccines_title">Vacinas</string>
+    <string name="vaccines_detail">O seu próprio registo, guardado apenas neste aparelho: sem cópia de segurança, sem exportação, apagado por Apagar tudo. Não é aconselhamento médico; pergunte a um médico ou a uma clínica do viajante quais vacinas precisa.</string>
+    <string name="vaccine_hepatitis_a">Hepatite A</string>
+    <string name="vaccine_hepatitis_b">Hepatite B</string>
+    <string name="vaccine_typhoid">Febre tifoide</string>
+    <string name="vaccine_yellow_fever">Febre amarela</string>
+    <string name="vaccine_rabies">Raiva</string>
+    <string name="vaccine_japanese_encephalitis">Encefalite japonesa</string>
+    <string name="vaccine_tick_borne_encephalitis">Encefalite transmitida por carrapatos</string>
+    <string name="vaccine_meningococcal">Doença meningocócica</string>
+    <string name="vaccine_cholera">Cólera</string>
+    <string name="vaccine_polio">Poliomielite</string>
+    <string name="vaccine_mmr">Sarampo, caxumba, rubéola (tríplice viral)</string>
+    <string name="vaccine_tdap">Tétano, difteria, coqueluche</string>
+    <string name="vaccine_covid_19">COVID-19</string>
+    <string name="vaccine_influenza">Gripe (influenza)</string>
+</resources>

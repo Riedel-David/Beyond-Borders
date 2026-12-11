@@ -171,6 +171,30 @@ import androidx.compose.ui.unit.Velocity
 import com.riedel.beyondborders.ui.MAX_CONTENT_WIDTH_DP
 import com.riedel.beyondborders.ui.passport.AdvisorySection
 import com.riedel.beyondborders.ui.passport.VisaDetail
+import com.riedel.beyondborders.ui.passport.visaAsOfNotice
+import com.riedel.beyondborders.ui.SheetSection
+import com.riedel.beyondborders.ui.SheetState
+import com.riedel.beyondborders.ui.BasicsBlock
+import com.riedel.beyondborders.ui.PlugsBlock
+import com.riedel.beyondborders.ui.HolidaysBlock
+import com.riedel.beyondborders.ui.SheetFooter
+import com.riedel.beyondborders.ui.EmergencyBlock
+import com.riedel.beyondborders.ui.SummaryBlock
+import com.riedel.beyondborders.ui.WeatherBlock
+import com.riedel.beyondborders.ui.VaccineSection
+import com.riedel.beyondborders.ui.vaccineCreditText
+import com.riedel.beyondborders.data.info.CountryInfoRepository
+import com.riedel.beyondborders.ui.passport.formatAdvisoryDate
+import com.riedel.beyondborders.ui.passport.rememberAdvisoryAsOfDay
+import com.riedel.beyondborders.ui.places.currencyLabels
+import com.riedel.beyondborders.ui.places.emergencyRows
+import com.riedel.beyondborders.ui.places.sheetFooterLines
+import com.riedel.beyondborders.ui.places.sheetInfoFor
+import com.riedel.beyondborders.ui.sheetStateFor
+import com.riedel.beyondborders.ui.visaAsOfOf
+import com.riedel.beyondborders.ui.visaFreshness
+import java.time.Instant
+import java.time.LocalDate
 import com.riedel.beyondborders.ui.passport.ownPassportCodes
 import com.riedel.beyondborders.ui.passport.showsAdvisory
 import com.riedel.beyondborders.ui.places.PartnerSources
@@ -191,6 +215,7 @@ import com.riedel.beyondborders.ui.places.sheetTravelPx
 import kotlinx.coroutines.Job
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
+import com.riedel.beyondborders.ui.places.SheetSectionId
 import com.riedel.beyondborders.ui.places.countryCardSections
 import com.riedel.beyondborders.ui.places.lacksVisaAnswer
 import com.riedel.beyondborders.ui.visa.PartnerRows
@@ -289,6 +314,8 @@ fun MapScreen(
     val regionBands by viewModel.regionBands.collectAsStateWithLifecycle()
     val places by viewModel.places.collectAsStateWithLifecycle()
     val homePassport by viewModel.homePassport.collectAsStateWithLifecycle()
+    val unitSystem by viewModel.unitSystem.collectAsStateWithLifecycle()
+    val vaccines by viewModel.vaccines.collectAsStateWithLifecycle()
     val palette = LocalMapPalette.current
 
     val controller = remember { PlacesMapController() }
@@ -834,6 +861,8 @@ fun MapScreen(
                     hasSecondPassport = secondVisa != null,
                     partnerComparison = combined?.partner,
                     partnerActive = partnerMode,
+                    unitSystem = unitSystem,
+                    vaccines = vaccines,
                     onShowInList = {
                         onShowInList(place.code, if (lens) PassportMode.VISA else PassportMode.TRAVEL)
                     },
@@ -1847,6 +1876,8 @@ private fun SelectedPlaceCard(
     hasSecondPassport: Boolean,
     partnerComparison: PartnerComparison?,
     partnerActive: Boolean,
+    unitSystem: com.riedel.beyondborders.settings.UnitSystem,
+    vaccines: Set<com.riedel.beyondborders.settings.VaccineId>,
     onToggle: (PlaceStatus) -> Unit,
     onShowInList: () -> Unit,
     showInListLabel: String,
@@ -2007,79 +2038,150 @@ private fun SelectedPlaceCard(
                 StatusChip(PlaceStatus.WISHLIST, stringResource(R.string.map_chip_want))
             }
         }
+        // Climate and facts: read once per process, off the main thread. Until they arrive the
+        // data blocks are simply absent, so the first expansion may grow a little as they appear.
+        val infoRepo = CountryInfoRepository.shared(LocalContext.current.assets)
+        var infoData by remember { mutableStateOf(infoRepo.cached()) }
+        LaunchedEffect(infoRepo) { infoData = infoRepo.current() }
+        val sheetInfo = remember(place.code, infoData, visa?.passport, requirement?.category) {
+            sheetInfoFor(place.code, infoData, LocalDate.now(), Instant.now(), homeCode = visa?.passport, visaCategory = requirement?.category)
+        }
+        // The one footer of the expanded sheet. The visa notice already says "check official
+        // government sources", so the standalone wording only appears when there is no visa notice.
+        // Whether the weather block shows a region's numbers, which come from CRU TS rather than CRU-CY.
+        var regionPicked by remember(place.code) { mutableStateOf(false) }
+        @Composable
+        fun FooterBlock(hasAdvisory: Boolean) {
+            val locale = LocalConfiguration.current.locales[0]
+            val visaNotice = if (requirement != null && visa != null) {
+                visaAsOfNotice(visa, secondVisa, partnerComparison, partnerSources).asString()
+            } else null
+            val advisoryDay = rememberAdvisoryAsOfDay(hasAdvisory)
+            val advisoryLine = advisoryDay?.let { stringResource(R.string.sheet_footer_advisory, formatAdvisoryDate(it, locale)) }
+            SheetFooter(
+                sheetFooterLines(
+                    visaNotice = visaNotice,
+                    advisoryAsOf = advisoryLine,
+                    climateCredit = if (sheetInfo.weather != null) {
+                        stringResource(if (regionPicked) R.string.sheet_footer_climate_regions else R.string.sheet_footer_climate)
+                    } else null,
+                    hasFacts = sheetInfo.hasFacts,
+                    checkOfficial = stringResource(R.string.advisory_check_official),
+                    entryCredit = if (sheetInfo.entry != null) stringResource(R.string.sheet_footer_entry) else null,
+                    vaccineCredit = sheetInfo.vaccines?.let { vaccineCreditText(it) },
+                ),
+            )
+        }
+        // The visa answer. Collapsed it is the card's plain summary; expanded it is a section of
+        // the sheet with the shared source line, and an unanswered place says why in the section.
+        @Composable
+        fun VisaBlock(open: Boolean) {
+            if (requirement != null) {
+                val summary = requirementSummaryText(requirement, attributeTo).asString()
+                if (open && visa != null) {
+                    val asOf = visaAsOfOf(visa, secondVisa, partnerSources)
+                    // The passport screen's own detail, reused whole but for its footer and the
+                    // advisory, which the sheet shows as a source line and a block of its own.
+                    SheetSection(
+                        title = stringResource(R.string.sheet_section_visa),
+                        state = sheetStateFor(
+                            visaFreshness(asOf, LocalDate.now()),
+                            outdated = R.string.visa_outdated_short,
+                            veryOutdated = R.string.visa_outdated_short_strong,
+                            unknown = R.string.visa_outdated_short_unknown,
+                        ),
+                        summary = summary,
+                    ) {
+                        VisaDetail(
+                            row = VisaRow(place, requirement, status),
+                            visa = visa,
+                            secondVisa = secondVisa,
+                            partner = partnerComparison,
+                            partnerSources = partnerSources,
+                            includeFooter = false,
+                            includeAdvisory = false,
+                            entryLink = sheetInfo.entry,
+                        )
+                    }
+                    return
+                }
+                Text(
+                    summary,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+                // The curated note is the answer for exactly the places this app was
+                // built for — Greenland, French Guiana, Sint Maarten — so it is shown
+                // here in full rather than being reserved for a detail screen.
+                requirement.note?.let { note ->
+                    Text(
+                        note,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                partnerComparison?.let {
+                    PartnerRows(it, Modifier.padding(top = 4.dp))
+                }
+                if (requirement.confidence == VisaConfidence.LOW) {
+                    Text(
+                        stringResource(VisaConfidence.LOW.labelRes),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            } else if (noVisaData) {
+                // The generic-tier honest gap: this passport's dataset has no rule covering
+                // this place at all, so there is nothing to summarise, only a nudge to look
+                // it up, rather than the silent blank this used to leave on map and card.
+                val reason = when {
+                    partnerActive -> R.string.map_no_data_partner
+                    hasSecondPassport -> R.string.map_no_data_either
+                    else -> R.string.map_no_data_this
+                }
+                if (open) {
+                    SheetSection(stringResource(R.string.sheet_section_visa), SheetState.Unavailable(reason)) {}
+                } else {
+                    Text(
+                        stringResource(reason),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                }
+            }
+        }
         // One body per end of the sheet, both always composed: the layout measures both, so the
         // card's height can be interpolated between them while a finger is on it, and shows the
         // one the sheet is nearer to. The other is hidden from TalkBack and from touch.
         @Composable
         fun Body(open: Boolean, active: Boolean) {
-            val sections = countryCardSections(lens, open, requirement != null, advisoryApplies)
+            val sections = countryCardSections(lens, open, advisoryApplies, sheetInfo.sections())
             Column(
                 Modifier
                     .then(if (active) Modifier else Modifier.clearAndSetSemantics {})
                     .padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
                     .verticalScroll(bodyScroll),
             ) {
-                    if (open && sections.statusChips) StatusChips()
-                    if (sections.visaSummary && requirement != null) {
-                        Text(
-                            requirementSummaryText(requirement, attributeTo).asString(),
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.padding(top = 8.dp),
+                sections.forEach { id ->
+                    when (id) {
+                        SheetSectionId.VISA -> VisaBlock(open)
+                        SheetSectionId.ADVISORY -> AdvisorySection(place.code)
+                        SheetSectionId.STATUS -> StatusChips()
+                        SheetSectionId.VACCINES -> sheetInfo.vaccines?.let { VaccineSection(it, vaccines) }
+                        SheetSectionId.WEATHER -> sheetInfo.weather?.let { WeatherBlock(it, place.code, unitSystem) { picked -> regionPicked = picked } }
+                        SheetSectionId.EMERGENCY -> EmergencyBlock(emergencyRows(sheetInfo.emergency, sheetInfo.emergencyRoles))
+                        SheetSectionId.PLUGS -> PlugsBlock(sheetInfo.plugs, sheetInfo.plugHint)
+                        SheetSectionId.MONEY -> SummaryBlock(
+                            stringResource(R.string.sheet_section_money),
+                            currencyLabels(sheetInfo.currencies, LocalConfiguration.current.locales[0]).joinToString("\n"),
                         )
-                        if (sections.visaDetail && visa != null) {
-                            // The passport screen's own detail, reused whole: the note, both partners'
-                            // answers, the confidence line, the "corrected here" note, the as-of dates
-                            // and the government advisories.
-                            VisaDetail(
-                                row = VisaRow(place, requirement, status),
-                                visa = visa,
-                                secondVisa = secondVisa,
-                                partner = partnerComparison,
-                                partnerSources = partnerSources,
-                            )
-                        } else {
-                            // The curated note is the answer for exactly the places this app was
-                            // built for — Greenland, French Guiana, Sint Maarten — so it is shown
-                            // here in full rather than being reserved for a detail screen.
-                            requirement.note?.let { note ->
-                                Text(
-                                    note,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                            partnerComparison?.let {
-                                PartnerRows(it, Modifier.padding(top = 4.dp))
-                            }
-                            if (requirement.confidence == VisaConfidence.LOW) {
-                                Text(
-                                    stringResource(VisaConfidence.LOW.labelRes),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.error,
-                                )
-                            }
-                        }
-                    } else if (sections.visaSummary && noVisaData) {
-                        // The generic-tier honest gap: this passport's dataset has no rule
-                        // covering this place at all, so there is nothing to summarise —
-                        // only a nudge to look it up, rather than the silent blank this
-                        // used to leave on both the map and the card.
-                        Text(
-                            stringResource(
-                                when {
-                                    partnerActive -> R.string.map_no_data_partner
-                                    hasSecondPassport -> R.string.map_no_data_either
-                                    else -> R.string.map_no_data_this
-                                }
-                            ),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(top = 8.dp),
-                        )
+                        SheetSectionId.BASICS -> sheetInfo.basics?.let { BasicsBlock(it, place.code) }
+                        SheetSectionId.HOLIDAYS -> sheetInfo.holidays?.let { HolidaysBlock(it, place.code) }
+                        SheetSectionId.FOOTER -> FooterBlock(SheetSectionId.ADVISORY in sections)
                     }
-                    if (sections.advisory) AdvisorySection(place.code)
-                    if (!open && sections.statusChips) StatusChips()
+                }
             }
         }
         SheetLayout(

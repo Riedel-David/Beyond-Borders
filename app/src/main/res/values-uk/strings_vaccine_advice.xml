@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vaccine_dengue">Гарячка денге</string>
+    <string name="vaccine_chikungunya">Чикунгунья</string>
+    <string name="vaccine_tuberculosis">Туберкульоз</string>
+    <string name="vaccine_adv_summary_all">Усі рекомендовані щеплення позначено</string>
+    <string name="vaccine_adv_summary_missing">Рекомендовані щеплення без позначки: %1$d</string>
+    <string name="vaccine_adv_tier_required">Може знадобитися сертифікат</string>
+    <string name="vaccine_adv_tier_most">Рекомендовано більшості мандрівників</string>
+    <string name="vaccine_adv_tier_some">Варто розглянути, залежить від поїздки</string>
+    <string name="vaccine_adv_required_hint">наприклад, сертифікат про щеплення від жовтої гарячки при в’їзді з країни ризику; підтвердження щеплення від поліомієліту та менінгокока може вимагатися при виїзді або для паломників</string>
+    <string name="vaccine_adv_note_yellow_fever">При в’їзді з країни з ризиком жовтої гарячки</string>
+    <string name="vaccine_adv_note_other">Може знадобитися підтвердження вакцинації, див. офіційну сторінку</string>
+    <string name="vaccine_adv_regional">Рекомендації різняться залежно від регіону</string>
+    <string name="vaccine_adv_general">Загальні рекомендації; вони залежать від регіону, сезону та вашого здоров’я і не замінюють консультацію лікаря. Зверніться до лікаря або до центру медицини подорожей.</string>
+    <string name="vaccine_adv_link">Докладніше на TravelHealthPro</string>
+    <string name="vaccine_adv_link_desc">Докладніше на TravelHealthPro, відкриється в браузері</string>
+    <string name="vaccine_adv_credit">Рекомендації щодо вакцинації: UKHSA TravelHealthPro, станом на %1$s. Contains public sector information licensed under the Open Government Licence v3.0, nationalarchives.gov.uk/doc/open-government-licence/version/3/</string>
+    <string name="vaccine_adv_chip_ticked">%1$s, %2$s, позначено</string>
+    <string name="vaccine_adv_chip_not_ticked">%1$s, %2$s, не позначено</string>
+</resources>

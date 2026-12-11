@@ -133,4 +133,7 @@
     <string name="sheet_collapse">Show fewer details</string>
     <string name="sheet_state_expanded">Expanded</string>
     <string name="sheet_state_collapsed">Collapsed</string>
+    <string name="sheet_section_visa">Visa requirements</string>
+    <string name="sheet_loading">Loading…</string>
+    <string name="sheet_unavailable">This information could not be loaded.</string>
 </resources>

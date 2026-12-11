@@ -25,14 +25,23 @@ after a reinstall. That backup is handled by Google under Google's own terms; yo
 can turn it off in Android settings. Sharing a map image happens only when you
 choose to, through the Android share sheet.
 
-*Delete everything* in Settings clears your places, passports and display settings from
+The optional vaccination checklist in Settings (a fixed list of vaccines you can tick as
+"I have this") is health-related, so it is treated more strictly: it is stored on your
+device only, is not part of Android's Auto Backup or a device-to-device transfer, is not in
+the exported file or the staged snapshot, and is never sent anywhere. It is your own note,
+not a medical record, and not medical advice. The country sheet also shows general vaccine advice
+categories per country, taken from the UK Health Security Agency's TravelHealthPro (Open
+Government Licence v3.0) and refreshed with the other bundled data; they are the same for every
+user and are compared with your ticks on the phone only: your ticks are never sent anywhere.
+
+*Delete everything* in Settings clears your places, passports, vaccination checklist and display settings from
 the phone and removes the staged snapshot. Google may keep an earlier backup until
 Android next runs one; you can delete that in Android's backup settings.
 
 Visa information and travel advisories are a bundled snapshot, optionally updated from GitHub Pages, and are not legal advice; check official
 sources before travelling.
 
-Last updated: 2026-12-08.
+Last updated: 2026-12-11.
 
 Contact: beyondborders.app@gmail.com, or open an issue on this repository, or use the private
 [security advisory form](https://github.com/Riedel-David/Beyond-Borders/security/advisories/new)

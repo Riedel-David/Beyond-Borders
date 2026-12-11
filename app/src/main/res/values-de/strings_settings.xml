@@ -169,6 +169,17 @@
     <string name="settings_source_us">US-Außenministerium (gemeinfrei)</string>
     <string name="settings_source_uk">Britisches Außenministerium (FCDO). Contains public sector information licensed under the Open Government Licence v3.0.</string>
     <string name="settings_source_de">Reise- und Sicherheitshinweise: Auswärtiges Amt. Angezeigt: Warnstatus, ein Kurzlabel, das Datum und bis zu drei eigene Sätze des Amts, die von Reisen abraten, wörtlich zitiert.</string>
+    <string name="settings_source_climate">Klima</string>
+    <string name="settings_source_climate_body">Climatic Research Unit, University of East Anglia: CRU-CY und CRU TS v4.10, Durchschnittswerte 1991–2020; Regionsgrenzen von Natural Earth (gemeinfrei). Datenbank unter der Open Database License 1.0, Inhalte unter der Database Contents License 1.0.</string>
+    <string name="settings_source_facts">Länderfakten</string>
+    <string name="settings_source_facts_body">Zeitzonen: IANA-tz-Datenbank (gemeinfrei). Währungen und Sprachen: Unicode CLDR, Copyright Unicode, Inc. (Unicode License v3). Notrufnummern, Steckertypen, Fahrtrichtung, Vorwahlen: Wikidata (CC0). Feiertage: python-holidays (MIT).</string>
+    <string name="settings_source_entry">Einreise-Links</string>
+    <string name="settings_source_entry_body">Nur Webadressen, aus den Reisehinweisen des britischen FCDO (contains public sector information licensed under the Open Government Licence v3.0), der englischen Wikipedia (CC BY-SA 4.0) und Wikidata (CC0).</string>
+    <string name="settings_source_vaccines">Impfhinweise</string>
+    <string name="settings_source_vaccines_body">UKHSA TravelHealthPro. Contains public sector information licensed under the Open Government Licence v3.0. In allgemeine Kategorien umgearbeitet; eine Billigung durch die UKHSA ist nicht impliziert. Keine medizinische Beratung.</string>
+    <string name="settings_notices_full">Vollständige Hinweise</string>
+    <string name="settings_notices_unicode">Text der Unicode-Lizenz</string>
+    <string name="settings_notices_unavailable">Der Text konnte nicht gelesen werden.</string>
     <string name="settings_licence_libraries">Bibliotheken</string>
 
     <!-- Backup transfer results -->

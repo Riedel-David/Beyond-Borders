@@ -2,7 +2,8 @@
 
 Beyond Borders itself is licensed under the GNU GPL v3 (see `LICENSE`). It bundles
 or links the following third-party material, each under its own licence. Where a
-data asset is generated, `ASSET_SOURCES.md` records how.
+data asset is generated, `ASSET_SOURCES.md` records how. The app bundles this file and the
+Unicode licence text, and shows both under Settings, Data sources and licences.
 
 ## Visa requirements (CC BY-SA 4.0)
 
@@ -105,6 +106,39 @@ application and confirming acceptance of these terms). Beyond Borders is a free 
 extra rules for paid apps do not apply. The app refreshes the data weekly on an unmetered
 network and shows the date of the data on screen. It takes over only the warning
 status, those quoted sentences and a link to the rest.
+
+## Climate and country facts
+
+`climate.json` holds typical monthly mean temperature and precipitation per country, 1991-2020,
+derived from CRU-CY v4.10 (country averages of CRU TS v4.10). Source: Climatic Research Unit,
+University of East Anglia, <https://crudata.uea.ac.uk/cru/data/hrg/>. The database is available
+under the Open Database License 1.0 (<https://opendatacommons.org/licenses/odbl/1-0/>), its
+contents under the Database Contents License 1.0
+(<https://opendatacommons.org/licenses/dbcl/1-0/>). Attribution: "Climatic Research Unit,
+University of East Anglia". Citation: Harris, I., Osborn, T.J., Jones, P., Lister, D. (2020)
+Version 4 of the CRU TS monthly high-resolution gridded multivariate climate dataset.
+Scientific Data 7, 109, <https://doi.org/10.1038/s41597-020-0453-3>. Changes: averaged over
+1991-2020 per calendar month, rounded and re-keyed to ISO codes. `climate.json` is a derived
+database and is published in the source repository together with the script that generates it
+(`tools/climate/build_climate.py`) under the ODbL; the text and charts the app shows are
+produced works that carry the attribution above.
+
+`climate_regions.json` holds typical monthly mean temperature and precipitation per first-level administrative region, 1991-2020, for the countries whose regions differ materially. It is derived from the 0.5 degree gridded CRU TS v4.10 data (Climatic Research Unit, University of East Anglia, ODbL 1.0 / DbCL 1.0, attribution and citation as above): each land cell was assigned to the region polygon containing its centre and a region's cells were averaged with cos(latitude) weights. Region boundaries and names come from Natural Earth (`ne_10m_admin_1_states_provinces`, v5.1.2, public domain). The file is a derived database published in the source repository together with the script that generates it (`tools/climate/regions/build_regions.py`) under the ODbL.
+
+`facts.json` combines: the IANA time zone database (public domain); Unicode CLDR currency and
+language data (Copyright Unicode, Inc., Unicode License v3, <https://www.unicode.org/license.txt>;
+its copyright and permission notice is reproduced verbatim, as fetched on 2026-12-11, in
+`app/src/main/assets/licenses/UNICODE_LICENSE.txt` and shown in the app); Wikidata (CC0 1.0) for emergency
+numbers, plug types, driving side and calling codes; and public holidays generated with
+python-holidays (MIT licence, Copyright (c) Vacanza Team and individual contributors).
+
+The entry portal addresses in `entry.json` come from the UK Foreign, Commonwealth & Development Office
+travel advice (contains public sector information licensed under the Open Government Licence v3.0,
+<https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/>), the external links of
+the English Wikipedia "Visa policy of ..." articles (CC BY-SA 4.0, contributors of those articles) and
+Wikidata (CC0 1.0). Only the web addresses are taken, on the destination government's own domains.
+
+The vaccine advice categories in `vaccines.json` come from the UK Health Security Agency's TravelHealthPro (NaTHNaC) country pages, <https://travelhealthpro.org.uk>. Contains public sector information licensed under the Open Government Licence v3.0 (<https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/>); the site states that all its content is available under that licence except where otherwise stated (<https://travelhealthpro.org.uk/about.php>). Only the names of the vaccines listed under each advice category are taken, condensed to categories (adapted); no text, images, logos or Crown emblem are used, and no endorsement by UKHSA or NaTHNaC is implied. The advice is general, depends on region, season and your health, and is not medical advice.
 
 ## Icons
 

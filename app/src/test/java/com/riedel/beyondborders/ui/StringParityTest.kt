@@ -68,6 +68,8 @@ class StringParityTest {
         "passport_group_alphabetical", // "A-Z"
         "visa_band_eta", // "ETA" is the official abbreviation
         "settings_ok", "info_button_ok", // "OK"
+        "vaccine_dengue", "vaccine_chikungunya", // disease names spelled the same in most languages here
+        "vaccine_covid_19", // the disease's name is the same in every language here
         "stats_hero_percent", "badge_rank_line", "share_stamp", // pure format strings
         "visa_legend_item", "visa_dataset_credit", "visa_summary_with_days", "map_legend_count_labeled", "map_legend_chip",
         "map_join_comma", "backup_sentence_join", "settings_swatch_description", "settings_preview_caveat",
@@ -77,27 +79,34 @@ class StringParityTest {
     /** Per-language additions: loanwords and cognates that happen to match English there. */
     private val sameInLanguage = mapOf(
         "de" to setOf(
+            "settings_units_imperial", // "Imperial (°F, in)" reads the same
             "settings_denominator_un_bare", "settings_denominator_un", // "UN" / "%1$d UN"
             "settings_theme_system", "settings_base_sand", "rank_globetrotter", "rank_wanderer",
             "widget_cfg_background_transparent",
+            "vaccine_hepatitis_a", "vaccine_hepatitis_b", "vaccine_cholera", "vaccine_polio", // same words in German
             "geo_group_benelux", "geo_group_maghreb", "geo_group_indochina",
         ),
         "es" to setOf(
+            "settings_units_imperial", // "Imperial (°F, in)" reads the same
             "geo_group_benelux", "geo_group_indochina", // proper nouns
             "geo_continent_asia", "geo_region_melanesia", "geo_region_micronesia", // spelled the same in Spanish
             "visa_category_e_visa", // "eVisa" is the official label
+            "vaccine_hepatitis_a", "vaccine_hepatitis_b", "vaccine_tuberculosis", // same in Spanish
         ),
         "fr" to setOf(
+            "sheet_role_police", "sheet_role_ambulance", // spelled the same in French
             "geo_continent_europe", "geo_group_benelux", "geo_group_levant", "geo_group_maghreb", "geo_group_balkans",
             "map_lens_visa", "share_tile_continents", "widget_label_continents", "widget_cfg_metric_continents",
             "stats_continents", "badge_group_continents", "widget_cfg_background_transparent",
             "settings_hue_rose", "settings_hue_violet", "visa_licence_link", // spelled the same in French
         ),
         "pt" to setOf(
+            "settings_units_imperial", // "Imperial (°F, in)" reads the same
             "geo_continent_oceania", "geo_group_benelux", "geo_group_indochina", "passport_status_chip_desc",
             "settings_about_backup_title", // same word in Portuguese
         ),
         "pt-rPT" to setOf(
+            "settings_units_imperial", // "Imperial (°F, in)" reads the same
             "geo_continent_oceania", "geo_group_benelux", "geo_group_indochina", "passport_status_chip_desc",
             "settings_about_backup_title",
         ),

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vaccine_dengue">Dengue</string>
+    <string name="vaccine_chikungunya">Chikungunya</string>
+    <string name="vaccine_tuberculosis">Tuberculose (TB)</string>
+    <string name="vaccine_adv_summary_all">Tous les vaccins recommandés sont cochés</string>
+    <string name="vaccine_adv_summary_missing">Vaccins recommandés non cochés : %1$d</string>
+    <string name="vaccine_adv_tier_required">Un certificat peut être exigé</string>
+    <string name="vaccine_adv_tier_most">Recommandé à la plupart des voyageurs</string>
+    <string name="vaccine_adv_tier_some">À envisager, selon votre voyage</string>
+    <string name="vaccine_adv_required_hint">p. ex. certificat de fièvre jaune si vous arrivez d’un pays à risque ; une preuve de vaccination contre la polio et le méningocoque peut s’appliquer à la sortie ou pour les pèlerins</string>
+    <string name="vaccine_adv_note_yellow_fever">Si vous arrivez d’un pays à risque de fièvre jaune</string>
+    <string name="vaccine_adv_note_other">Une preuve de vaccination peut être exigée, voir la page officielle</string>
+    <string name="vaccine_adv_regional">Les conseils varient selon la région</string>
+    <string name="vaccine_adv_general">Conseils généraux, qui dépendent de la région, de la saison et de votre santé ; ce ne sont pas des conseils médicaux. Demandez à un médecin ou à un centre de vaccination internationale.</string>
+    <string name="vaccine_adv_link">Plus sur TravelHealthPro</string>
+    <string name="vaccine_adv_link_desc">Plus sur TravelHealthPro, s’ouvre dans le navigateur</string>
+    <string name="vaccine_adv_credit">Conseils vaccinaux : UKHSA TravelHealthPro, état au %1$s. Contains public sector information licensed under the Open Government Licence v3.0, nationalarchives.gov.uk/doc/open-government-licence/version/3/</string>
+    <string name="vaccine_adv_chip_ticked">%1$s, %2$s, coché</string>
+    <string name="vaccine_adv_chip_not_ticked">%1$s, %2$s, non coché</string>
+</resources>

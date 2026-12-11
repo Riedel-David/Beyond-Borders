@@ -1,0 +1,20 @@
+Sources and licences of app/src/main/assets/entry.json (tools/entry/build_entry.py).
+The owner adds these to THIRD_PARTY_NOTICES and ASSET_SOURCES.md; this file is the source of truth.
+Only link addresses are taken from the sources: no text, fees, steps or processing times.
+
+UK Foreign, Commonwealth & Development Office, travel advice "Entry requirements"
+(https://www.gov.uk/foreign-travel-advice, via the gov.uk Content API)
+  Contains public sector information licensed under the Open Government Licence v3.0
+  (https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). gov.uk's reuse page
+  (https://www.gov.uk/help/reuse-govuk-content) says reuse needs the Open Government Licence, and its footer names
+  version 3.0 (re-read 2026-12-11).
+  The page's public_updated_at is the row's asOf when FCDO is one of its sources.
+
+Wikipedia, "Visa policy of <country>" articles, external links (https://en.wikipedia.org)
+  Text under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Only the external link targets of
+  the articles are read, and only those on the destination government's own domain; they are facts about the
+  open web, but the credit is given: contributors of the respective English Wikipedia articles.
+
+Wikidata (https://www.wikidata.org; the visa-policy items' Wikipedia titles, and P856 of the electronic-visa
+scheme items, via query.wikidata.org)
+  CC0 1.0 Universal: no attribution required, given here anyway.

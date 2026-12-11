@@ -138,4 +138,7 @@
     <string name="sheet_collapse">Afficher moins de détails</string>
     <string name="sheet_state_expanded">Développé</string>
     <string name="sheet_state_collapsed">Réduit</string>
+    <string name="sheet_section_visa">Conditions de visa</string>
+    <string name="sheet_loading">Chargement…</string>
+    <string name="sheet_unavailable">Impossible de charger ces informations.</string>
 </resources>

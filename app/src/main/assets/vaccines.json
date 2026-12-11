@@ -1,0 +1,3954 @@
+{
+ "asOf": "2026-12-11",
+ "generatedAt": "2026-12-11T14:16:19Z",
+ "places": {
+  "AD": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [],
+   "some": [
+    "RABIES"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/andorra"
+  },
+  "AE": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "HEPATITIS_A",
+    "HEPATITIS_B",
+    "MMR",
+    "RABIES",
+    "TYPHOID"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/united-arab-emirates"
+  },
+  "AF": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID"
+   ],
+   "regional": false,
+   "req": [
+    "POLIO"
+   ],
+   "some": [
+    "CHOLERA",
+    "DENGUE",
+    "HEPATITIS_B",
+    "MMR",
+    "POLIO",
+    "RABIES",
+    "TUBERCULOSIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/afghanistan"
+  },
+  "AG": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "DENGUE",
+    "HEPATITIS_A",
+    "RABIES"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/antigua-and-barbuda"
+  },
+  "AI": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [],
+   "some": [
+    "DENGUE",
+    "HEPATITIS_A",
+    "HEPATITIS_B",
+    "RABIES"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/anguilla"
+  },
+  "AL": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "HEPATITIS_B",
+    "RABIES",
+    "TICK_BORNE_ENCEPHALITIS",
+    "TYPHOID"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/albania"
+  },
+  "AM": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID"
+   ],
+   "regional": false,
+   "req": [],
+   "some": [
+    "HEPATITIS_B",
+    "MMR",
+    "RABIES"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/armenia"
+  },
+  "AO": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID",
+    "YELLOW_FEVER"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "CHIKUNGUNYA",
+    "CHOLERA",
+    "DENGUE",
+    "HEPATITIS_B",
+    "MMR",
+    "POLIO",
+    "RABIES",
+    "TUBERCULOSIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/angola"
+  },
+  "AQ": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [],
+   "url": "https://travelhealthpro.org.uk/countries/antarctica"
+  },
+  "AR": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": true,
+   "req": [],
+   "some": [
+    "CHIKUNGUNYA",
+    "DENGUE",
+    "RABIES",
+    "TYPHOID",
+    "YELLOW_FEVER"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/argentina"
+  },
+  "AT": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [],
+   "some": [
+    "RABIES",
+    "TICK_BORNE_ENCEPHALITIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/austria"
+  },
+  "AU": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": true,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "HEPATITIS_B",
+    "JAPANESE_ENCEPHALITIS",
+    "POLIO",
+    "RABIES"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/australia"
+  },
+  "AW": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "DENGUE",
+    "HEPATITIS_B",
+    "RABIES"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/aruba--caribbean-islands-netherlands"
+  },
+  "AZ": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [],
+   "some": [
+    "HEPATITIS_B",
+    "MMR",
+    "RABIES",
+    "TUBERCULOSIS",
+    "TYPHOID"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/azerbaijan"
+  },
+  "BA": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": true,
+   "req": [],
+   "some": [
+    "HEPATITIS_A",
+    "HEPATITIS_B",
+    "MMR",
+    "RABIES",
+    "TICK_BORNE_ENCEPHALITIS",
+    "TYPHOID"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/bosnia-and-herzegovina"
+  },
+  "BB": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "CHIKUNGUNYA",
+    "DENGUE",
+    "HEPATITIS_A",
+    "RABIES"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/barbados"
+  },
+  "BD": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID"
+   ],
+   "regional": false,
+   "req": [
+    "POLIO",
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "CHIKUNGUNYA",
+    "CHOLERA",
+    "DENGUE",
+    "HEPATITIS_B",
+    "JAPANESE_ENCEPHALITIS",
+    "MMR",
+    "RABIES",
+    "TUBERCULOSIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/bangladesh"
+  },
+  "BE": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": true,
+   "req": [],
+   "some": [
+    "RABIES",
+    "TICK_BORNE_ENCEPHALITIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/belgium"
+  },
+  "BF": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID",
+    "YELLOW_FEVER"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "CHIKUNGUNYA",
+    "CHOLERA",
+    "DENGUE",
+    "HEPATITIS_B",
+    "MENINGOCOCCAL",
+    "MMR",
+    "RABIES",
+    "TUBERCULOSIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/burkina-faso"
+  },
+  "BG": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": true,
+   "req": [],
+   "some": [
+    "HEPATITIS_B",
+    "RABIES",
+    "TICK_BORNE_ENCEPHALITIS",
+    "TYPHOID"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/bulgaria"
+  },
+  "BH": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "HEPATITIS_A",
+    "HEPATITIS_B",
+    "RABIES",
+    "TYPHOID"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/bahrain"
+  },
+  "BI": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID",
+    "YELLOW_FEVER"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "CHIKUNGUNYA",
+    "CHOLERA",
+    "DENGUE",
+    "HEPATITIS_B",
+    "MENINGOCOCCAL",
+    "MMR",
+    "RABIES",
+    "TUBERCULOSIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/burundi"
+  },
+  "BJ": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID",
+    "YELLOW_FEVER"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "CHIKUNGUNYA",
+    "CHOLERA",
+    "DENGUE",
+    "HEPATITIS_B",
+    "MENINGOCOCCAL",
+    "MMR",
+    "POLIO",
+    "RABIES",
+    "TUBERCULOSIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/benin"
+  },
+  "BL": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "DENGUE",
+    "RABIES"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/st-barthlemy-caribbean-islands-france"
+  },
+  "BM": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [],
+   "some": [
+    "DENGUE",
+    "RABIES"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/bermuda"
+  },
+  "BN": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID"
+   ],
+   "regional": false,
+   "req": [
+    "POLIO",
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "DENGUE",
+    "HEPATITIS_B",
+    "JAPANESE_ENCEPHALITIS",
+    "RABIES",
+    "TUBERCULOSIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/brunei"
+  },
+  "BO": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID"
+   ],
+   "regional": true,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "CHIKUNGUNYA",
+    "DENGUE",
+    "HEPATITIS_B",
+    "RABIES",
+    "TUBERCULOSIS",
+    "YELLOW_FEVER"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/bolivia"
+  },
+  "BR": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID"
+   ],
+   "regional": true,
+   "req": [],
+   "some": [
+    "CHIKUNGUNYA",
+    "DENGUE",
+    "HEPATITIS_B",
+    "RABIES",
+    "TUBERCULOSIS",
+    "YELLOW_FEVER"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/brazil"
+  },
+  "BS": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "DENGUE",
+    "HEPATITIS_A",
+    "RABIES"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/the-bahamas"
+  },
+  "BT": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID"
+   ],
+   "regional": false,
+   "req": [],
+   "some": [
+    "CHIKUNGUNYA",
+    "CHOLERA",
+    "DENGUE",
+    "HEPATITIS_B",
+    "JAPANESE_ENCEPHALITIS",
+    "RABIES",
+    "TUBERCULOSIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/bhutan"
+  },
+  "BW": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "CHOLERA",
+    "HEPATITIS_B",
+    "MMR",
+    "RABIES",
+    "TUBERCULOSIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/botswana"
+  },
+  "BY": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [],
+   "some": [
+    "HEPATITIS_B",
+    "RABIES",
+    "TICK_BORNE_ENCEPHALITIS",
+    "TUBERCULOSIS",
+    "TYPHOID"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/belarus"
+  },
+  "BZ": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [],
+   "some": [
+    "CHIKUNGUNYA",
+    "DENGUE",
+    "RABIES",
+    "TYPHOID"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/belize"
+  },
+  "CA": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [],
+   "some": [
+    "RABIES"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/canada"
+  },
+  "CD": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID",
+    "YELLOW_FEVER"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "CHIKUNGUNYA",
+    "CHOLERA",
+    "DENGUE",
+    "HEPATITIS_B",
+    "MENINGOCOCCAL",
+    "MMR",
+    "POLIO",
+    "RABIES",
+    "TUBERCULOSIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/democratic-republic-of-the-congo"
+  },
+  "CF": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID",
+    "YELLOW_FEVER"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "CHIKUNGUNYA",
+    "CHOLERA",
+    "DENGUE",
+    "HEPATITIS_B",
+    "MENINGOCOCCAL",
+    "MMR",
+    "POLIO",
+    "RABIES",
+    "TUBERCULOSIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/central-african-republic"
+  },
+  "CG": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID",
+    "YELLOW_FEVER"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "CHIKUNGUNYA",
+    "CHOLERA",
+    "DENGUE",
+    "HEPATITIS_B",
+    "MMR",
+    "RABIES",
+    "TUBERCULOSIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/congo"
+  },
+  "CH": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [],
+   "some": [
+    "RABIES",
+    "TICK_BORNE_ENCEPHALITIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/switzerland"
+  },
+  "CI": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID",
+    "YELLOW_FEVER"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "CHIKUNGUNYA",
+    "CHOLERA",
+    "DENGUE",
+    "HEPATITIS_B",
+    "MENINGOCOCCAL",
+    "MMR",
+    "RABIES",
+    "TUBERCULOSIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/cote-divoire"
+  },
+  "CL": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [],
+   "some": [
+    "HEPATITIS_A",
+    "RABIES",
+    "TYPHOID"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/chile"
+  },
+  "CM": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID",
+    "YELLOW_FEVER"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "CHIKUNGUNYA",
+    "CHOLERA",
+    "DENGUE",
+    "HEPATITIS_B",
+    "MENINGOCOCCAL",
+    "MMR",
+    "RABIES",
+    "TUBERCULOSIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/cameroon"
+  },
+  "CN": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID"
+   ],
+   "regional": true,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "CHIKUNGUNYA",
+    "DENGUE",
+    "HEPATITIS_B",
+    "JAPANESE_ENCEPHALITIS",
+    "MMR",
+    "RABIES",
+    "TICK_BORNE_ENCEPHALITIS",
+    "TUBERCULOSIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/china"
+  },
+  "CO": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID"
+   ],
+   "regional": true,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "CHIKUNGUNYA",
+    "DENGUE",
+    "RABIES",
+    "TUBERCULOSIS",
+    "YELLOW_FEVER"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/colombia"
+  },
+  "CR": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "CHIKUNGUNYA",
+    "DENGUE",
+    "RABIES",
+    "TYPHOID"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/costa-rica"
+  },
+  "CU": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "CHIKUNGUNYA",
+    "DENGUE",
+    "RABIES",
+    "TYPHOID"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/cuba"
+  },
+  "CV": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "DENGUE",
+    "HEPATITIS_B",
+    "RABIES",
+    "TUBERCULOSIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/cape-verde"
+  },
+  "CW": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "DENGUE",
+    "HEPATITIS_B",
+    "RABIES"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/curaao-caribbean-islands-netherlands"
+  },
+  "CX": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "HEPATITIS_B",
+    "RABIES",
+    "TYPHOID"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/christmas-island-australia"
+  },
+  "CY": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [],
+   "some": [
+    "RABIES"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/cyprus"
+  },
+  "CZ": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [],
+   "some": [
+    "HEPATITIS_A",
+    "RABIES",
+    "TICK_BORNE_ENCEPHALITIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/czechia"
+  },
+  "DE": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": true,
+   "req": [],
+   "some": [
+    "POLIO",
+    "RABIES",
+    "TICK_BORNE_ENCEPHALITIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/germany"
+  },
+  "DJ": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "CHIKUNGUNYA",
+    "CHOLERA",
+    "DENGUE",
+    "HEPATITIS_B",
+    "MMR",
+    "RABIES",
+    "TUBERCULOSIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/djibouti"
+  },
+  "DK": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": true,
+   "req": [],
+   "some": [
+    "RABIES",
+    "TICK_BORNE_ENCEPHALITIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/denmark"
+  },
+  "DM": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "DENGUE",
+    "RABIES"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/dominica"
+  },
+  "DO": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "CHOLERA",
+    "DENGUE",
+    "RABIES",
+    "TUBERCULOSIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/dominican-republic"
+  },
+  "DZ": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "HEPATITIS_B",
+    "MMR",
+    "POLIO",
+    "RABIES",
+    "TUBERCULOSIS",
+    "TYPHOID"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/algeria"
+  },
+  "EC": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": true,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "CHIKUNGUNYA",
+    "DENGUE",
+    "HEPATITIS_B",
+    "RABIES",
+    "TUBERCULOSIS",
+    "TYPHOID",
+    "YELLOW_FEVER"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/ecuador"
+  },
+  "EE": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [],
+   "some": [
+    "RABIES",
+    "TICK_BORNE_ENCEPHALITIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/estonia"
+  },
+  "EG": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [
+    "POLIO",
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "DENGUE",
+    "HEPATITIS_B",
+    "RABIES",
+    "TYPHOID"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/egypt"
+  },
+  "EH": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "HEPATITIS_B",
+    "MMR",
+    "RABIES",
+    "TUBERCULOSIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/western-sahara"
+  },
+  "ER": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID"
+   ],
+   "regional": true,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "CHIKUNGUNYA",
+    "CHOLERA",
+    "DENGUE",
+    "HEPATITIS_B",
+    "MENINGOCOCCAL",
+    "MMR",
+    "RABIES",
+    "TUBERCULOSIS",
+    "YELLOW_FEVER"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/eritrea"
+  },
+  "ES": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [],
+   "some": [
+    "RABIES"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/spain"
+  },
+  "ET": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID"
+   ],
+   "regional": true,
+   "req": [
+    "POLIO",
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "CHIKUNGUNYA",
+    "CHOLERA",
+    "DENGUE",
+    "HEPATITIS_B",
+    "MENINGOCOCCAL",
+    "MMR",
+    "POLIO",
+    "RABIES",
+    "TUBERCULOSIS",
+    "YELLOW_FEVER"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/ethiopia"
+  },
+  "FI": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": true,
+   "req": [],
+   "some": [
+    "RABIES",
+    "TICK_BORNE_ENCEPHALITIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/finland"
+  },
+  "FJ": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "DENGUE",
+    "HEPATITIS_A",
+    "HEPATITIS_B",
+    "RABIES",
+    "TUBERCULOSIS",
+    "TYPHOID"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/fiji"
+  },
+  "FK": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [],
+   "some": [],
+   "url": "https://travelhealthpro.org.uk/countries/falkland-islands"
+  },
+  "FM": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID"
+   ],
+   "regional": false,
+   "req": [],
+   "some": [
+    "DENGUE",
+    "HEPATITIS_B",
+    "RABIES",
+    "TUBERCULOSIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/micronesia"
+  },
+  "FO": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [],
+   "some": [
+    "RABIES"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/faroe-islands-denmark"
+  },
+  "FR": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": true,
+   "req": [],
+   "some": [
+    "RABIES",
+    "TICK_BORNE_ENCEPHALITIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/france"
+  },
+  "GA": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID",
+    "YELLOW_FEVER"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "CHIKUNGUNYA",
+    "CHOLERA",
+    "DENGUE",
+    "HEPATITIS_B",
+    "MMR",
+    "RABIES",
+    "TUBERCULOSIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/gabon"
+  },
+  "GB": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [],
+   "some": [
+    "POLIO",
+    "RABIES"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/united-kingdom"
+  },
+  "GD": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "DENGUE",
+    "HEPATITIS_A",
+    "RABIES"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/grenada"
+  },
+  "GE": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID"
+   ],
+   "regional": false,
+   "req": [
+    "POLIO"
+   ],
+   "some": [
+    "HEPATITIS_B",
+    "MMR",
+    "RABIES",
+    "TUBERCULOSIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/georgia"
+  },
+  "GF": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID",
+    "YELLOW_FEVER"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "CHIKUNGUNYA",
+    "DENGUE",
+    "HEPATITIS_B",
+    "RABIES",
+    "TUBERCULOSIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/french-guiana"
+  },
+  "GH": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID",
+    "YELLOW_FEVER"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "CHIKUNGUNYA",
+    "CHOLERA",
+    "DENGUE",
+    "HEPATITIS_B",
+    "MENINGOCOCCAL",
+    "MMR",
+    "RABIES",
+    "TUBERCULOSIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/ghana"
+  },
+  "GI": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [],
+   "some": [
+    "RABIES"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/gibraltar"
+  },
+  "GL": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [],
+   "some": [
+    "RABIES",
+    "TUBERCULOSIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/greenland"
+  },
+  "GM": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID",
+    "YELLOW_FEVER"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "CHIKUNGUNYA",
+    "CHOLERA",
+    "DENGUE",
+    "HEPATITIS_B",
+    "MENINGOCOCCAL",
+    "MMR",
+    "RABIES",
+    "TUBERCULOSIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/the-gambia"
+  },
+  "GN": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID",
+    "YELLOW_FEVER"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "CHIKUNGUNYA",
+    "CHOLERA",
+    "DENGUE",
+    "HEPATITIS_B",
+    "MENINGOCOCCAL",
+    "MMR",
+    "RABIES",
+    "TUBERCULOSIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/guinea"
+  },
+  "GP": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "DENGUE",
+    "RABIES"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/guadeloupe--caribbean-islands-france"
+  },
+  "GQ": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID",
+    "YELLOW_FEVER"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "CHIKUNGUNYA",
+    "CHOLERA",
+    "DENGUE",
+    "HEPATITIS_B",
+    "MMR",
+    "RABIES",
+    "TUBERCULOSIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/equatorial-guinea"
+  },
+  "GR": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [],
+   "some": [
+    "RABIES"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/greece"
+  },
+  "GT": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "CHIKUNGUNYA",
+    "DENGUE",
+    "MMR",
+    "RABIES"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/guatemala"
+  },
+  "GW": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID",
+    "YELLOW_FEVER"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "CHIKUNGUNYA",
+    "CHOLERA",
+    "DENGUE",
+    "HEPATITIS_B",
+    "MENINGOCOCCAL",
+    "MMR",
+    "RABIES",
+    "TUBERCULOSIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/guinea-bissau"
+  },
+  "GY": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "YELLOW_FEVER"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "CHIKUNGUNYA",
+    "DENGUE",
+    "HEPATITIS_B",
+    "RABIES",
+    "TUBERCULOSIS",
+    "TYPHOID"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/guyana"
+  },
+  "HK": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "CHIKUNGUNYA",
+    "DENGUE",
+    "HEPATITIS_A",
+    "HEPATITIS_B",
+    "JAPANESE_ENCEPHALITIS",
+    "RABIES",
+    "TUBERCULOSIS",
+    "TYPHOID"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/hong-kong-china"
+  },
+  "HN": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "CHIKUNGUNYA",
+    "DENGUE",
+    "RABIES"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/honduras"
+  },
+  "HR": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": true,
+   "req": [],
+   "some": [
+    "HEPATITIS_A",
+    "RABIES",
+    "TICK_BORNE_ENCEPHALITIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/croatia"
+  },
+  "HT": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "CHIKUNGUNYA",
+    "CHOLERA",
+    "DENGUE",
+    "HEPATITIS_B",
+    "MMR",
+    "RABIES",
+    "TUBERCULOSIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/haiti"
+  },
+  "HU": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": true,
+   "req": [],
+   "some": [
+    "RABIES",
+    "TICK_BORNE_ENCEPHALITIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/hungary"
+  },
+  "ID": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID"
+   ],
+   "regional": false,
+   "req": [
+    "MENINGOCOCCAL",
+    "POLIO",
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "CHIKUNGUNYA",
+    "DENGUE",
+    "HEPATITIS_B",
+    "JAPANESE_ENCEPHALITIS",
+    "MMR",
+    "RABIES",
+    "TUBERCULOSIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/indonesia"
+  },
+  "IE": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [],
+   "some": [
+    "RABIES"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/ireland"
+  },
+  "IL": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [],
+   "some": [
+    "MMR",
+    "POLIO",
+    "RABIES",
+    "TYPHOID"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/israel"
+  },
+  "IN": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID"
+   ],
+   "regional": false,
+   "req": [
+    "POLIO",
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "CHIKUNGUNYA",
+    "CHOLERA",
+    "DENGUE",
+    "HEPATITIS_B",
+    "JAPANESE_ENCEPHALITIS",
+    "MMR",
+    "RABIES",
+    "TUBERCULOSIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/india"
+  },
+  "IQ": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID"
+   ],
+   "regional": false,
+   "req": [],
+   "some": [
+    "CHOLERA",
+    "HEPATITIS_B",
+    "MMR",
+    "RABIES",
+    "TUBERCULOSIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/iraq"
+  },
+  "IR": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [
+    "POLIO",
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "CHOLERA",
+    "DENGUE",
+    "HEPATITIS_B",
+    "RABIES",
+    "TYPHOID"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/iran"
+  },
+  "IS": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [],
+   "some": [
+    "RABIES"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/iceland"
+  },
+  "IT": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": true,
+   "req": [],
+   "some": [
+    "RABIES",
+    "TICK_BORNE_ENCEPHALITIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/italy"
+  },
+  "JM": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "CHIKUNGUNYA",
+    "DENGUE",
+    "HEPATITIS_B",
+    "RABIES",
+    "TYPHOID"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/jamaica"
+  },
+  "JO": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [],
+   "some": [
+    "HEPATITIS_B",
+    "MMR",
+    "RABIES",
+    "TYPHOID"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/jordan"
+  },
+  "JP": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": true,
+   "req": [],
+   "some": [
+    "DENGUE",
+    "HEPATITIS_B",
+    "JAPANESE_ENCEPHALITIS",
+    "RABIES",
+    "TICK_BORNE_ENCEPHALITIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/japan"
+  },
+  "KE": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID"
+   ],
+   "regional": true,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "CHIKUNGUNYA",
+    "CHOLERA",
+    "DENGUE",
+    "HEPATITIS_B",
+    "MENINGOCOCCAL",
+    "MMR",
+    "POLIO",
+    "RABIES",
+    "TUBERCULOSIS",
+    "YELLOW_FEVER"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/kenya"
+  },
+  "KG": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": true,
+   "req": [],
+   "some": [
+    "HEPATITIS_B",
+    "MMR",
+    "RABIES",
+    "TICK_BORNE_ENCEPHALITIS",
+    "TUBERCULOSIS",
+    "TYPHOID"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/kyrgyzstan"
+  },
+  "KH": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "CHIKUNGUNYA",
+    "DENGUE",
+    "HEPATITIS_B",
+    "JAPANESE_ENCEPHALITIS",
+    "MMR",
+    "RABIES",
+    "TUBERCULOSIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/cambodia"
+  },
+  "KI": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID"
+   ],
+   "regional": false,
+   "req": [],
+   "some": [
+    "DENGUE",
+    "HEPATITIS_B",
+    "RABIES",
+    "TUBERCULOSIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/kiribati"
+  },
+  "KM": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID"
+   ],
+   "regional": false,
+   "req": [],
+   "some": [
+    "CHOLERA",
+    "DENGUE",
+    "HEPATITIS_B",
+    "MMR",
+    "RABIES"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/comoros"
+  },
+  "KN": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [
+    "POLIO",
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "DENGUE",
+    "HEPATITIS_A",
+    "RABIES"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/st-kitts-and-nevis"
+  },
+  "KP": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "HEPATITIS_B",
+    "JAPANESE_ENCEPHALITIS",
+    "MMR",
+    "RABIES",
+    "TUBERCULOSIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/north-korea"
+  },
+  "KR": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [],
+   "some": [
+    "HEPATITIS_A",
+    "HEPATITIS_B",
+    "JAPANESE_ENCEPHALITIS",
+    "RABIES",
+    "TUBERCULOSIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/south-korea"
+  },
+  "KW": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [],
+   "some": [
+    "HEPATITIS_A",
+    "HEPATITIS_B",
+    "MMR",
+    "RABIES",
+    "TYPHOID"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/kuwait"
+  },
+  "KY": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [],
+   "some": [
+    "DENGUE",
+    "HEPATITIS_A",
+    "HEPATITIS_B",
+    "RABIES"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/cayman-islands"
+  },
+  "KZ": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": true,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "HEPATITIS_A",
+    "HEPATITIS_B",
+    "MMR",
+    "RABIES",
+    "TICK_BORNE_ENCEPHALITIS",
+    "TUBERCULOSIS",
+    "TYPHOID"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/kazakhstan"
+  },
+  "LA": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID"
+   ],
+   "regional": false,
+   "req": [
+    "POLIO"
+   ],
+   "some": [
+    "CHIKUNGUNYA",
+    "DENGUE",
+    "HEPATITIS_B",
+    "JAPANESE_ENCEPHALITIS",
+    "MMR",
+    "POLIO",
+    "RABIES",
+    "TUBERCULOSIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/laos"
+  },
+  "LB": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [],
+   "some": [
+    "CHOLERA",
+    "HEPATITIS_B",
+    "MMR",
+    "RABIES",
+    "TYPHOID"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/lebanon"
+  },
+  "LC": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "CHIKUNGUNYA",
+    "DENGUE",
+    "HEPATITIS_A",
+    "RABIES"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/st-lucia"
+  },
+  "LI": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [],
+   "some": [
+    "RABIES",
+    "TICK_BORNE_ENCEPHALITIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/liechtenstein"
+  },
+  "LK": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "CHIKUNGUNYA",
+    "CHOLERA",
+    "DENGUE",
+    "HEPATITIS_A",
+    "HEPATITIS_B",
+    "JAPANESE_ENCEPHALITIS",
+    "MMR",
+    "RABIES",
+    "TUBERCULOSIS",
+    "TYPHOID"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/sri-lanka"
+  },
+  "LR": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID",
+    "YELLOW_FEVER"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "CHIKUNGUNYA",
+    "CHOLERA",
+    "DENGUE",
+    "HEPATITIS_B",
+    "MMR",
+    "RABIES",
+    "TUBERCULOSIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/liberia"
+  },
+  "LS": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID"
+   ],
+   "regional": false,
+   "req": [],
+   "some": [
+    "CHOLERA",
+    "HEPATITIS_B",
+    "MMR",
+    "RABIES",
+    "TUBERCULOSIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/lesotho"
+  },
+  "LT": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [],
+   "some": [
+    "HEPATITIS_A",
+    "HEPATITIS_B",
+    "RABIES",
+    "TICK_BORNE_ENCEPHALITIS",
+    "TUBERCULOSIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/lithuania"
+  },
+  "LU": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [],
+   "some": [
+    "RABIES"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/luxembourg"
+  },
+  "LV": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [],
+   "some": [
+    "HEPATITIS_A",
+    "RABIES",
+    "TICK_BORNE_ENCEPHALITIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/latvia"
+  },
+  "LY": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [],
+   "some": [
+    "HEPATITIS_B",
+    "MMR",
+    "POLIO",
+    "RABIES",
+    "TUBERCULOSIS",
+    "TYPHOID"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/libya"
+  },
+  "MA": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID"
+   ],
+   "regional": false,
+   "req": [
+    "POLIO"
+   ],
+   "some": [
+    "HEPATITIS_B",
+    "MMR",
+    "RABIES",
+    "TUBERCULOSIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/morocco"
+  },
+  "MC": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [],
+   "some": [
+    "RABIES"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/monaco"
+  },
+  "MD": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [],
+   "some": [
+    "HEPATITIS_B",
+    "RABIES",
+    "TUBERCULOSIS",
+    "TYPHOID"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/moldova"
+  },
+  "ME": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [],
+   "some": [
+    "HEPATITIS_A",
+    "RABIES",
+    "TYPHOID"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/montenegro"
+  },
+  "MF": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "DENGUE",
+    "RABIES"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/st-martin--caribbean-islands-france"
+  },
+  "MG": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID"
+   ],
+   "regional": false,
+   "req": [
+    "POLIO",
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "CHIKUNGUNYA",
+    "DENGUE",
+    "HEPATITIS_B",
+    "MMR",
+    "POLIO",
+    "RABIES",
+    "TUBERCULOSIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/madagascar"
+  },
+  "MH": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID"
+   ],
+   "regional": false,
+   "req": [],
+   "some": [
+    "DENGUE",
+    "HEPATITIS_B",
+    "RABIES",
+    "TUBERCULOSIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/marshall-islands"
+  },
+  "MK": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [],
+   "some": [
+    "HEPATITIS_A",
+    "RABIES",
+    "TYPHOID"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/north-macedonia"
+  },
+  "ML": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID"
+   ],
+   "regional": true,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "CHIKUNGUNYA",
+    "CHOLERA",
+    "DENGUE",
+    "HEPATITIS_B",
+    "MENINGOCOCCAL",
+    "MMR",
+    "POLIO",
+    "RABIES",
+    "TUBERCULOSIS",
+    "YELLOW_FEVER"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/mali"
+  },
+  "MM": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "CHIKUNGUNYA",
+    "CHOLERA",
+    "DENGUE",
+    "HEPATITIS_B",
+    "JAPANESE_ENCEPHALITIS",
+    "MMR",
+    "RABIES",
+    "TUBERCULOSIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/myanmar-burma"
+  },
+  "MN": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID"
+   ],
+   "regional": true,
+   "req": [],
+   "some": [
+    "HEPATITIS_B",
+    "MMR",
+    "RABIES",
+    "TICK_BORNE_ENCEPHALITIS",
+    "TUBERCULOSIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/mongolia"
+  },
+  "MO": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "CHIKUNGUNYA",
+    "DENGUE",
+    "HEPATITIS_A",
+    "HEPATITIS_B",
+    "JAPANESE_ENCEPHALITIS",
+    "RABIES",
+    "TUBERCULOSIS",
+    "TYPHOID"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/macao-china"
+  },
+  "MQ": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "DENGUE",
+    "HEPATITIS_B",
+    "RABIES"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/martinique"
+  },
+  "MR": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID"
+   ],
+   "regional": true,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "CHIKUNGUNYA",
+    "CHOLERA",
+    "DENGUE",
+    "HEPATITIS_B",
+    "MENINGOCOCCAL",
+    "MMR",
+    "RABIES",
+    "TUBERCULOSIS",
+    "YELLOW_FEVER"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/mauritania"
+  },
+  "MS": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "DENGUE",
+    "HEPATITIS_A",
+    "HEPATITIS_B",
+    "RABIES",
+    "TYPHOID"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/montserrat"
+  },
+  "MT": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "RABIES"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/malta"
+  },
+  "MU": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "CHIKUNGUNYA",
+    "DENGUE",
+    "HEPATITIS_A",
+    "HEPATITIS_B",
+    "RABIES",
+    "TYPHOID"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/mauritius"
+  },
+  "MV": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [
+    "POLIO",
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "CHIKUNGUNYA",
+    "DENGUE",
+    "HEPATITIS_A",
+    "HEPATITIS_B",
+    "MMR",
+    "RABIES",
+    "TYPHOID"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/maldives"
+  },
+  "MW": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "CHOLERA",
+    "DENGUE",
+    "HEPATITIS_B",
+    "MMR",
+    "POLIO",
+    "RABIES",
+    "TUBERCULOSIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/malawi"
+  },
+  "MX": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID"
+   ],
+   "regional": false,
+   "req": [],
+   "some": [
+    "CHIKUNGUNYA",
+    "DENGUE",
+    "MMR",
+    "RABIES"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/mexico"
+  },
+  "MY": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "CHIKUNGUNYA",
+    "DENGUE",
+    "HEPATITIS_B",
+    "JAPANESE_ENCEPHALITIS",
+    "MMR",
+    "RABIES",
+    "TUBERCULOSIS",
+    "TYPHOID"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/malaysia"
+  },
+  "MZ": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "CHOLERA",
+    "DENGUE",
+    "HEPATITIS_B",
+    "MMR",
+    "RABIES",
+    "TUBERCULOSIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/mozambique"
+  },
+  "NA": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "CHOLERA",
+    "DENGUE",
+    "HEPATITIS_B",
+    "MMR",
+    "POLIO",
+    "RABIES",
+    "TUBERCULOSIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/namibia"
+  },
+  "NC": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "DENGUE",
+    "HEPATITIS_A",
+    "HEPATITIS_B",
+    "RABIES",
+    "TYPHOID"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/new-caledonia"
+  },
+  "NE": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID"
+   ],
+   "regional": true,
+   "req": [
+    "POLIO",
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "CHOLERA",
+    "DENGUE",
+    "HEPATITIS_B",
+    "MENINGOCOCCAL",
+    "MMR",
+    "POLIO",
+    "RABIES",
+    "TUBERCULOSIS",
+    "YELLOW_FEVER"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/niger"
+  },
+  "NG": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID",
+    "YELLOW_FEVER"
+   ],
+   "regional": false,
+   "req": [
+    "POLIO",
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "CHIKUNGUNYA",
+    "CHOLERA",
+    "DENGUE",
+    "HEPATITIS_B",
+    "MENINGOCOCCAL",
+    "MMR",
+    "POLIO",
+    "RABIES",
+    "TUBERCULOSIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/nigeria"
+  },
+  "NI": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "CHIKUNGUNYA",
+    "DENGUE",
+    "RABIES",
+    "TUBERCULOSIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/nicaragua"
+  },
+  "NL": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": true,
+   "req": [],
+   "some": [
+    "RABIES",
+    "TICK_BORNE_ENCEPHALITIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/netherlands"
+  },
+  "NO": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": true,
+   "req": [],
+   "some": [
+    "RABIES",
+    "TICK_BORNE_ENCEPHALITIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/norway"
+  },
+  "NP": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID"
+   ],
+   "regional": false,
+   "req": [
+    "POLIO",
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "CHIKUNGUNYA",
+    "CHOLERA",
+    "DENGUE",
+    "HEPATITIS_B",
+    "JAPANESE_ENCEPHALITIS",
+    "MMR",
+    "RABIES",
+    "TUBERCULOSIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/nepal"
+  },
+  "NR": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [],
+   "some": [
+    "DENGUE",
+    "HEPATITIS_B",
+    "RABIES",
+    "TUBERCULOSIS",
+    "TYPHOID"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/naoero"
+  },
+  "NZ": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [],
+   "some": [],
+   "url": "https://travelhealthpro.org.uk/countries/new-zealand"
+  },
+  "OM": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "DENGUE",
+    "HEPATITIS_A",
+    "HEPATITIS_B",
+    "RABIES",
+    "TYPHOID"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/oman"
+  },
+  "PA": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID"
+   ],
+   "regional": true,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "CHIKUNGUNYA",
+    "DENGUE",
+    "HEPATITIS_A",
+    "RABIES",
+    "TUBERCULOSIS",
+    "YELLOW_FEVER"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/panama"
+  },
+  "PE": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID"
+   ],
+   "regional": true,
+   "req": [],
+   "some": [
+    "CHIKUNGUNYA",
+    "DENGUE",
+    "RABIES",
+    "TUBERCULOSIS",
+    "YELLOW_FEVER"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/peru"
+  },
+  "PF": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "DENGUE",
+    "HEPATITIS_A",
+    "HEPATITIS_B",
+    "RABIES",
+    "TYPHOID"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/french-polynesia"
+  },
+  "PG": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "DENGUE",
+    "HEPATITIS_B",
+    "JAPANESE_ENCEPHALITIS",
+    "MMR",
+    "POLIO",
+    "RABIES",
+    "TUBERCULOSIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/papua-new-guinea"
+  },
+  "PH": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID"
+   ],
+   "regional": false,
+   "req": [
+    "POLIO",
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "CHIKUNGUNYA",
+    "CHOLERA",
+    "DENGUE",
+    "HEPATITIS_B",
+    "JAPANESE_ENCEPHALITIS",
+    "MMR",
+    "RABIES",
+    "TUBERCULOSIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/philippines"
+  },
+  "PK": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID"
+   ],
+   "regional": false,
+   "req": [
+    "POLIO",
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "CHIKUNGUNYA",
+    "CHOLERA",
+    "DENGUE",
+    "HEPATITIS_B",
+    "JAPANESE_ENCEPHALITIS",
+    "MMR",
+    "POLIO",
+    "RABIES",
+    "TUBERCULOSIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/pakistan"
+  },
+  "PL": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [],
+   "some": [
+    "HEPATITIS_A",
+    "RABIES",
+    "TICK_BORNE_ENCEPHALITIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/poland"
+  },
+  "PM": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [],
+   "some": [
+    "RABIES"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/st-pierre-and-miquelon"
+  },
+  "PN": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "HEPATITIS_A",
+    "HEPATITIS_B",
+    "RABIES"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/pitcairn-islands"
+  },
+  "PR": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [],
+   "some": [
+    "DENGUE",
+    "HEPATITIS_A",
+    "RABIES"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/puerto-rico"
+  },
+  "PS": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "HEPATITIS_B",
+    "MMR",
+    "RABIES",
+    "TYPHOID"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/palestine"
+  },
+  "PT": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [],
+   "some": [
+    "RABIES"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/portugal"
+  },
+  "PW": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [],
+   "some": [
+    "DENGUE",
+    "HEPATITIS_A",
+    "HEPATITIS_B",
+    "RABIES",
+    "TUBERCULOSIS",
+    "TYPHOID"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/palau"
+  },
+  "PY": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID"
+   ],
+   "regional": true,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "CHIKUNGUNYA",
+    "DENGUE",
+    "HEPATITIS_B",
+    "RABIES",
+    "TUBERCULOSIS",
+    "YELLOW_FEVER"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/paraguay"
+  },
+  "QA": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [
+    "POLIO",
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "HEPATITIS_A",
+    "HEPATITIS_B",
+    "MMR",
+    "RABIES",
+    "TUBERCULOSIS",
+    "TYPHOID"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/qatar"
+  },
+  "RE": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [],
+   "some": [
+    "CHIKUNGUNYA",
+    "DENGUE",
+    "HEPATITIS_A",
+    "HEPATITIS_B",
+    "RABIES",
+    "TYPHOID"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/reunion"
+  },
+  "RO": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": true,
+   "req": [],
+   "some": [
+    "HEPATITIS_B",
+    "MMR",
+    "RABIES",
+    "TICK_BORNE_ENCEPHALITIS",
+    "TUBERCULOSIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/romania"
+  },
+  "RS": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": true,
+   "req": [],
+   "some": [
+    "HEPATITIS_A",
+    "MMR",
+    "RABIES",
+    "TICK_BORNE_ENCEPHALITIS",
+    "TYPHOID"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/serbia"
+  },
+  "RU": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": true,
+   "req": [],
+   "some": [
+    "MMR",
+    "RABIES",
+    "TICK_BORNE_ENCEPHALITIS",
+    "TUBERCULOSIS",
+    "TYPHOID"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/russia"
+  },
+  "RW": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "CHIKUNGUNYA",
+    "CHOLERA",
+    "DENGUE",
+    "HEPATITIS_B",
+    "MENINGOCOCCAL",
+    "MMR",
+    "RABIES",
+    "TUBERCULOSIS",
+    "YELLOW_FEVER"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/rwanda"
+  },
+  "SA": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [
+    "MENINGOCOCCAL",
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "DENGUE",
+    "HEPATITIS_A",
+    "HEPATITIS_B",
+    "MENINGOCOCCAL",
+    "MMR",
+    "RABIES",
+    "TYPHOID"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/saudi-arabia"
+  },
+  "SB": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "DENGUE",
+    "HEPATITIS_B",
+    "RABIES",
+    "TUBERCULOSIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/solomon-islands"
+  },
+  "SC": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "CHIKUNGUNYA",
+    "DENGUE",
+    "HEPATITIS_A",
+    "HEPATITIS_B",
+    "RABIES",
+    "TYPHOID"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/seychelles"
+  },
+  "SD": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID"
+   ],
+   "regional": true,
+   "req": [],
+   "some": [
+    "CHIKUNGUNYA",
+    "CHOLERA",
+    "DENGUE",
+    "HEPATITIS_B",
+    "MENINGOCOCCAL",
+    "MMR",
+    "POLIO",
+    "RABIES",
+    "TUBERCULOSIS",
+    "YELLOW_FEVER"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/sudan"
+  },
+  "SE": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": true,
+   "req": [],
+   "some": [
+    "RABIES",
+    "TICK_BORNE_ENCEPHALITIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/sweden"
+  },
+  "SG": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "CHIKUNGUNYA",
+    "DENGUE",
+    "HEPATITIS_B",
+    "JAPANESE_ENCEPHALITIS",
+    "RABIES",
+    "TUBERCULOSIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/singapore"
+  },
+  "SI": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [],
+   "some": [
+    "HEPATITIS_A",
+    "RABIES",
+    "TICK_BORNE_ENCEPHALITIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/slovenia"
+  },
+  "SJ": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [],
+   "some": [
+    "RABIES"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/svalbard-and-jan-mayen-norway"
+  },
+  "SK": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [],
+   "some": [
+    "HEPATITIS_A",
+    "RABIES",
+    "TICK_BORNE_ENCEPHALITIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/slovakia"
+  },
+  "SL": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID",
+    "YELLOW_FEVER"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "CHIKUNGUNYA",
+    "CHOLERA",
+    "DENGUE",
+    "HEPATITIS_B",
+    "MMR",
+    "RABIES",
+    "TUBERCULOSIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/sierra-leone"
+  },
+  "SM": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [],
+   "some": [
+    "RABIES"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/san-marino"
+  },
+  "SN": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID",
+    "YELLOW_FEVER"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "CHIKUNGUNYA",
+    "CHOLERA",
+    "DENGUE",
+    "HEPATITIS_B",
+    "MENINGOCOCCAL",
+    "MMR",
+    "RABIES",
+    "TUBERCULOSIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/senegal"
+  },
+  "SO": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID"
+   ],
+   "regional": true,
+   "req": [],
+   "some": [
+    "CHIKUNGUNYA",
+    "CHOLERA",
+    "DENGUE",
+    "HEPATITIS_B",
+    "MMR",
+    "POLIO",
+    "RABIES",
+    "TUBERCULOSIS",
+    "YELLOW_FEVER"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/somalia"
+  },
+  "SR": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID",
+    "YELLOW_FEVER"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "CHIKUNGUNYA",
+    "DENGUE",
+    "HEPATITIS_B",
+    "RABIES"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/suriname"
+  },
+  "SS": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID",
+    "YELLOW_FEVER"
+   ],
+   "regional": false,
+   "req": [
+    "POLIO",
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "CHIKUNGUNYA",
+    "CHOLERA",
+    "DENGUE",
+    "HEPATITIS_B",
+    "MENINGOCOCCAL",
+    "MMR",
+    "POLIO",
+    "RABIES",
+    "TUBERCULOSIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/south-sudan"
+  },
+  "ST": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "DENGUE",
+    "HEPATITIS_B",
+    "MMR",
+    "RABIES",
+    "TUBERCULOSIS",
+    "YELLOW_FEVER"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/sao-tome-and-principe"
+  },
+  "SV": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "CHIKUNGUNYA",
+    "DENGUE",
+    "RABIES",
+    "TUBERCULOSIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/el-salvador"
+  },
+  "SX": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "DENGUE",
+    "HEPATITIS_B",
+    "RABIES"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/sint-maarten--caribbean-islands-netherlands"
+  },
+  "SY": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID"
+   ],
+   "regional": false,
+   "req": [],
+   "some": [
+    "CHOLERA",
+    "HEPATITIS_B",
+    "MMR",
+    "POLIO",
+    "RABIES",
+    "TUBERCULOSIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/syria"
+  },
+  "SZ": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "CHOLERA",
+    "HEPATITIS_B",
+    "MMR",
+    "RABIES",
+    "TUBERCULOSIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/eswatini"
+  },
+  "TC": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [],
+   "some": [
+    "DENGUE",
+    "HEPATITIS_B",
+    "RABIES"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/turks-and-caicos-islands"
+  },
+  "TD": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID"
+   ],
+   "regional": true,
+   "req": [
+    "POLIO",
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "CHIKUNGUNYA",
+    "CHOLERA",
+    "DENGUE",
+    "HEPATITIS_B",
+    "MENINGOCOCCAL",
+    "MMR",
+    "POLIO",
+    "RABIES",
+    "TUBERCULOSIS",
+    "YELLOW_FEVER"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/chad"
+  },
+  "TG": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID",
+    "YELLOW_FEVER"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "CHIKUNGUNYA",
+    "CHOLERA",
+    "DENGUE",
+    "HEPATITIS_B",
+    "MENINGOCOCCAL",
+    "MMR",
+    "POLIO",
+    "RABIES",
+    "TUBERCULOSIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/togo"
+  },
+  "TH": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "CHIKUNGUNYA",
+    "DENGUE",
+    "HEPATITIS_B",
+    "JAPANESE_ENCEPHALITIS",
+    "MMR",
+    "RABIES",
+    "TUBERCULOSIS",
+    "TYPHOID"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/thailand"
+  },
+  "TJ": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [],
+   "some": [
+    "HEPATITIS_B",
+    "MMR",
+    "RABIES",
+    "TUBERCULOSIS",
+    "TYPHOID"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/tajikistan"
+  },
+  "TL": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID"
+   ],
+   "regional": false,
+   "req": [],
+   "some": [
+    "CHIKUNGUNYA",
+    "DENGUE",
+    "HEPATITIS_B",
+    "JAPANESE_ENCEPHALITIS",
+    "RABIES",
+    "TUBERCULOSIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/timor-leste"
+  },
+  "TM": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID"
+   ],
+   "regional": false,
+   "req": [],
+   "some": [
+    "HEPATITIS_B",
+    "RABIES",
+    "TUBERCULOSIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/turkmenistan"
+  },
+  "TN": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [],
+   "some": [
+    "HEPATITIS_B",
+    "MMR",
+    "RABIES",
+    "TYPHOID"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/tunisia"
+  },
+  "TO": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [],
+   "some": [
+    "DENGUE",
+    "HEPATITIS_A",
+    "HEPATITIS_B",
+    "RABIES",
+    "TYPHOID"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/tonga"
+  },
+  "TR": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [],
+   "some": [
+    "HEPATITIS_B",
+    "MMR",
+    "RABIES",
+    "TYPHOID"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/turkey"
+  },
+  "TT": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": true,
+   "req": [],
+   "some": [
+    "DENGUE",
+    "HEPATITIS_A",
+    "RABIES",
+    "YELLOW_FEVER"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/trinidad-and-tobago"
+  },
+  "TV": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [],
+   "some": [
+    "DENGUE",
+    "HEPATITIS_B",
+    "RABIES",
+    "TUBERCULOSIS",
+    "TYPHOID"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/tuvalu"
+  },
+  "TW": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "CHIKUNGUNYA",
+    "DENGUE",
+    "HEPATITIS_A",
+    "HEPATITIS_B",
+    "JAPANESE_ENCEPHALITIS",
+    "RABIES",
+    "TUBERCULOSIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/taiwan"
+  },
+  "TZ": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "CHIKUNGUNYA",
+    "CHOLERA",
+    "DENGUE",
+    "HEPATITIS_B",
+    "MENINGOCOCCAL",
+    "MMR",
+    "POLIO",
+    "RABIES",
+    "TUBERCULOSIS",
+    "YELLOW_FEVER"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/tanzania"
+  },
+  "UA": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": true,
+   "req": [],
+   "some": [
+    "HEPATITIS_B",
+    "MMR",
+    "RABIES",
+    "TICK_BORNE_ENCEPHALITIS",
+    "TUBERCULOSIS",
+    "TYPHOID"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/ukraine"
+  },
+  "UG": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID",
+    "YELLOW_FEVER"
+   ],
+   "regional": false,
+   "req": [],
+   "some": [
+    "CHIKUNGUNYA",
+    "CHOLERA",
+    "DENGUE",
+    "HEPATITIS_B",
+    "MENINGOCOCCAL",
+    "MMR",
+    "POLIO",
+    "RABIES",
+    "TUBERCULOSIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/uganda"
+  },
+  "US": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [],
+   "some": [
+    "RABIES"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/usa"
+  },
+  "UY": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [],
+   "some": [
+    "CHIKUNGUNYA",
+    "DENGUE",
+    "HEPATITIS_A",
+    "RABIES",
+    "TYPHOID"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/uruguay"
+  },
+  "UZ": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [],
+   "some": [
+    "HEPATITIS_B",
+    "MMR",
+    "RABIES",
+    "TUBERCULOSIS",
+    "TYPHOID"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/uzbekistan"
+  },
+  "VC": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "DENGUE",
+    "HEPATITIS_A",
+    "RABIES"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/st-vincent-and-the-grenadines"
+  },
+  "VE": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID"
+   ],
+   "regional": true,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "CHIKUNGUNYA",
+    "DENGUE",
+    "HEPATITIS_B",
+    "RABIES",
+    "TUBERCULOSIS",
+    "YELLOW_FEVER"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/venezuela"
+  },
+  "VG": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [],
+   "some": [
+    "DENGUE",
+    "HEPATITIS_A",
+    "HEPATITIS_B",
+    "RABIES"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/british-virgin-islands"
+  },
+  "VI": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [],
+   "some": [
+    "DENGUE",
+    "HEPATITIS_A",
+    "HEPATITIS_B",
+    "RABIES"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/us-virgin-islands"
+  },
+  "VN": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID"
+   ],
+   "regional": false,
+   "req": [],
+   "some": [
+    "CHIKUNGUNYA",
+    "DENGUE",
+    "HEPATITIS_B",
+    "JAPANESE_ENCEPHALITIS",
+    "MMR",
+    "RABIES",
+    "TUBERCULOSIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/vietnam"
+  },
+  "VU": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID"
+   ],
+   "regional": false,
+   "req": [],
+   "some": [
+    "DENGUE",
+    "HEPATITIS_B",
+    "RABIES",
+    "TUBERCULOSIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/vanuatu"
+  },
+  "WF": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "DENGUE",
+    "HEPATITIS_B",
+    "RABIES",
+    "TYPHOID"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/wallis-and-futuna"
+  },
+  "WS": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "DENGUE",
+    "HEPATITIS_A",
+    "HEPATITIS_B",
+    "RABIES",
+    "TYPHOID"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/samoa"
+  },
+  "XK": {
+   "most": [
+    "TETANUS_DIPHTHERIA_PERTUSSIS"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "HEPATITIS_A",
+    "HEPATITIS_B",
+    "RABIES",
+    "TUBERCULOSIS",
+    "TYPHOID"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/kosovo"
+  },
+  "YE": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID"
+   ],
+   "regional": false,
+   "req": [],
+   "some": [
+    "CHOLERA",
+    "DENGUE",
+    "HEPATITIS_B",
+    "MMR",
+    "POLIO",
+    "RABIES",
+    "TUBERCULOSIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/yemen"
+  },
+  "YT": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "CHIKUNGUNYA",
+    "CHOLERA",
+    "DENGUE",
+    "HEPATITIS_B",
+    "RABIES",
+    "TUBERCULOSIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/mayotte"
+  },
+  "ZA": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "CHOLERA",
+    "HEPATITIS_B",
+    "MMR",
+    "RABIES",
+    "TUBERCULOSIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/south-africa"
+  },
+  "ZM": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID"
+   ],
+   "regional": true,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "CHOLERA",
+    "DENGUE",
+    "HEPATITIS_B",
+    "MMR",
+    "POLIO",
+    "RABIES",
+    "TUBERCULOSIS",
+    "YELLOW_FEVER"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/zambia"
+  },
+  "ZW": {
+   "most": [
+    "HEPATITIS_A",
+    "TETANUS_DIPHTHERIA_PERTUSSIS",
+    "TYPHOID"
+   ],
+   "regional": false,
+   "req": [
+    "YELLOW_FEVER"
+   ],
+   "some": [
+    "CHOLERA",
+    "DENGUE",
+    "HEPATITIS_B",
+    "MMR",
+    "RABIES",
+    "TUBERCULOSIS"
+   ],
+   "url": "https://travelhealthpro.org.uk/countries/zimbabwe"
+  }
+ },
+ "schema": 1,
+ "source": {
+  "licence": "Open Government Licence v3.0",
+  "name": "UK Health Security Agency, TravelHealthPro (NaTHNaC), country pages",
+  "url": "https://travelhealthpro.org.uk/countries/<slug>"
+ }
+}
