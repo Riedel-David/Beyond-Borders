@@ -6,7 +6,7 @@
     <string name="advisory_none">Для цього місця немає рекомендацій.</string>
     <string name="advisory_no_data">Немає даних</string>
     <string name="advisory_tags">Теги ризику: %1$s</string>
-    <string name="advisory_updated">Оновлено: %1$s</string>
+    <string name="advisory_updated">Джерело оновлено: %1$s</string>
     <string name="advisory_open_source">Відкрити джерело</string>
     <string name="advisory_open_source_for">Відкрити джерело, %1$s</string>
     <string name="advisory_as_of">Дані станом на %1$s</string>
