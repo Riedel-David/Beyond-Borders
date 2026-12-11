@@ -126,6 +126,14 @@ def carry_site(base: str, fallback_advisory: bytes, require_signature: bool, key
     return files
 
 
+def without_existing_roots(files: dict, out: Path) -> dict:
+    """Drops the root-level files a dataset entry lists (advisory.json) when <out> already has one. The caller
+    put it there on purpose: advisory-refresh.yml has just built a NEW advisory.json and re-lists it itself
+    (with_advisory.py), so carrying the live bytes over it would sign last week's data."""
+    roots = set(mk.ENTRY_FILES.values())
+    return {k: v for k, v in files.items() if not (k in roots and (out / k).exists())}
+
+
 def write_all(out: Path, files: dict) -> None:
     for name, raw in sorted(files.items(), key=lambda kv: kv[0] in ("datasets.json", "manifest.json")):
         mk.write_atomic(out / name, raw)  # the manifests last
@@ -153,6 +161,7 @@ def main(argv) -> int:
             if code == ABSENT:
                 print("no live datasets.json yet; nothing to carry")
                 return ABSENT
+            files = without_existing_roots(files, out)
         else:
             if len(argv) != 4:
                 print(__doc__, file=sys.stderr)

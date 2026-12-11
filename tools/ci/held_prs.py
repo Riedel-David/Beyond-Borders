@@ -4,7 +4,7 @@
 A held data PR (tools/ci/auto_merge_hold.py) is not published for the datasets that ship from main (vaccines, facts,
 entry, climate), and for visa and advisory it freezes the copy bundled in the app. The weekly refreshes close an
 older open PR in favour of a new one, so a PR never gets old by itself: a weekly kind is judged by "an open PR
-exists and nothing of that kind has merged for MAX_HELD_DAYS", the monthly and yearly kinds (their next run is
+exists, is at least MIN_OPEN_DAYS old, and nothing of that kind has merged for MAX_HELD_DAYS", the monthly and yearly kinds (their next run is
 weeks away) by the age of the open PR itself.
 
 Usage: python3 -I tools/ci/held_prs.py OPEN_PRS_JSON MERGED_PRS_JSON [--today ISO-DATE]
@@ -20,6 +20,7 @@ from pathlib import Path
 from datetime import datetime, timezone
 
 MAX_HELD_DAYS = 14
+MIN_OPEN_DAYS = 3  # a weekly kind's PR must itself be this old: a quiet spell and then a fresh PR is not a hold
 WEEKLY = ("visa", "advisory", "vaccines")
 KINDS = ("visa", "advisory", "vaccines", "facts", "entry", "climate")
 
@@ -53,7 +54,8 @@ def problems(open_prs: list, merged_prs: list, now: datetime) -> list:
                                   if isinstance(p, dict) and kind_of(p.get("headRefName")) == kind) if t]
             last = max(merges, default=None)
             age = (now - last).days if last else None
-            if last is None or age > MAX_HELD_DAYS:
+            fresh = oldest is not None and (now - oldest).days < MIN_OPEN_DAYS
+            if not fresh and (last is None or age > MAX_HELD_DAYS):
                 since = f"{age} days" if last else "as far back as the last 100 merged PRs go"
                 out.append((kind, f"A {kind} data PR (#{number}) is open and none has merged for {since}: it looks held and "
                                   f"the data is frozen. Read its body for the reason, then merge it or fix the cause."))

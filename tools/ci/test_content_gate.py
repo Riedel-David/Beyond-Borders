@@ -75,6 +75,19 @@ class Advisory(unittest.TestCase):
         self.assertEqual(drops, ["ES US: stance 2 -> 0", "FR US: stance 3 -> 0"])
         self.assertEqual(n, 4)
 
+    def test_a_warned_row_that_vanished_counts_as_a_drop_but_a_calm_one_does_not(self):
+        old = adv({"FR": {"US": 3, "UK": 1}, "DE": {"US": 2}, "ES": {"US": 2}})
+        new = adv({"FR": {"UK": 1}, "ES": {"US": 2}})  # FR US row gone, DE gone entirely
+        _, drops = g.advisory_changes(old, new)
+        self.assertEqual(drops, ["DE US: stance 2 -> row gone", "FR US: stance 3 -> row gone"])
+        self.assertEqual(g.advisory_changes(adv({"FR": {"US": 1}}), adv({}))[1], [])
+
+    def test_a_non_object_entry_is_a_clean_value_error(self):
+        with self.assertRaises(ValueError):
+            g.advisory_changes({"countries": {"FR": {"US": "x"}}}, adv({"FR": {"US": 1}}))
+        with self.assertRaises(ValueError):
+            g.advisory_changes(adv({"FR": {"US": 1}}), {"countries": {"FR": {"US": 5}}})
+
     def test_unchanged_is_zero(self):
         a = adv({"FR": {"US": 1}})
         self.assertEqual(g.advisory_changes(a, a), (0, []))

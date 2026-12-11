@@ -13,7 +13,8 @@ with the same limits the PR hold uses (VISA_MAX_CHANGED_ROWS, ADVISORY_MAX_CHANG
   visa      changed (category, days) rows over all passports, as tools/visa/diff_rows.py counts them. A passport the
             live site does not have yet is not counted (the size gate watches passports that vanish).
   advisory  changed (country, source) entries, as the data PR body counts them (tools/advisory/data_pr.py), and,
-            on its own, any entry whose stance fell by MIN_DROP (2) or more levels in one update. A country going
+            on its own, any entry whose stance fell by MIN_DROP (2) or more levels in one update, or whose row vanished
+            while its stance was MIN_DROP or more. A country going
             from "do not travel" to "no warning" in a week is what a hijacked or garbled feed looks like; a real
             lifting is stepwise. A RISE is never held: delaying a warning is the worse mistake.
 
@@ -102,14 +103,29 @@ def visa_changes(live: dict, new: dict):
 
 def advisory_changes(old: dict, new: dict):
     """(changed entry count, multi-level stance falls as lines) between two advisory.json documents."""
-    count = len(data_pr.change_lines(old, new))
+    try:
+        count = len(data_pr.change_lines(old, new))
+    except (AttributeError, TypeError) as e:
+        raise ValueError(f"an advisory entry is not an object: {e}")
     drops = []
     old_c, new_c = (old.get("countries") or {}), (new.get("countries") or {})
-    for code in sorted(set(old_c) & set(new_c)):
-        for src in sorted(set(old_c[code]) & set(new_c[code])):
-            o, n = old_c[code][src].get("stance"), new_c[code][src].get("stance")
-            if type(o) is int and type(n) is int and o - n >= MIN_DROP:
-                drops.append(f"{code} {src}: stance {o} -> {n}")
+    for code in sorted(old_c):
+        for src in sorted(old_c[code]):
+            o_e = old_c[code][src]
+            n_row = new_c.get(code) or {}
+            n_e = n_row.get(src)
+            if not isinstance(o_e, dict) or (n_e is not None and not isinstance(n_e, dict)):
+                raise ValueError(f"{code} {src}: an advisory entry is not an object")
+            o = o_e.get("stance")
+            if type(o) is not int:
+                continue
+            if n_e is None:
+                # A skipped or dropped row shows "No data": for a country that was warned about it is the same
+                # silence as a fall to 0.
+                if o >= MIN_DROP:
+                    drops.append(f"{code} {src}: stance {o} -> row gone")
+            elif type(n_e.get("stance")) is int and o - n_e["stance"] >= MIN_DROP:
+                drops.append(f"{code} {src}: stance {o} -> {n_e['stance']}")
     return count, drops
 
 

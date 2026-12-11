@@ -96,6 +96,9 @@ jobs:
       # The live visa files, manifest.sig, advisory.json and the advisory heartbeat, unchanged. The bundled
       # advisory.json is only the fallback when none is live yet. First, because the manifest built next signs
       # exactly the advisory.json this site carries (the live one, which is newer than the bundled copy).
+      # Deliberately NOT conditional on the skip decision: whether nothing changed is decided by the manifest's
+      # advisory sha256, so the carried bytes are needed before the build can say skip. A failed carry therefore
+      # fails a run that would have skipped; that deploys nothing, the previous site stays up, and the next run retries.
       - name: Carry over the live visa and advisory files
         run: |
           set -o pipefail

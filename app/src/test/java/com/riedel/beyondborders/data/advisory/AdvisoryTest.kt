@@ -341,6 +341,16 @@ class AdvisoryTest {
     }
 
     @Test
+    fun `a signature or hash failure that outlives the retries is rejected and no longer retried`() {
+        for (attempt in listOf(MAX_INTEGRITY_ATTEMPTS - 1, MAX_INTEGRITY_ATTEMPTS)) {
+            val bad = FakeFetcher(body = fixtureBytes).apply { served = withGenerated("2026-11-24T08:00:00Z") }
+            val outcome = runAdvisoryUpdate(bad, FakeStore(), { null }, { now }, 1, listOf(pubKey), 40, attempt)
+            assertEquals(if (attempt < MAX_INTEGRITY_ATTEMPTS) AdvisoryOutcome.OFFLINE else AdvisoryOutcome.REJECTED, outcome)
+            assertEquals(attempt < MAX_INTEGRITY_ATTEMPTS, shouldRetryAdvisory(outcome))
+        }
+    }
+
+    @Test
     fun `a manifest signed with a key the app does not trust is not believed`() {
         val other = KeyPairGenerator.getInstance("EC").apply { initialize(ECGenParameterSpec("secp256r1")) }.generateKeyPair()
         staysUntouched(FakeFetcher(body = withGenerated("2026-11-24T08:00:00Z")).apply { signer = other }, AdvisoryOutcome.OFFLINE)

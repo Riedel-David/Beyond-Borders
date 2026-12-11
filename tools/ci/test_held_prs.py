@@ -11,7 +11,7 @@ import held_prs as h  # noqa: E402
 NOW = datetime(2026, 12, 14, 9, 30, tzinfo=timezone.utc)
 
 
-def pr(branch, created="2026-12-13T07:00:00Z", n=1):
+def pr(branch, created="2026-12-08T07:00:00Z", n=1):
     return {"number": n, "headRefName": branch, "createdAt": created}
 
 
@@ -32,6 +32,11 @@ class Problems(unittest.TestCase):
 
     def test_a_weekly_pr_with_no_merge_on_record_alarms(self):
         self.assertEqual([k for k, _ in h.problems([pr("data/visa-2026-12-14")], [], NOW)], ["visa"])
+
+    def test_a_fresh_weekly_pr_after_a_quiet_spell_does_not_alarm(self):
+        old_merge = [merged("data/visa-2026-10-01", "2026-10-02T00:00:00Z")]
+        self.assertEqual(h.problems([pr("data/visa-2026-12-14", "2026-12-14T07:00:00Z")], old_merge, NOW), [])
+        self.assertEqual([k for k, _ in h.problems([pr("data/visa-2026-12-10", "2026-12-10T07:00:00Z")], old_merge, NOW)], ["visa"])
 
     def test_another_kinds_merge_does_not_count(self):
         got = h.problems([pr("data/advisory-2026-12-14")], [merged("data/visa-2026-12-13", "2026-12-13T00:00:00Z")], NOW)
