@@ -175,7 +175,6 @@ import com.riedel.beyondborders.ui.passport.visaAsOfNotice
 import com.riedel.beyondborders.ui.SheetSection
 import com.riedel.beyondborders.ui.SheetState
 import com.riedel.beyondborders.ui.BasicsBlock
-import com.riedel.beyondborders.ui.EntryBlock
 import com.riedel.beyondborders.ui.PlugsBlock
 import com.riedel.beyondborders.ui.HolidaysBlock
 import com.riedel.beyondborders.ui.SheetFooter
@@ -2090,6 +2089,7 @@ private fun SelectedPlaceCard(
                             partnerSources = partnerSources,
                             includeFooter = false,
                             includeAdvisory = false,
+                            entryLink = sheetInfo.entry,
                         )
                     }
                     return
@@ -2158,7 +2158,6 @@ private fun SelectedPlaceCard(
                         SheetSectionId.VISA -> VisaBlock(open)
                         SheetSectionId.ADVISORY -> AdvisorySection(place.code)
                         SheetSectionId.STATUS -> StatusChips()
-                        SheetSectionId.ENTRY -> sheetInfo.entry?.let { EntryBlock(it) }
                         SheetSectionId.WEATHER -> sheetInfo.weather?.let { WeatherBlock(it, place.code, unitSystem) }
                         SheetSectionId.EMERGENCY -> EmergencyBlock(emergencyRows(sheetInfo.emergency, sheetInfo.emergencyRoles))
                         SheetSectionId.PLUGS -> PlugsBlock(sheetInfo.plugs, sheetInfo.plugHint)

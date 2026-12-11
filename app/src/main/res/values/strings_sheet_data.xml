@@ -29,7 +29,6 @@
     <string name="sheet_plug_adapter">You will probably need an adapter</string>
     <string name="sheet_plug_voltage">Voltage and frequency are not in our data. Check that your devices accept the local voltage (many chargers list 110-240 V) before plugging in.</string>
     <string name="sheet_tz_local">Local time %1$s, %2$s</string>
-    <string name="sheet_section_entry">Entry</string>
     <string name="sheet_entry_apply">Apply or register online</string>
     <string name="sheet_entry_open_desc">Apply or register online at %1$s, opens in browser</string>
     <string name="sheet_footer_entry">Entry links: UK FCDO, Wikipedia, Wikidata</string>

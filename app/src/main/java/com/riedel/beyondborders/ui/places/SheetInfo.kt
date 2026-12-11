@@ -51,7 +51,6 @@ internal data class SheetInfo(
 ) {
     /** The sections this place has, in the order the sheet shows them. */
     fun sections(): List<SheetSectionId> = buildList {
-        if (entry != null) add(SheetSectionId.ENTRY)
         if (weather != null) add(SheetSectionId.WEATHER)
         if (emergency.isNotEmpty()) add(SheetSectionId.EMERGENCY)
         if (plugs.isNotEmpty()) add(SheetSectionId.PLUGS)
@@ -113,7 +112,7 @@ internal fun sheetInfoFor(
     val homePlugs = home?.let { h -> data?.facts?.let { f -> f.places[h]?.plugs?.takeIf { factIsFresh(it.asOf, f.generatedAt, today) }?.value } }
     return base.copy(
         plugHint = plugHint(base.plugs, homePlugs),
-        entry = entryRowFor(visaCategory, data?.entry?.get(code.uppercase()), today),
+        entry = entryLinkFor(code, data, visaCategory, today),
     )
 }
 
@@ -269,6 +268,13 @@ internal fun entryRowFor(category: VisaCategory?, link: EntryLink?, today: Local
     if (link == null || (category != VisaCategory.E_VISA && category != VisaCategory.ETA)) return null
     return link.takeIf { !it.checkedAt.isBefore(today.minusDays(ENTRY_MAX_AGE_DAYS)) }
 }
+
+/**
+ * The one rule both the country sheet and the Passport tab's expanded row use to decide whether the
+ * visa block carries the entry link: [entryRowFor] applied to the place's own entry in [data].
+ */
+internal fun entryLinkFor(code: String, data: CountryInfoData?, category: VisaCategory?, today: LocalDate): EntryLink? =
+    entryRowFor(category, data?.entry?.get(code.uppercase()), today)
 
 internal data class UpcomingHoliday(val date: LocalDate, val name: String)
 

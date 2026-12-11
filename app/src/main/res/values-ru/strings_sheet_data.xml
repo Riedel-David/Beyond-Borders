@@ -29,7 +29,6 @@
     <string name="sheet_plug_adapter">Скорее всего, понадобится переходник</string>
     <string name="sheet_plug_voltage">Напряжения и частоты в наших данных нет. Перед подключением убедитесь, что ваши устройства рассчитаны на местное напряжение (на многих зарядках указано 110-240 В).</string>
     <string name="sheet_tz_local">Местное время %1$s, %2$s</string>
-    <string name="sheet_section_entry">Въезд</string>
     <string name="sheet_entry_apply">Оформить или зарегистрироваться онлайн</string>
     <string name="sheet_entry_open_desc">Оформить или зарегистрироваться онлайн на %1$s, откроется в браузере</string>
     <string name="sheet_footer_entry">Ссылки о въезде: UK FCDO, Wikipedia, Wikidata</string>

@@ -429,24 +429,6 @@ internal fun HolidaysBlock(info: HolidaysInfo, code: String) {
     }
 }
 
-/** The official application page, with its real host in view; opens in the browser like the advisory's source link. */
-@Composable
-internal fun EntryBlock(link: EntryLink) {
-    val uriHandler = LocalUriHandler.current
-    val description = stringResource(R.string.sheet_entry_open_desc, link.host)
-    SheetSection(stringResource(R.string.sheet_section_entry), SheetState.Available) {
-        Column(
-            Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(8.dp))
-                .clickable(role = Role.Button) { runCatching { uriHandler.openUri(link.url) } }
-                .semantics(mergeDescendants = true) { contentDescription = description },
-            verticalArrangement = Arrangement.Center,
-        ) {
-            Text(stringResource(R.string.sheet_entry_apply), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
-            Text(link.host, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
-}
-
 /** The one footer: every as-of, the climate credit and the "check official sources" wording, once. */
 @Composable
 internal fun SheetFooter(lines: List<String>) {
