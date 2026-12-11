@@ -1,0 +1,456 @@
+{
+ "asOf": "2026-12-11",
+ "generatedAt": "2026-12-11T13:22:55Z",
+ "places": {
+  "AI": {
+   "asOf": "2026-12-11",
+   "checkedAt": "2026-12-11",
+   "host": "evisa.gov.ai",
+   "sources": [
+    "wikipedia"
+   ],
+   "url": "https://evisa.gov.ai/"
+  },
+  "AO": {
+   "asOf": "2026-05-28",
+   "checkedAt": "2026-12-11",
+   "host": "smevisa.gov.ao",
+   "sources": [
+    "fcdo",
+    "wikipedia"
+   ],
+   "url": "https://www.smevisa.gov.ao/"
+  },
+  "BH": {
+   "asOf": "2026-11-18",
+   "checkedAt": "2026-12-11",
+   "host": "evisa.gov.bh",
+   "sources": [
+    "fcdo",
+    "wikipedia"
+   ],
+   "url": "https://www.evisa.gov.bh/"
+  },
+  "BJ": {
+   "asOf": "2026-12-11",
+   "checkedAt": "2026-12-11",
+   "host": "evisa.gouv.bj",
+   "sources": [
+    "wikipedia"
+   ],
+   "url": "https://evisa.gouv.bj/"
+  },
+  "BO": {
+   "asOf": "2026-12-11",
+   "checkedAt": "2026-12-11",
+   "host": "visas.cancilleria.gob.bo",
+   "sources": [
+    "wikipedia"
+   ],
+   "url": "https://visas.cancilleria.gob.bo/"
+  },
+  "BW": {
+   "asOf": "2026-12-11",
+   "checkedAt": "2026-12-11",
+   "host": "evisa.gov.bw",
+   "sources": [
+    "wikipedia"
+   ],
+   "url": "https://evisa.gov.bw/"
+  },
+  "CA": {
+   "asOf": "2026-12-11",
+   "checkedAt": "2026-12-11",
+   "host": "canada.ca",
+   "sources": [
+    "wikipedia",
+    "wikidata"
+   ],
+   "url": "https://www.canada.ca/en/immigration-refugees-citizenship/services/visit-canada/eta.html"
+  },
+  "CD": {
+   "asOf": "2026-12-11",
+   "checkedAt": "2026-12-11",
+   "host": "evisa.gouv.cd",
+   "sources": [
+    "wikipedia"
+   ],
+   "url": "https://evisa.gouv.cd/"
+  },
+  "DJ": {
+   "asOf": "2026-07-27",
+   "checkedAt": "2026-12-11",
+   "host": "evisa.gouv.dj",
+   "sources": [
+    "fcdo",
+    "wikipedia"
+   ],
+   "url": "https://www.evisa.gouv.dj/"
+  },
+  "EG": {
+   "asOf": "2026-12-04",
+   "checkedAt": "2026-12-11",
+   "host": "visa2egypt.gov.eg",
+   "sources": [
+    "fcdo",
+    "wikipedia"
+   ],
+   "url": "https://visa2egypt.gov.eg/"
+  },
+  "ET": {
+   "asOf": "2026-11-30",
+   "checkedAt": "2026-12-11",
+   "host": "evisa.gov.et",
+   "sources": [
+    "fcdo",
+    "wikipedia"
+   ],
+   "url": "https://www.evisa.gov.et/"
+  },
+  "GB": {
+   "asOf": "2026-12-11",
+   "checkedAt": "2026-12-11",
+   "host": "gov.uk",
+   "sources": [
+    "wikipedia",
+    "wikidata"
+   ],
+   "url": "https://www.gov.uk/eta"
+  },
+  "GE": {
+   "asOf": "2026-12-11",
+   "checkedAt": "2026-12-11",
+   "host": "evisa.gov.ge",
+   "sources": [
+    "wikipedia"
+   ],
+   "url": "https://www.evisa.gov.ge/"
+  },
+  "GH": {
+   "asOf": "2026-12-08",
+   "checkedAt": "2026-12-11",
+   "host": "evisa.immigration.gov.gh",
+   "sources": [
+    "fcdo",
+    "wikipedia"
+   ],
+   "url": "https://evisa.immigration.gov.gh/"
+  },
+  "ID": {
+   "asOf": "2026-12-07",
+   "checkedAt": "2026-12-11",
+   "host": "evisa.imigrasi.go.id",
+   "sources": [
+    "fcdo",
+    "wikipedia"
+   ],
+   "url": "https://evisa.imigrasi.go.id/"
+  },
+  "IL": {
+   "asOf": "2026-12-01",
+   "checkedAt": "2026-12-11",
+   "host": "israel-entry.piba.gov.il",
+   "sources": [
+    "fcdo",
+    "wikipedia"
+   ],
+   "url": "https://israel-entry.piba.gov.il/"
+  },
+  "IN": {
+   "asOf": "2026-10-07",
+   "checkedAt": "2026-12-11",
+   "host": "indianvisaonline.gov.in",
+   "sources": [
+    "fcdo",
+    "wikipedia"
+   ],
+   "url": "https://indianvisaonline.gov.in/evisa/tvoa.html"
+  },
+  "KE": {
+   "asOf": "2026-11-06",
+   "checkedAt": "2026-12-11",
+   "host": "etakenya.go.ke",
+   "sources": [
+    "fcdo",
+    "wikipedia"
+   ],
+   "url": "https://www.etakenya.go.ke/"
+  },
+  "KH": {
+   "asOf": "2026-11-18",
+   "checkedAt": "2026-12-11",
+   "host": "arrival.gov.kh",
+   "sources": [
+    "fcdo",
+    "wikipedia"
+   ],
+   "url": "https://arrival.gov.kh/"
+  },
+  "KR": {
+   "asOf": "2026-12-09",
+   "checkedAt": "2026-12-11",
+   "host": "k-eta.go.kr",
+   "sources": [
+    "fcdo",
+    "wikipedia",
+    "wikidata"
+   ],
+   "url": "https://www.k-eta.go.kr/"
+  },
+  "KW": {
+   "asOf": "2026-11-18",
+   "checkedAt": "2026-12-11",
+   "host": "kuwaitvisa.moi.gov.kw",
+   "sources": [
+    "fcdo",
+    "wikipedia"
+   ],
+   "url": "https://kuwaitvisa.moi.gov.kw/"
+  },
+  "LA": {
+   "asOf": "2026-11-19",
+   "checkedAt": "2026-12-11",
+   "host": "laoevisa.gov.la",
+   "sources": [
+    "fcdo",
+    "wikipedia"
+   ],
+   "url": "https://laoevisa.gov.la/"
+  },
+  "LK": {
+   "asOf": "2026-09-21",
+   "checkedAt": "2026-12-11",
+   "host": "eta.gov.lk",
+   "sources": [
+    "fcdo",
+    "wikipedia"
+   ],
+   "url": "https://www.eta.gov.lk/"
+  },
+  "LR": {
+   "asOf": "2026-12-11",
+   "checkedAt": "2026-12-11",
+   "host": "visaonarrival.lis.gov.lr",
+   "sources": [
+    "wikipedia"
+   ],
+   "url": "https://visaonarrival.lis.gov.lr/"
+  },
+  "LY": {
+   "asOf": "2026-12-11",
+   "checkedAt": "2026-12-11",
+   "host": "evisa.gov.ly",
+   "sources": [
+    "wikipedia"
+   ],
+   "url": "https://evisa.gov.ly/"
+  },
+  "MD": {
+   "asOf": "2026-12-11",
+   "checkedAt": "2026-12-11",
+   "host": "evisa.gov.md",
+   "sources": [
+    "wikipedia"
+   ],
+   "url": "https://www.evisa.gov.md/"
+  },
+  "MM": {
+   "asOf": "2026-08-04",
+   "checkedAt": "2026-12-11",
+   "host": "evisa.moip.gov.mm",
+   "sources": [
+    "fcdo",
+    "wikipedia"
+   ],
+   "url": "https://evisa.moip.gov.mm/"
+  },
+  "MW": {
+   "asOf": "2026-12-11",
+   "checkedAt": "2026-12-11",
+   "host": "evisa.gov.mw",
+   "sources": [
+    "wikipedia"
+   ],
+   "url": "https://evisa.gov.mw/"
+  },
+  "MX": {
+   "asOf": "2026-12-11",
+   "checkedAt": "2026-12-11",
+   "host": "visaelectronica.sre.gob.mx",
+   "sources": [
+    "wikipedia"
+   ],
+   "url": "https://visaelectronica.sre.gob.mx/"
+  },
+  "MZ": {
+   "asOf": "2026-08-20",
+   "checkedAt": "2026-12-11",
+   "host": "evisa.gov.mz",
+   "sources": [
+    "fcdo",
+    "wikipedia"
+   ],
+   "url": "https://evisa.gov.mz/"
+  },
+  "NG": {
+   "asOf": "2026-12-11",
+   "checkedAt": "2026-12-11",
+   "host": "evisa.immigration.gov.ng",
+   "sources": [
+    "wikipedia"
+   ],
+   "url": "https://evisa.immigration.gov.ng/"
+  },
+  "OM": {
+   "asOf": "2026-11-18",
+   "checkedAt": "2026-12-11",
+   "host": "evisa.rop.gov.om",
+   "sources": [
+    "fcdo",
+    "wikipedia"
+   ],
+   "url": "https://evisa.rop.gov.om/"
+  },
+  "PH": {
+   "asOf": "2026-12-11",
+   "checkedAt": "2026-12-11",
+   "host": "evisa.gov.ph",
+   "sources": [
+    "wikipedia"
+   ],
+   "url": "https://evisa.gov.ph/"
+  },
+  "PK": {
+   "asOf": "2026-12-10",
+   "checkedAt": "2026-12-11",
+   "host": "visa.nadra.gov.pk",
+   "sources": [
+    "fcdo",
+    "wikipedia"
+   ],
+   "url": "https://visa.nadra.gov.pk/"
+  },
+  "SH": {
+   "asOf": "2026-12-11",
+   "checkedAt": "2026-12-11",
+   "host": "evisa.sainthelena.gov.sh",
+   "sources": [
+    "wikipedia"
+   ],
+   "url": "https://evisa.sainthelena.gov.sh/"
+  },
+  "SS": {
+   "asOf": "2026-08-25",
+   "checkedAt": "2026-12-11",
+   "host": "evisa.gov.ss",
+   "sources": [
+    "fcdo",
+    "wikipedia"
+   ],
+   "url": "https://evisa.gov.ss/"
+  },
+  "TH": {
+   "asOf": "2026-12-11",
+   "checkedAt": "2026-12-11",
+   "host": "thaievisa.go.th",
+   "sources": [
+    "wikipedia"
+   ],
+   "url": "https://thaievisa.go.th/"
+  },
+  "TJ": {
+   "asOf": "2026-12-11",
+   "checkedAt": "2026-12-11",
+   "host": "visa.gov.tj",
+   "sources": [
+    "wikipedia"
+   ],
+   "url": "https://www.visa.gov.tj/"
+  },
+  "TM": {
+   "asOf": "2026-12-11",
+   "checkedAt": "2026-12-11",
+   "host": "evisa.migration.gov.tm",
+   "sources": [
+    "wikipedia"
+   ],
+   "url": "https://evisa.migration.gov.tm/"
+  },
+  "TR": {
+   "asOf": "2026-12-11",
+   "checkedAt": "2026-12-11",
+   "host": "evisa.gov.tr",
+   "sources": [
+    "wikipedia"
+   ],
+   "url": "https://www.evisa.gov.tr/"
+  },
+  "US": {
+   "asOf": "2026-11-20",
+   "checkedAt": "2026-12-11",
+   "host": "esta.cbp.dhs.gov",
+   "sources": [
+    "fcdo",
+    "wikipedia",
+    "wikidata"
+   ],
+   "url": "https://esta.cbp.dhs.gov/"
+  },
+  "VN": {
+   "asOf": "2026-12-11",
+   "checkedAt": "2026-12-11",
+   "host": "evisa.xuatnhapcanh.gov.vn",
+   "sources": [
+    "fcdo",
+    "wikipedia"
+   ],
+   "url": "https://evisa.xuatnhapcanh.gov.vn/"
+  },
+  "VU": {
+   "asOf": "2026-12-11",
+   "checkedAt": "2026-12-11",
+   "host": "evisa.gov.vu",
+   "sources": [
+    "wikipedia"
+   ],
+   "url": "https://evisa.gov.vu/"
+  },
+  "ZA": {
+   "asOf": "2026-12-11",
+   "checkedAt": "2026-12-11",
+   "host": "eta.dha.gov.za",
+   "sources": [
+    "wikipedia"
+   ],
+   "url": "https://eta.dha.gov.za/"
+  },
+  "ZW": {
+   "asOf": "2026-07-15",
+   "checkedAt": "2026-12-11",
+   "host": "evisa.gov.zw",
+   "sources": [
+    "fcdo",
+    "wikipedia"
+   ],
+   "url": "https://www.evisa.gov.zw/"
+  }
+ },
+ "schema": 1,
+ "sources": {
+  "fcdo": {
+   "licence": "Open Government Licence v3.0",
+   "name": "UK FCDO travel advice, entry requirements",
+   "url": "https://www.gov.uk/foreign-travel-advice"
+  },
+  "wikidata": {
+   "licence": "CC0 1.0",
+   "name": "Wikidata P856 of electronic-visa scheme items",
+   "url": "https://www.wikidata.org"
+  },
+  "wikipedia": {
+   "licence": "CC BY-SA 4.0",
+   "name": "Wikipedia, Visa policy of <country>",
+   "url": "https://en.wikipedia.org/wiki/Category:Visa_policy_by_country"
+  }
+ }
+}
