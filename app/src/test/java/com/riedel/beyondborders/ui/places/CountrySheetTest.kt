@@ -7,8 +7,8 @@ import org.junit.Test
 
 class CountrySheetTest {
     @Test
-    fun `collapsed card under the visa lens shows only the visa answer`() {
-        assertEquals(listOf(SheetSectionId.VISA), countryCardSections(lens = true, expanded = false, advisoryApplies = true))
+    fun `collapsed card under the visa lens shows the visa answer, then the status chips`() {
+        assertEquals(listOf(SheetSectionId.VISA, SheetSectionId.STATUS), countryCardSections(lens = true, expanded = false, advisoryApplies = true))
     }
 
     @Test

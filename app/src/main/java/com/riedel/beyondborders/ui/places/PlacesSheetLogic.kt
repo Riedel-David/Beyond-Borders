@@ -43,8 +43,8 @@ internal fun showInListPlan(
 internal enum class SheetSectionId { VISA, ADVISORY, STATUS, VACCINES, WEATHER, EMERGENCY, PLUGS, MONEY, BASICS, HOLIDAYS, FOOTER }
 
 /**
- * Which blocks of the map's selected-country card are on screen, in order. Collapsed, the card is
- * what it always was: the visa answer under the visa lens, the status chips otherwise. Expanded
+ * Which blocks of the map's selected-country card are on screen, in order. Collapsed, the card
+ * carries the status chips always, preceded by the visa answer under the visa lens. Expanded
  * into the sheet it carries everything about the country whichever lens is on: the user's own
  * status chips first, then the visa answer, then the advisory. A new block is one more id here
  * and one more branch where the sheet renders the list. The advisory is left out for the user's
@@ -58,8 +58,15 @@ internal fun countryCardSections(
     advisoryApplies: Boolean,
     info: List<SheetSectionId> = emptyList(),
 ): List<SheetSectionId> = buildList {
-    if (expanded || !lens) add(SheetSectionId.STATUS)
-    if (expanded || lens) add(SheetSectionId.VISA)
+    // Collapsed, the status chips are always there (marking a place is one tap); under the lens
+    // the visa answer leads, since that is the question the lens asks. Expanded, the chips lead.
+    if (expanded) {
+        add(SheetSectionId.STATUS)
+        add(SheetSectionId.VISA)
+    } else {
+        if (lens) add(SheetSectionId.VISA)
+        add(SheetSectionId.STATUS)
+    }
     if (expanded && advisoryApplies) add(SheetSectionId.ADVISORY)
     if (expanded) {
         addAll(info)

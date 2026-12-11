@@ -227,53 +227,20 @@ internal fun SectionHeader(text: String, collapsed: Boolean, onClick: () -> Unit
 internal fun PlaceListRow(row: PlaceRow, onSet: (PlaceStatus) -> Unit, modifier: Modifier = Modifier) {
     val name = row.place.name
     val status = row.status
-    var open by remember { mutableStateOf(false) }
-    var menuStatus by remember { mutableStateOf(status) }
     val currentOnSet by rememberUpdatedState(onSet)
     val apply: (StatusAction) -> Unit = { action ->
         currentOnSet(statusTargetFor(action, status))
     }
-    val statusText = statusLabelRes(status)?.let { stringResource(it) }
-        ?: stringResource(R.string.passport_status_unset)
-    val description = stringResource(R.string.passport_status_chip_desc, name, statusText)
-    val changeStatus = stringResource(R.string.passport_change_status)
-    val markBeen = stringResource(R.string.passport_mark_been, name)
-    val markLived = stringResource(R.string.passport_mark_lived, name)
-    val markWant = stringResource(R.string.passport_mark_want, name)
-    val clear = stringResource(R.string.passport_clear_status, name)
-    val actions = remember(status, markBeen, markLived, markWant, clear) {
-        StatusAction.entries.map { action ->
-            // The marked entry's action is the clear: tapping it again writes NONE.
-            val label = when {
-                isCurrent(action, status) -> clear
-                action == StatusAction.BEEN -> markBeen
-                action == StatusAction.LIVED -> markLived
-                else -> markWant
-            }
-            CustomAccessibilityAction(label) { apply(action); true }
-        }
-    }
-    fun openMenu() {
-        menuStatus = status
-        open = true
-    }
     Row(
         modifier = modifier
             .fillMaxWidth()
-            // One focus stop per row: name + status, the mark/clear actions, and a click
-            // that opens the same menu the chip does.
-            .clearAndSetSemantics {
-                contentDescription = description
-                customActions = actions
-                onClick(label = changeStatus) { openMenu(); true }
-            }
             .padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         FlagThumb(row.place.code)
         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-            // Up to two lines: the chip is one compact control now, so a long name has
-            // room to wrap instead of losing its tail at 1.3x font scale.
+            // Up to two lines; the status options sit beneath the name, not beside it, because
+            // three labelled 48 dp targets would leave the name under 100 dp on a 360 dp phone.
             Text(
                 name,
                 style = MaterialTheme.typography.bodyLarge,
@@ -291,15 +258,8 @@ internal fun PlaceListRow(row: PlaceRow, onSet: (PlaceStatus) -> Unit, modifier:
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+            StatusChipGroup(status, name, apply)
         }
-        StatusChip(
-            status = status,
-            open = open,
-            menuStatus = menuStatus,
-            onOpen = ::openMenu,
-            onDismiss = { open = false },
-            onAction = { open = false; apply(it) },
-        )
     }
 }
 
