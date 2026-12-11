@@ -118,6 +118,8 @@ fun PassportScreen(
     val mode by viewModel.mode.collectAsStateWithLifecycle()
     val visa by viewModel.visa.collectAsStateWithLifecycle()
     val secondVisa by viewModel.secondVisa.collectAsStateWithLifecycle()
+    val ownVisa by viewModel.ownVisa.collectAsStateWithLifecycle()
+    val ownSecondVisa by viewModel.ownSecondVisa.collectAsStateWithLifecycle()
     val stampedVisaRows by viewModel.visaRowsStamped.collectAsStateWithLifecycle()
     val visaRows = stampedVisaRows.rows
     val visaFilter by viewModel.visaFilter.collectAsStateWithLifecycle()
@@ -209,6 +211,9 @@ fun PassportScreen(
             seenAchievements = seenAchievements,
             onSeenAchievements = viewModel::setSeenAchievements,
             onBack = { showStatsDetail = false },
+            ownVisa = ownVisa,
+            ownSecondVisa = ownSecondVisa,
+            passportNames = passportNames,
             modifier = modifier,
         )
         }

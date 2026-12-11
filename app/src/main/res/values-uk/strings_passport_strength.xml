@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="passport_strength_title">Сила паспорта</string>
+    <string name="passport_strength_rank">Місце %1$d із %2$d</string>
+    <string name="passport_strength_score">%1$d місць без візового прийому (без візи, eTA або по прибутті)</string>
+    <string name="passport_strength_footer">За даними про візи на цьому пристрої станом на %1$s. Рейтинг за цим набором даних, а не офіційний індекс.</string>
+    <string name="passport_strength_footer_undated">За даними про візи на цьому пристрої. Рейтинг за цим набором даних, а не офіційний індекс.</string>
+    <string name="passport_strength_tab_overview">Огляд</string>
+    <string name="passport_strength_view_ranking">Рейтинг</string>
+    <string name="passport_strength_view_add">Додати паспорт</string>
+    <string name="passport_strength_row_cd">%1$s, місце %2$d, %3$d місць</string>
+    <string name="passport_strength_row_cd_you">%1$s, твій паспорт, місце %2$d, %3$d місць</string>
+    <string name="passport_strength_gain_cd">%1$s додав би %2$d місць без візи</string>
+    <string name="passport_strength_with_second">Понад твій другий паспорт, %1$s</string>
+    <string name="passport_strength_no_gains">Жоден інший паспорт не додасть місць без візи.</string>
+    <string name="passport_strength_unavailable">Сила паспорта зараз недоступна.</string>
+    <string name="passport_strength_adding">Додаємо %1$s: +%2$d місць</string>
+    <string name="passport_strength_close">Закрити</string>
+</resources>

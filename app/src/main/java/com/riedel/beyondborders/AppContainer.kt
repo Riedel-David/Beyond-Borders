@@ -28,6 +28,7 @@ import com.riedel.beyondborders.data.advisory.WorkManagerAdvisoryScheduling
 import com.riedel.beyondborders.data.advisory.readBundledAdvisory
 import com.riedel.beyondborders.data.visa.update.WorkManagerVisaScheduling
 import com.riedel.beyondborders.data.visa.update.preferStored
+import com.riedel.beyondborders.ui.passport.PassportStrengthIndex
 import com.riedel.beyondborders.settings.SettingsStore
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -138,16 +139,19 @@ class AppContainer(context: Context) {
     }
 
     val visa: VisaRepository by lazy {
-        VisaRepository(
-            registryLoader = { passport ->
-                // The bundled asset is the baseline and the fallback; a downloaded copy
-                // only wins when it parses and is strictly newer.
-                preferStored(VisaRegistry.load(appContext.assets, passport)) {
-                    visaStore.read(passport)?.let { VisaRegistry.parse(it.toString(Charsets.UTF_8), "$passport (downloaded)") }
-                }
-            },
-            passportsLoader = { VisaRegistry.availablePassports(appContext.assets) },
-        )
+        VisaRepository(registryLoader = ::loadVisa, passportsLoader = { VisaRegistry.availablePassports(appContext.assets) })
+    }
+
+    // The bundled asset is the baseline and the fallback; a downloaded copy
+    // only wins when it parses and is strictly newer.
+    private fun loadVisa(passport: String): VisaRegistry =
+        preferStored(VisaRegistry.load(appContext.assets, passport)) {
+            visaStore.read(passport)?.let { VisaRegistry.parse(it.toString(Charsets.UTF_8), "$passport (downloaded)") }
+        }
+
+    /** Streams all bundled passports to rank the primary one; never holds them (see its doc). */
+    val passportStrength: PassportStrengthIndex by lazy {
+        PassportStrengthIndex(::loadVisa) { VisaRegistry.availablePassports(appContext.assets) }
     }
 
     val cloudSnapshot: CloudSnapshot by lazy { CloudSnapshot(appContext) }
