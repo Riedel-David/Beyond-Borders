@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sheet_section_weather">Clima</string>
+    <string name="sheet_weather_temp_range">Temperatura: de %1$d a %2$d °C</string>
+    <string name="sheet_weather_rain_range">Chuva: de %1$d a %2$d mm por mês</string>
+    <string name="sheet_weather_varies">Varia conforme a região: são médias nacionais, então montanhas, litorais e países grandes podem ser diferentes.</string>
+    <string name="sheet_section_emergency">Números de emergência</string>
+    <string name="sheet_section_plugs">Tipos de tomada</string>
+    <string name="sheet_section_money">Dinheiro</string>
+    <string name="sheet_section_basics">Informações básicas</string>
+    <string name="sheet_basics_timezone">Fuso horário</string>
+    <string name="sheet_tz_and_others">%1$s e outros</string>
+    <string name="sheet_basics_driving">Lado da direção</string>
+    <string name="sheet_driving_left">Esquerda</string>
+    <string name="sheet_driving_right">Direita</string>
+    <string name="sheet_basics_calling">Código de discagem</string>
+    <string name="sheet_basics_languages">Idiomas oficiais</string>
+    <string name="sheet_section_holidays">Feriados</string>
+    <string name="sheet_holidays_lang">Os nomes dos feriados estão em %1$s.</string>
+    <string name="sheet_footer_advisory">Avisos de viagem: dados de %1$s</string>
+    <string name="sheet_footer_climate">Clima: Climatic Research Unit, University of East Anglia (CRU-CY v4.10, médias de 1991-2020)</string>
+</resources>

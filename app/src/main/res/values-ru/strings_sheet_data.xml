@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sheet_section_weather">Погода</string>
+    <string name="sheet_weather_temp_range">Температура: от %1$d до %2$d °C</string>
+    <string name="sheet_weather_rain_range">Осадки: от %1$d до %2$d мм в месяц</string>
+    <string name="sheet_weather_varies">Зависит от региона: это средние значения по стране, в горах, на побережье и в больших странах они могут отличаться.</string>
+    <string name="sheet_section_emergency">Номера экстренных служб</string>
+    <string name="sheet_section_plugs">Типы розеток</string>
+    <string name="sheet_section_money">Деньги</string>
+    <string name="sheet_section_basics">Основное</string>
+    <string name="sheet_basics_timezone">Часовой пояс</string>
+    <string name="sheet_tz_and_others">%1$s и другие</string>
+    <string name="sheet_basics_driving">Сторона движения</string>
+    <string name="sheet_driving_left">Левостороннее</string>
+    <string name="sheet_driving_right">Правостороннее</string>
+    <string name="sheet_basics_calling">Телефонный код</string>
+    <string name="sheet_basics_languages">Официальные языки</string>
+    <string name="sheet_section_holidays">Государственные праздники</string>
+    <string name="sheet_holidays_lang">Названия праздников указаны на языке: %1$s.</string>
+    <string name="sheet_footer_advisory">Рекомендации для путешественников: данные на %1$s</string>
+    <string name="sheet_footer_climate">Климат: Climatic Research Unit, University of East Anglia (CRU-CY v4.10, средние значения за 1991–2020)</string>
+</resources>

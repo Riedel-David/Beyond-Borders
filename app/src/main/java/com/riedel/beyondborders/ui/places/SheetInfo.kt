@@ -1,0 +1,189 @@
+package com.riedel.beyondborders.ui.places
+
+import com.riedel.beyondborders.data.info.CountryInfoData
+import com.riedel.beyondborders.data.info.Fact
+import com.riedel.beyondborders.data.info.Holiday
+import java.time.Instant
+import java.time.LocalDate
+import java.time.MonthDay
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.util.Locale
+
+/** A fact whose as-of is older than this is hidden rather than softened: a wrong emergency number is worse than none. */
+internal const val FACT_MAX_AGE_MONTHS = 18L
+
+internal data class WeatherInfo(val tempC: List<Double>, val precipMm: List<Int>, val regionVaries: Boolean)
+
+/** [label] is "UTC+1" (or the zone id when the JVM does not know it); [andOthers] when the zones differ in offset. */
+internal data class ZoneSummary(val label: String, val andOthers: Boolean)
+
+internal data class BasicsInfo(
+    val zone: ZoneSummary?,
+    val drivesLeft: Boolean?,
+    val callingCodes: List<String>,
+    val languageTags: List<String>,
+) {
+    val isEmpty get() = zone == null && drivesLeft == null && callingCodes.isEmpty() && languageTags.isEmpty()
+}
+
+internal data class HolidayYear(val year: Int, val days: List<Holiday>)
+
+internal data class HolidaysInfo(val langTag: String, val years: List<HolidayYear>)
+
+/** Everything the sheet shows below the visa and advisory for one place; a null or empty member is an absent section. */
+internal data class SheetInfo(
+    val weather: WeatherInfo? = null,
+    val emergency: List<String> = emptyList(),
+    val plugs: List<String> = emptyList(),
+    val currencies: List<String> = emptyList(),
+    val basics: BasicsInfo? = null,
+    val holidays: HolidaysInfo? = null,
+) {
+    /** The sections this place has, in the order the sheet shows them. */
+    fun sections(): List<SheetSectionId> = buildList {
+        if (weather != null) add(SheetSectionId.WEATHER)
+        if (emergency.isNotEmpty()) add(SheetSectionId.EMERGENCY)
+        if (plugs.isNotEmpty()) add(SheetSectionId.PLUGS)
+        if (currencies.isNotEmpty()) add(SheetSectionId.MONEY)
+        if (basics != null) add(SheetSectionId.BASICS)
+        if (holidays != null) add(SheetSectionId.HOLIDAYS)
+    }
+
+    val hasFacts get() = emergency.isNotEmpty() || plugs.isNotEmpty() || currencies.isNotEmpty() || basics != null || holidays != null
+}
+
+/**
+ * The day a fact was stamped. Date-stamped fields use their own; versioned ones ("49.0.0", "2026f",
+ * "0.110") have no date of their own, so they take the day the file was built. An unreadable
+ * stamp on both is not a reason to hide a field, so it counts as fresh.
+ */
+internal fun factIsFresh(asOf: String, generatedAt: String, today: LocalDate): Boolean {
+    val day = runCatching { LocalDate.parse(asOf) }.getOrNull()
+        ?: runCatching { LocalDate.parse(generatedAt.take(10)) }.getOrNull()
+        ?: return true
+    return !day.isBefore(today.minusMonths(FACT_MAX_AGE_MONTHS))
+}
+
+/**
+ * Builds the sheet's data sections for [code]. The place is looked up by its own ISO code only,
+ * so a territory shows what the files hold for it (inherited rows are marked in the file itself).
+ * Climate never goes stale by age; facts older than [FACT_MAX_AGE_MONTHS] are dropped.
+ */
+internal fun sheetInfoFor(code: String, data: CountryInfoData?, today: LocalDate, now: Instant): SheetInfo {
+    if (data == null) return SheetInfo()
+    val key = code.uppercase()
+    val climate = data.climate?.places?.get(key)?.let { WeatherInfo(it.tempC, it.precipMm, it.regionVaries) }
+    val facts = data.facts ?: return SheetInfo(weather = climate)
+    val p = facts.places[key] ?: return SheetInfo(weather = climate)
+    fun <T> Fact<T>?.fresh(): T? = this?.takeIf { factIsFresh(it.asOf, facts.generatedAt, today) }?.value
+
+    val basics = BasicsInfo(
+        zone = p.timezones.fresh()?.let { zoneSummary(it, now) },
+        drivesLeft = p.driving.fresh()?.let { it == "left" },
+        callingCodes = p.callingCodes.fresh().orEmpty(),
+        languageTags = p.languages.fresh()?.official.orEmpty(),
+    ).takeUnless { it.isEmpty }
+
+    return SheetInfo(
+        weather = climate,
+        emergency = p.emergency.fresh().orEmpty(),
+        plugs = p.plugs.fresh().orEmpty(),
+        currencies = p.currencies.fresh().orEmpty(),
+        basics = basics,
+        holidays = p.holidays.fresh()?.let { holidaysInfo(it.lang, it.years, facts.holidayYears, today.year) },
+    )
+}
+
+/**
+ * The current and the next calendar year, as the facts file lists them. If the file does not
+ * cover the current year at all the whole section is absent: a list that has aged past its range
+ * must not be presented as this year's. A year that is already past is never shown.
+ */
+internal fun holidaysInfo(
+    lang: String,
+    years: Map<Int, List<Holiday>>,
+    fileYears: List<Int>,
+    thisYear: Int,
+): HolidaysInfo? {
+    if (thisYear !in fileYears) return null
+    val shown = listOf(thisYear, thisYear + 1)
+        .filter { it in fileYears }
+        .mapNotNull { y -> years[y]?.takeIf { it.isNotEmpty() }?.let { HolidayYear(y, it) } }
+    return shown.takeIf { it.isNotEmpty() }?.let { HolidaysInfo(lang, it) }
+}
+
+/** "UTC+1", "UTC+5:30", "UTC-3", "UTC" for an offset in seconds. */
+internal fun formatUtcOffset(totalSeconds: Int): String {
+    if (totalSeconds == 0) return "UTC"
+    val abs = kotlin.math.abs(totalSeconds)
+    val h = abs / 3600
+    val m = abs % 3600 / 60
+    return "UTC" + (if (totalSeconds < 0) "-" else "+") + h + if (m != 0) ":%02d".format(m) else ""
+}
+
+/**
+ * One zone label from tz ids: the first zone's current UTC offset, flagged "and others" when some
+ * zone of the place has a different offset (a country that spans several time zones). Zones that
+ * share an offset, such as Berlin and Zurich, are one zone to a traveller. An id the JVM does not
+ * know is shown as its own name rather than dropped.
+ */
+internal fun zoneSummary(ids: List<String>, now: Instant): ZoneSummary? {
+    if (ids.isEmpty()) return null
+    val offsets = ids.map { id -> runCatching { ZoneId.of(id).rules.getOffset(now).totalSeconds }.getOrNull() }
+    val first = offsets.first()
+    val label = if (first != null) formatUtcOffset(first) else ids.first()
+    val others = offsets.indices.any { offsets[it] != first }
+    return ZoneSummary(label, others)
+}
+
+/** Display names in [locale]; a tag the JDK cannot name comes back as the tag itself. */
+internal fun languageNames(tags: List<String>, locale: Locale): List<String> =
+    tags.map { tag ->
+        val l = Locale.forLanguageTag(tag.replace('_', '-'))
+        l.getDisplayName(locale).takeIf { it.isNotBlank() } ?: tag
+    }
+
+/** The language of the stored holiday names, e.g. "en_US" as "English (United States)". */
+internal fun holidayLanguageName(tag: String, locale: Locale): String? =
+    languageNames(listOf(tag), locale).firstOrNull()?.takeIf { tag.isNotBlank() }
+
+/** "3 Apr 2026" in the user's locale; a date that does not exist (a Feb 29 in a common year) is null and skipped. */
+internal fun formatHoliday(h: Holiday, year: Int, locale: Locale): String? = runCatching {
+    val md = MonthDay.parse("--" + h.monthDay)
+    // atYear would quietly turn Feb 29 into Feb 28, a different day.
+    require(md.isValidYear(year))
+    DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale).format(md.atYear(year))
+}.getOrNull()
+
+/**
+ * Bar heights, 0..1, for a row of values. Rainfall starts at zero; temperature starts at the
+ * lowest value when that is below zero, so a freezing month still has a bar to draw. Every bar
+ * keeps a visible stub so a zero reads as a bar, not as a gap.
+ */
+internal fun barFractions(values: List<Double>, minStub: Float = 0.04f): List<Float> {
+    if (values.isEmpty()) return emptyList()
+    val lo = minOf(values.min(), 0.0)
+    val hi = maxOf(values.max(), lo + 1.0)
+    return values.map { (((it - lo) / (hi - lo)).toFloat()).coerceIn(minStub, 1f) }
+}
+
+/**
+ * The visible text of the one footer for the whole expanded sheet, once each: the visa notice (which
+ * carries its own "check official government sources"), the advisory's as-of, the climate credit.
+ * Where there is no visa notice but something else wants the official-sources wording, it is added
+ * on its own so the sentence still appears exactly once.
+ */
+internal fun sheetFooterLines(
+    visaNotice: String?,
+    advisoryAsOf: String?,
+    climateCredit: String?,
+    hasFacts: Boolean,
+    checkOfficial: String,
+): List<String> = buildList {
+    visaNotice?.let(::add)
+    advisoryAsOf?.let(::add)
+    if (visaNotice == null && (advisoryAsOf != null || hasFacts)) add(checkOfficial)
+    climateCredit?.let(::add)
+}
