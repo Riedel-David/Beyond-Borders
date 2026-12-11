@@ -29,7 +29,6 @@
     <string name="sheet_plug_adapter">Probablemente necesitarás un adaptador</string>
     <string name="sheet_plug_voltage">La tensión y la frecuencia no figuran en nuestros datos. Comprueba que tus aparatos admiten la tensión local (muchos cargadores indican 110-240 V) antes de enchufarlos.</string>
     <string name="sheet_tz_local">Hora local %1$s, %2$s</string>
-    <string name="sheet_section_entry">Entrada</string>
     <string name="sheet_entry_apply">Solicitar o registrarse en línea</string>
     <string name="sheet_entry_open_desc">Solicitar o registrarse en línea en %1$s, se abre en el navegador</string>
     <string name="sheet_footer_entry">Enlaces de entrada: UK FCDO, Wikipedia, Wikidata</string>

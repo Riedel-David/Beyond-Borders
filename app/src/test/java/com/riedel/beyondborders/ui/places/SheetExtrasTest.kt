@@ -135,7 +135,7 @@ class SheetExtrasTest {
     }
 
     @Test
-    fun `sheetInfoFor wires the plug hint, skips it for the home country and adds the entry section after nothing else`() {
+    fun `sheetInfoFor wires the plug hint, skips it for the home country and carries the entry link`() {
         val fresh = "2026-12-11"
         fun place(plugs: List<String>) = PlaceFacts(plugs = Fact(plugs, fresh))
         val data = CountryInfoData(
@@ -146,11 +146,22 @@ class SheetExtrasTest {
         val now = Instant.parse("2026-12-11T12:00:00Z")
         val th = sheetInfoFor("TH", data, today, now, homeCode = "DE", visaCategory = VisaCategory.E_VISA)
         assertEquals(PlugHint.Fits(listOf("C")), th.plugHint)
-        assertEquals(SheetSectionId.ENTRY, th.sections().first())
+        assertEquals(link, th.entry)
         assertEquals(PlugHint.NeedsAdapter, sheetInfoFor("GB", data, today, now, homeCode = "DE").plugHint)
         assertNull(sheetInfoFor("DE", data, today, now, homeCode = "DE").plugHint)
         assertNull(sheetInfoFor("TH", data, today, now, homeCode = "XX").plugHint)
         assertNull(sheetInfoFor("TH", data, today, now, homeCode = "DE", visaCategory = VisaCategory.VISA_FREE).entry)
+    }
+
+    @Test
+    fun `the sheet and the Passport row share one entry rule keyed on the upper-cased place code`() {
+        val data = CountryInfoData(null, null, mapOf("TH" to link))
+        assertEquals(link, entryLinkFor("th", data, VisaCategory.ETA, today))
+        assertEquals(sheetInfoFor("TH", data, today, Instant.now(), visaCategory = VisaCategory.ETA).entry, entryLinkFor("TH", data, VisaCategory.ETA, today))
+        assertNull(entryLinkFor("TH", data, VisaCategory.VISA_FREE, today))
+        assertNull(entryLinkFor("DE", data, VisaCategory.E_VISA, today))
+        assertNull(entryLinkFor("TH", null, VisaCategory.E_VISA, today))
+        assertNull(entryLinkFor("TH", data, VisaCategory.E_VISA, today.plusDays(200)))
     }
 
     @Test

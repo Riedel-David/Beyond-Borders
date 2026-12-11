@@ -29,7 +29,6 @@
     <string name="sheet_plug_adapter">Імовірно, знадобиться перехідник</string>
     <string name="sheet_plug_voltage">Напруги й частоти в наших даних немає. Перед підключенням переконайтеся, що ваші пристрої розраховані на місцеву напругу (на багатьох зарядках вказано 110-240 В).</string>
     <string name="sheet_tz_local">Місцевий час %1$s, %2$s</string>
-    <string name="sheet_section_entry">В’їзд</string>
     <string name="sheet_entry_apply">Оформити або зареєструватися онлайн</string>
     <string name="sheet_entry_open_desc">Оформити або зареєструватися онлайн на %1$s, відкриється в браузері</string>
     <string name="sheet_footer_entry">Посилання про в’їзд: UK FCDO, Wikipedia, Wikidata</string>

@@ -29,7 +29,6 @@
     <string name="sheet_plug_adapter">Du brauchst wahrscheinlich einen Adapter</string>
     <string name="sheet_plug_voltage">Spannung und Frequenz stehen nicht in unseren Daten. Prüfe vor dem Einstecken, ob deine Geräte die Netzspannung vor Ort vertragen (viele Ladegeräte nennen 110-240 V).</string>
     <string name="sheet_tz_local">Ortszeit %1$s, %2$s</string>
-    <string name="sheet_section_entry">Einreise</string>
     <string name="sheet_entry_apply">Online beantragen oder registrieren</string>
     <string name="sheet_entry_open_desc">Online beantragen oder registrieren auf %1$s, öffnet im Browser</string>
     <string name="sheet_footer_entry">Einreise-Links: UK FCDO, Wikipedia, Wikidata</string>
