@@ -1645,7 +1645,7 @@ internal fun showInListPlan(
 }
 
 /** One block of the map's selected-country card; the list [countryCardSections] returns is its order, top to bottom. */
-internal enum class SheetSectionId { VISA, ADVISORY, STATUS, WEATHER, EMERGENCY, PLUGS, MONEY, BASICS, HOLIDAYS, FOOTER }
+internal enum class SheetSectionId { VISA, ADVISORY, ENTRY, STATUS, WEATHER, EMERGENCY, PLUGS, MONEY, BASICS, HOLIDAYS, FOOTER }
 
 /**
  * Which blocks of the map's selected-country card are on screen, in order. Collapsed, the card is

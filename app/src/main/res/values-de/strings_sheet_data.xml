@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="sheet_section_weather">Wetter</string>
-    <string name="sheet_weather_temp_range">Temperatur: %1$d bis %2$d °C</string>
-    <string name="sheet_weather_rain_range">Niederschlag: %1$d bis %2$d mm pro Monat</string>
+    <string name="sheet_weather_temp_range">Temperatur: %1$s bis %2$s</string>
+    <string name="sheet_weather_rain_range">Niederschlag pro Monat: %1$s bis %2$s</string>
     <string name="sheet_weather_varies">Regional unterschiedlich: Das sind Landesdurchschnitte, in Gebirgen, an Küsten und in großen Ländern kann es abweichen.</string>
     <string name="sheet_section_emergency">Notrufnummern</string>
     <string name="sheet_section_plugs">Steckertypen</string>
@@ -19,4 +19,18 @@
     <string name="sheet_holidays_lang">Die Namen der Feiertage sind auf %1$s.</string>
     <string name="sheet_footer_advisory">Reisehinweise: Stand %1$s</string>
     <string name="sheet_footer_climate">Klima: Climatic Research Unit, University of East Anglia (CRU-CY v4.10, Durchschnittswerte 1991–2020)</string>
+    <string name="sheet_weather_readout">%1$s: %2$s, %3$s Niederschlag</string>
+    <string name="sheet_holidays_soon">In den nächsten 7 Tagen</string>
+    <string name="sheet_holidays_none">Keine Feiertage in den nächsten 7 Tagen</string>
+    <string name="sheet_holidays_show_all">Alle %1$d Feiertage dieses Jahres anzeigen</string>
+    <string name="sheet_holidays_hide">Liste ausblenden</string>
+    <string name="sheet_plug_type">Typ %1$s</string>
+    <string name="sheet_plug_fits">Deine Stecker passen (Typ %1$s)</string>
+    <string name="sheet_plug_adapter">Du brauchst wahrscheinlich einen Adapter</string>
+    <string name="sheet_plug_voltage">Spannung und Frequenz stehen nicht in unseren Daten. Prüfe vor dem Einstecken, ob deine Geräte die Netzspannung vor Ort vertragen (viele Ladegeräte nennen 110-240 V).</string>
+    <string name="sheet_tz_local">Ortszeit %1$s, %2$s</string>
+    <string name="sheet_section_entry">Einreise</string>
+    <string name="sheet_entry_apply">Online beantragen oder registrieren</string>
+    <string name="sheet_entry_open_desc">Online beantragen oder registrieren auf %1$s, öffnet im Browser</string>
+    <string name="sheet_footer_entry">Einreise-Links: UK FCDO, Wikipedia, Wikidata</string>
 </resources>

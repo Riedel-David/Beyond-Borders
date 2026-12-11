@@ -34,8 +34,11 @@ data class PlaceFacts(
 
 data class FactsData(val generatedAt: String, val holidayYears: List<Int>, val places: Map<String, PlaceFacts>)
 
-/** What the two bundled files held; either half is null when its file is missing or unreadable. */
-data class CountryInfoData(val climate: ClimateData?, val facts: FactsData?)
+/** One place's official application link: [url] is https, [host] is read from it, [checkedAt] is the day the build last saw it answer. */
+data class EntryLink(val url: String, val host: String, val checkedAt: java.time.LocalDate)
+
+/** What the bundled files held; each part is null when its file is missing or unreadable. */
+data class CountryInfoData(val climate: ClimateData?, val facts: FactsData?, val entry: Map<String, EntryLink>? = null)
 
 private fun JSONArray.strings(): List<String>? {
     val out = ArrayList<String>(length())
@@ -123,7 +126,28 @@ fun parseFacts(text: String): FactsData? = runCatching {
 }.getOrNull()
 
 /**
- * Reads both bundled files once and keeps the result for the process. A missing or unparsable
+ * Parses entry.json. A malformed file is null, and a malformed place (no https url, no host in it,
+ * an unreadable checkedAt) is dropped on its own. The host shown is read from the url itself, never
+ * from the file's own host field, so what people see is where the link really goes.
+ */
+fun parseEntry(text: String): Map<String, EntryLink>? = runCatching {
+    val places = JSONObject(text).getJSONObject("places")
+    val out = LinkedHashMap<String, EntryLink>()
+    for (code in places.keys()) {
+        runCatching {
+            val row = places.getJSONObject(code)
+            val url = row.getString("url").trim()
+            val uri = java.net.URI(url)
+            val host = uri.host?.takeIf { it.isNotBlank() } ?: return@runCatching
+            if (uri.scheme != "https") return@runCatching
+            out[code.uppercase()] = EntryLink(url, host, java.time.LocalDate.parse(row.getString("checkedAt").take(10)))
+        }
+    }
+    out
+}.getOrNull()
+
+/**
+ * Reads the bundled files once and keeps the result for the process. A missing or unparsable
  * file leaves its half null, which the sheet reads as "no such sections", never as an error.
  */
 class CountryInfoRepository(private val read: (String) -> String?) {
@@ -137,6 +161,7 @@ class CountryInfoRepository(private val read: (String) -> String?) {
         val loaded = CountryInfoData(
             climate = runCatching { read(CLIMATE_FILE)?.let(::parseClimate) }.getOrNull(),
             facts = runCatching { read(FACTS_FILE)?.let(::parseFacts) }.getOrNull(),
+            entry = runCatching { read(ENTRY_FILE)?.let(::parseEntry) }.getOrNull(),
         )
         cache = loaded
         loaded
@@ -145,6 +170,7 @@ class CountryInfoRepository(private val read: (String) -> String?) {
     companion object {
         const val CLIMATE_FILE = "climate.json"
         const val FACTS_FILE = "facts.json"
+        const val ENTRY_FILE = "entry.json"
 
         @Volatile
         private var shared: CountryInfoRepository? = null
