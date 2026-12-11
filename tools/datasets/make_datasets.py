@@ -42,7 +42,7 @@ FORMATS_FILE = Path(__file__).resolve().parent / "formats.json"
 # fewest places a real build has ever come near (a floor against a truncated file, not a quality bar).
 DATASETS = (
     ("climate", "climate", "places", 150),
-    ("climate_regions", "climateRegions", "countries", 30),
+    ("climate_regions", "climate_regions", "countries", 30),
     ("facts", "facts", "places", 150),
     ("entry", "entry", "places", 30),
     ("vaccines", "vaccines", "places", 150),
