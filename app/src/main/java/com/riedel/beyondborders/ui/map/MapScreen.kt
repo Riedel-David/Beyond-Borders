@@ -2040,7 +2040,7 @@ private fun SelectedPlaceCard(
         }
         // Climate and facts: read once per process, off the main thread. Until they arrive the
         // data blocks are simply absent, so the first expansion may grow a little as they appear.
-        val infoRepo = CountryInfoRepository.shared(LocalContext.current.assets)
+        val infoRepo = CountryInfoRepository.shared(LocalContext.current)
         var infoData by remember { mutableStateOf(infoRepo.cached()) }
         LaunchedEffect(infoRepo) { infoData = infoRepo.current() }
         val sheetInfo = remember(place.code, infoData, visa?.passport, requirement?.category) {

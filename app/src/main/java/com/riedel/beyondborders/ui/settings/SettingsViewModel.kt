@@ -100,6 +100,7 @@ class SettingsViewModel(
     private val nowMillis: () -> Long = System::currentTimeMillis,
     private val advisoryUpdates: AdvisoryScheduling = AdvisoryScheduling.None,
     private val advisory: AdvisoryRepository? = null,
+    private val clearDatasets: () -> Unit = {},
 ) : ViewModel() {
 
     val themeMode: StateFlow<ThemeMode> = settings.themeMode
@@ -283,6 +284,8 @@ class SettingsViewModel(
                 settings.resetAll()
                 withContext(Dispatchers.IO) {
                     snapshot.delete()
+                    // The downloaded reference data goes too; the bundled copy is what is left.
+                    clearDatasets()
                     // Only enqueues the upload — it does not run synchronously and does
                     // not confirm anything reached Google, but it is what turns the
                     // emptied state into what Auto Backup carries next, overwriting
@@ -486,10 +489,11 @@ class SettingsViewModel(
             visaUpdates: VisaUpdateScheduling = VisaUpdateScheduling.None,
             advisoryUpdates: AdvisoryScheduling = AdvisoryScheduling.None,
             advisory: AdvisoryRepository? = null,
+            clearDatasets: () -> Unit = {},
         ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             override fun <T : ViewModel> create(modelClass: Class<T>, extras: CreationExtras): T {
                 @Suppress("UNCHECKED_CAST")
-                return SettingsViewModel(settings, places, resolver, snapshot, visaUpdates, advisoryUpdates = advisoryUpdates, advisory = advisory) as T
+                return SettingsViewModel(settings, places, resolver, snapshot, visaUpdates, advisoryUpdates = advisoryUpdates, advisory = advisory, clearDatasets = clearDatasets) as T
             }
         }
     }

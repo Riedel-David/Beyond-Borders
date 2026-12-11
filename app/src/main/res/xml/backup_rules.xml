@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?><!--
+   Downloaded reference data (filesDir/datasets, see FileDatasetStore) is excluded below: files/ is
+   otherwise backed up, and a restored copy must not outrank the bundled assets of the new install.
+
    The downloaded visa files live in noBackupFilesDir/visa, which Auto Backup never
    includes, so they need no exclusion here: a reinstall starts from the bundled assets.
    WorkManager's own database (androidx.work.workdb and its -wal/-shm) is a different
@@ -38,4 +41,5 @@
     <exclude domain="database" path="androidx.work.workdb-shm"/>
     <exclude domain="sharedpref" path="widget_prefs.xml"/>
     <exclude domain="sharedpref" path="beyondborders.device.xml"/>
+    <exclude domain="file" path="datasets"/>
 </full-backup-content>

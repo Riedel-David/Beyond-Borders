@@ -149,6 +149,7 @@ fun SettingsScreen(
             visaUpdates = container.visaUpdates,
             advisoryUpdates = container.advisoryUpdates,
             advisory = container.advisory,
+            clearDatasets = container::clearDownloadedDatasets,
         ),
     )
 

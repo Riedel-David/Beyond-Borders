@@ -21,6 +21,7 @@
         <exclude domain="database" path="androidx.work.workdb-shm"/>
         <exclude domain="sharedpref" path="widget_prefs.xml"/>
         <exclude domain="sharedpref" path="beyondborders.device.xml"/>
+        <exclude domain="file" path="datasets"/>
     </cloud-backup>
     <device-transfer>
         <exclude domain="database" path="beyondborders.db"/>
@@ -32,5 +33,6 @@
         <exclude domain="database" path="androidx.work.workdb-shm"/>
         <exclude domain="sharedpref" path="widget_prefs.xml"/>
         <exclude domain="sharedpref" path="beyondborders.device.xml"/>
+        <exclude domain="file" path="datasets"/>
     </device-transfer>
 </data-extraction-rules>
