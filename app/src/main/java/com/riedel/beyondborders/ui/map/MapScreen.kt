@@ -186,6 +186,7 @@ import com.riedel.beyondborders.ui.vaccineCreditText
 import com.riedel.beyondborders.data.info.CountryInfoRepository
 import com.riedel.beyondborders.ui.passport.formatAdvisoryDate
 import com.riedel.beyondborders.ui.passport.rememberAdvisoryAsOfDay
+import com.riedel.beyondborders.ui.places.currencyLabels
 import com.riedel.beyondborders.ui.places.emergencyRows
 import com.riedel.beyondborders.ui.places.sheetFooterLines
 import com.riedel.beyondborders.ui.places.sheetInfoFor
@@ -2170,7 +2171,7 @@ private fun SelectedPlaceCard(
                         SheetSectionId.PLUGS -> PlugsBlock(sheetInfo.plugs, sheetInfo.plugHint)
                         SheetSectionId.MONEY -> SummaryBlock(
                             stringResource(R.string.sheet_section_money),
-                            sheetInfo.currencies.joinToString(", "),
+                            currencyLabels(sheetInfo.currencies, LocalConfiguration.current.locales[0]).joinToString("\n"),
                         )
                         SheetSectionId.BASICS -> sheetInfo.basics?.let { BasicsBlock(it, place.code) }
                         SheetSectionId.HOLIDAYS -> sheetInfo.holidays?.let { HolidaysBlock(it, place.code) }

@@ -209,6 +209,13 @@ internal fun languageNames(tags: List<String>, locale: Locale): List<String> =
         l.getDisplayName(locale).takeIf { it.isNotBlank() } ?: tag
     }
 
+/** "EUR" as "EUR · Euro" in [locale]; a code the JDK does not know stays bare. */
+internal fun currencyLabels(codes: List<String>, locale: Locale): List<String> =
+    codes.map { code ->
+        val name = runCatching { java.util.Currency.getInstance(code).getDisplayName(locale) }.getOrNull()
+        if (name.isNullOrBlank() || name == code) code else "$code \u00B7 $name"
+    }
+
 /** The language of the stored holiday names, e.g. "en_US" as "English (United States)". */
 internal fun holidayLanguageName(tag: String, locale: Locale): String? =
     languageNames(listOf(tag), locale).firstOrNull()?.takeIf { tag.isNotBlank() }

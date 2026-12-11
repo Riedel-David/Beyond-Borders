@@ -213,4 +213,11 @@ class SheetInfoTest {
         assertEquals(listOf("climate"), sheetFooterLines(null, null, "climate", false, check))
         assertEquals(emptyList<String>(), sheetFooterLines(null, null, null, false, check))
     }
+
+    @Test
+    fun `currency codes get their full name in the locale and unknown codes stay bare`() {
+        assertEquals(listOf("EUR \u00B7 Euro"), currencyLabels(listOf("EUR"), Locale.ENGLISH))
+        assertEquals(listOf("USD \u00B7 US-Dollar"), currencyLabels(listOf("USD"), Locale.GERMAN))
+        assertEquals(listOf("XXQ"), currencyLabels(listOf("XXQ"), Locale.ENGLISH))
+    }
 }
