@@ -29,8 +29,10 @@ The optional vaccination checklist in Settings (a fixed list of vaccines you can
 "I have this") is health-related, so it is treated more strictly: it is stored on your
 device only, is not part of Android's Auto Backup or a device-to-device transfer, is not in
 the exported file or the staged snapshot, and is never sent anywhere. It is your own note,
-not a medical record, and not medical advice; the app does not say which vaccines any
-country requires.
+not a medical record, and not medical advice. The country sheet also shows general vaccine advice
+categories per country, taken from the UK Health Security Agency's TravelHealthPro (Open
+Government Licence v3.0) and refreshed with the other bundled data; they are the same for every
+user and are compared with your ticks on the phone only: your ticks are never sent anywhere.
 
 *Delete everything* in Settings clears your places, passports, vaccination checklist and display settings from
 the phone and removes the staged snapshot. Google may keep an earlier backup until
