@@ -1,7 +1,9 @@
 name: Climate data refresh
 
-# Yearly rebuild of the bundled climate table (app/src/main/assets/climate.json: 1991-2020 monthly
-# mean temperature and precipitation per country, from CRU-CY, tools/climate/build_climate.py).
+# Yearly rebuild of the bundled climate tables (app/src/main/assets/climate.json: 1991-2020 monthly
+# mean temperature and precipitation per country, from CRU-CY, tools/climate/build_climate.py; and
+# climate_regions.json: the same per first-level region for the countries where regions differ,
+# from the CRU TS grid and Natural Earth, tools/climate/regions/build_regions.py).
 # CRU publishes a new version about once a year (v4.10 in June 2026) and the 1991-2020 window is
 # fixed, so most runs find nothing new; the schedule only exists to notice a new release or a
 # corrected one. It runs on 15 July, a few weeks after CRU's usual release, and by hand any time.
@@ -53,8 +55,18 @@ jobs:
         run: |
           set -o pipefail  # the build's exit code must survive the tee
           python3 -m unittest discover -s tools/climate -p 'test_*.py'
+          python3 -m unittest discover -s tools/climate/regions -p 'test_*.py'
           # A failed build writes nothing and the job goes red with no PR.
           python3 -I tools/climate/build_climate.py 2>&1 | tee "$RUNNER_TEMP/build.log"
+
+      # The regional table is built from the same CRU TS release, after the country table so its
+      # sanity check compares against the file just written (climate.json). About 100 MB of
+      # downloads (about 9 minutes on a slow link, nearly all of it download; the work itself is 10 s); fails closed like the step above, and appends to the same
+      # log so warnings and the PR body cover both files.
+      - name: Rebuild climate_regions.json
+        run: |
+          set -o pipefail
+          python3 -I tools/climate/regions/build_regions.py 2>&1 | tee -a "$RUNNER_TEMP/build.log"
 
       # Warnings (a CRU entry the name map has never seen) do not fail the run, so they would be
       # lost in the log: put them in the summary and as an annotation. Never fails.
@@ -72,7 +84,7 @@ jobs:
         id: diff
         run: |
           # status, not diff: the very first run has no tracked file to diff against.
-          if [ -z "$(git status --porcelain -- app/src/main/assets/climate.json)" ]; then
+          if [ -z "$(git status --porcelain -- app/src/main/assets/climate.json app/src/main/assets/climate_regions.json)" ]; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
             echo "No change in the climate data." >> "$GITHUB_STEP_SUMMARY"
           else
@@ -99,20 +111,20 @@ jobs:
         run: |
           BRANCH="data/climate-$(date -u +%F)"
           {
-            echo "Yearly refresh of the bundled climate table (CRU-CY, 1991-2020 monthly means). Shipped as built; no app-side curation."
+            echo "Yearly refresh of the bundled climate tables (country means from CRU-CY, regional means from the CRU TS grid and Natural Earth admin-1; 1991-2020 monthly means). Shipped as built; no app-side curation."
             echo
             echo "Merging does not release anything. Auto-merge is not armed: read the diff (ODbL data, attribution in THIRD_PARTY_NOTICES.txt)."
             echo
             echo '```'
-            sed -n '1,/^wrote /p' "$RUNNER_TEMP/build.log" | tr -d '`' | cut -c1-600 | head -n 12
+            grep -v '^included\|^nearest-flagged' "$RUNNER_TEMP/build.log" | tr -d '`' | cut -c1-600 | head -n 24
             echo '```'
           } > "$RUNNER_TEMP/body.md"
 
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git checkout -B "$BRANCH"
-          git add app/src/main/assets/climate.json
-          git commit -m "Refresh the bundled climate table from the latest CRU-CY release"
+          git add app/src/main/assets/climate.json app/src/main/assets/climate_regions.json
+          git commit -m "Refresh the bundled climate tables from the latest CRU releases"
           git push --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$BRANCH"
 
           # One data PR at a time: close older ones (and drop their branches).
