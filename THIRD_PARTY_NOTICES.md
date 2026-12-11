@@ -106,6 +106,28 @@ extra rules for paid apps do not apply. The app refreshes the data weekly on an 
 network and shows the date of the data on screen. It takes over only the warning
 status, those quoted sentences and a link to the rest.
 
+## Climate and country facts
+
+`climate.json` holds typical monthly mean temperature and precipitation per country, 1991-2020,
+derived from CRU-CY v4.10 (country averages of CRU TS v4.10). Source: Climatic Research Unit,
+University of East Anglia, <https://crudata.uea.ac.uk/cru/data/hrg/>. The database is available
+under the Open Database License 1.0 (<https://opendatacommons.org/licenses/odbl/1-0/>), its
+contents under the Database Contents License 1.0
+(<https://opendatacommons.org/licenses/dbcl/1-0/>). Attribution: "Climatic Research Unit,
+University of East Anglia". Citation: Harris, I., Osborn, T.J., Jones, P., Lister, D. (2020)
+Version 4 of the CRU TS monthly high-resolution gridded multivariate climate dataset.
+Scientific Data 7, 109, <https://doi.org/10.1038/s41597-020-0453-3>. Changes: averaged over
+1991-2020 per calendar month, rounded and re-keyed to ISO codes. `climate.json` is a derived
+database and is published in the source repository together with the script that generates it
+(`tools/climate/build_climate.py`) under the ODbL; the text and charts the app shows are
+produced works that carry the attribution above.
+
+`facts.json` combines: the IANA time zone database (public domain); Unicode CLDR currency and
+language data (Copyright Unicode, Inc., Unicode License v3, <https://www.unicode.org/license.txt>,
+whose copyright and permission notice accompanies the data); Wikidata (CC0 1.0) for emergency
+numbers, plug types, driving side and calling codes; and public holidays generated with
+python-holidays (MIT licence, Copyright (c) Vacanza Team and contributors).
+
 ## Icons
 
 The vector icons under `app/src/main/res/drawable/` are the project's own, except as

@@ -42,6 +42,15 @@ jobs:
       - name: Advisory tooling tests
         run: python3 -m unittest discover -s tools/advisory -p 'test_*.py'
 
+      - name: Climate tooling tests
+        run: python3 -m unittest discover -s tools/climate -p 'test_*.py'
+
+      - name: Facts tooling tests
+        run: |
+          python3 -m venv /tmp/facts-venv
+          /tmp/facts-venv/bin/pip install -r tools/facts/requirements.txt
+          /tmp/facts-venv/bin/python -m unittest discover -s tools/facts -p 'test_*.py'
+
       - name: CI tooling tests
         run: python3 -m unittest discover -s tools/ci -p 'test_*.py'
 
