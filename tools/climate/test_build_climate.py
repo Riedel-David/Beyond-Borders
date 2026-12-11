@@ -4,6 +4,7 @@ import os
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build_climate as bc  # noqa: E402
@@ -97,17 +98,31 @@ class FakeCru:
         raise AssertionError("unexpected url " + url)
 
 
+def grid_like(series=None, **override):
+    """The grid agrees with every CRU-CY row exactly; override replaces one code's (t C, p mm)."""
+    names = {n: c for n, c in bc.NAME_TO_CODE.items() if n in SERIES}
+    out = {}
+    for name, (t, p) in (series or SERIES).items():
+        out[names[name]] = {"t": sum(t) / 12, "p": float(sum(p)), "cells": 9}
+    for code, (t, p) in override.items():
+        out[code] = {"t": t, "p": p, "cells": 9}
+    return out
+
+
 # the real name map, narrowed to what the fixture serves, so check_mapping's gates run for real
-def build(fake=None, places=PLACES, spot=bc.SPOT_CHECKS, min_places=3):
+def build(fake=None, places=PLACES, spot=bc.SPOT_CHECKS, min_places=3, grid=None, required=(),
+          max_dropped=bc.MAX_DROPPED, min_checked=3):
     fake = fake or FakeCru()
-    old_min, old_map, old_absent = bc.MIN_PLACES, bc.NAME_TO_CODE, bc.ABSENT_PLACES
+    saved = (bc.MIN_PLACES, bc.NAME_TO_CODE, bc.ABSENT_PLACES, bc.REQUIRED, bc.MAX_DROPPED, bc.MIN_CHECKED)
     bc.MIN_PLACES = min_places
-    bc.NAME_TO_CODE = {n: c for n, c in old_map.items() if n in SERIES}
+    bc.NAME_TO_CODE = {n: c for n, c in saved[1].items() if n in SERIES}
     bc.ABSENT_PLACES = {"VA": "Vatican City"}
+    bc.REQUIRED, bc.MAX_DROPPED, bc.MIN_CHECKED = required, max_dropped, min_checked
     try:
-        return bc.build(places, fetch=fake, spot_checks=spot)
+        return bc.build(places, grid if grid is not None else grid_like(), fake, spot_checks=spot)
     finally:
-        bc.MIN_PLACES, bc.NAME_TO_CODE, bc.ABSENT_PLACES = old_min, old_map, old_absent
+        (bc.MIN_PLACES, bc.NAME_TO_CODE, bc.ABSENT_PLACES, bc.REQUIRED, bc.MAX_DROPPED,
+         bc.MIN_CHECKED) = saved
 
 
 class DiscoverTest(unittest.TestCase):
@@ -182,6 +197,7 @@ class BuildTest(unittest.TestCase):
         self.assertNotIn("VA", doc["places"])
         self.assertTrue(any("places with data: 6 of 7" in l for l in report))
 
+
     def test_unmapped_cru_entries_are_reported_not_fatal(self):
         _, report = build()
         warn = [l for l in report if l.startswith("WARNING")]
@@ -233,6 +249,90 @@ class BuildTest(unittest.TestCase):
     def test_too_few_places_fails(self):
         with self.assertRaisesRegex(bc.BuildError, "only"):
             build(min_places=50)
+
+
+class GridCheckTest(unittest.TestCase):
+    """The agreement check against the CRU TS grid: drops, keeps, and fails closed."""
+
+    def test_a_country_that_disagrees_by_more_than_two_degrees_is_dropped_and_reported(self):
+        doc, report = build(grid=grid_like(AD=(15.0 + 2.5, 600.0)))
+        self.assertNotIn("AD", doc["places"])
+        self.assertEqual(set(doc["places"]), {"TH", "NO", "MA", "US", "CL"})
+        line = [l for l in report if "dropped: disagrees with the grid" in l]
+        self.assertEqual(len(line), 1)
+        self.assertTrue(line[0].startswith("WARNING"))  # the workflow lifts WARNING lines into the summary
+        self.assertIn("AD CRU-CY 15.0 C / 600 mm, grid 17.5 C / 600 mm", line[0])
+
+    def test_agreeing_countries_are_all_kept_and_two_degrees_exactly_is_kept(self):
+        doc, report = build(grid=grid_like(AD=(17.0, 600.0)))
+        self.assertEqual(set(doc["places"]), {"TH", "NO", "MA", "US", "CL", "AD"})
+        self.assertFalse(any("dropped: disagrees" in l for l in report))
+
+    def test_a_rainfall_gap_alone_never_drops_a_country(self):
+        kept, _ = build(grid=grid_like(AD=(15.0, 1500.0)))   # grid 2.5x the row's 600 mm
+        self.assertIn("AD", kept["places"])
+
+    def test_a_dropped_country_is_dropped_whole_the_others_are_untouched(self):
+        with_ad, _ = build()
+        without, _ = build(grid=grid_like(AD=(30.0, 600.0)))
+        for code in without["places"]:
+            self.assertEqual(without["places"][code], with_ad["places"][code])
+
+    def test_a_required_country_that_would_be_dropped_fails_the_build(self):
+        with self.assertRaisesRegex(bc.BuildError, "required.*AD"):
+            build(grid=grid_like(AD=(30.0, 600.0)), required=("AD",))
+
+    def test_more_dropped_countries_than_allowed_fails_the_build(self):
+        two = grid_like(AD=(30.0, 600.0), US=(30.0, 600.0))
+        with self.assertRaisesRegex(bc.BuildError, "broken join"):
+            build(grid=two, max_dropped=1)
+        doc, _ = build(grid=two, max_dropped=2)
+        self.assertEqual(set(doc["places"]), {"TH", "NO", "MA", "CL"})
+
+    def test_a_check_that_could_not_run_fails_the_build(self):
+        with self.assertRaisesRegex(bc.BuildError, "grid check ran on only 0"):
+            build(grid={"XX": {"t": 1.0, "p": 1.0, "cells": 1}})
+
+    def test_a_country_with_no_grid_cell_is_kept_and_listed_as_unchecked(self):
+        grid = grid_like()
+        del grid["AD"]
+        doc, report = build(grid=grid)
+        self.assertIn("AD", doc["places"])
+        self.assertTrue(any("kept, unchecked): AD" in l for l in report))
+
+    def test_the_shipped_limits(self):
+        self.assertEqual(bc.MAX_DROPPED, 6)
+        self.assertEqual(set(bc.REQUIRED), {"TH", "VN", "CL", "US", "RU", "BR", "AU", "IN", "CN", "ID", "MX",
+                                             "CA", "ZA", "KE", "MY", "DE", "FR", "GB", "JP", "NO", "MA"})
+        self.assertNotIn("NP", bc.REQUIRED)
+        self.assertNotIn("BT", bc.REQUIRED)
+
+    def test_main_writes_nothing_when_the_grid_cannot_be_fetched(self):
+        with tempfile.TemporaryDirectory() as d:
+            out = os.path.join(d, "climate.json")
+            with open(out, "w") as f:
+                f.write("old")
+            with open(os.path.join(d, "places.json"), "w") as f:
+                json.dump(PLACES, f)
+            def down(url, ua, retries=3):
+                raise bc.BuildError("download failed: " + url)
+            with mock.patch.object(bc.cg, "http_open", down), mock.patch("sys.stderr"):
+                rc = bc.main(["--out", out, "--places", os.path.join(d, "places.json"),
+                              "--cache-dir", os.path.join(d, "cache")])
+            self.assertEqual(rc, 1)
+            with open(out) as f:
+                self.assertEqual(f.read(), "old")
+            self.assertFalse(os.path.exists(out + ".tmp"))
+
+
+class LicenceTest(unittest.TestCase):
+    def test_the_file_names_its_licences_by_uri_and_says_share_alike_applies(self):
+        doc, _ = build()
+        self.assertEqual(doc["licenceUri"], {"ODbL": "https://opendatacommons.org/licenses/odbl/1-0/",
+                                             "DbCL": "https://opendatacommons.org/licenses/dbcl/1-0/"})
+        self.assertIn("share-alike applies to the database", doc["attribution"])
+        self.assertIn("Climatic Research Unit, University of East Anglia", doc["attribution"])
+        self.assertIn("Open Database License (database)", doc["licence"])  # existing key unchanged
 
 
 class RealMapTest(unittest.TestCase):

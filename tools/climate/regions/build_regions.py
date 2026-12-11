@@ -26,28 +26,23 @@ nothing and exits non-zero. Python stdlib only; about 3 minutes on a laptop.
     python3 -I tools/climate/regions/build_regions.py --cru-dir D --admin1 F   # offline files
 """
 import argparse
-import datetime
-import gzip
 import json
-import math
 import os
-import re
 import sys
+import tempfile
 import time
-import urllib.error
-import urllib.request
 
-ROOT_URL = "https://crudata.uea.ac.uk/cru/data/hrg/"
-NE_URL = ("https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/"
-          "ne_10m_admin_1_states_provinces.geojson")
-NE_TAG = "v5.1.2"
+# python3 -I leaves this script's own directory off sys.path, and the shared module sits one up.
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+from climate_grid import (  # noqa: E402
+    BuildError, Cache, LANGS, LAT0, LON0, NCOL, NE_TAG, NE_URL, NROW, PERIODS, STEP, ROOT_URL, TOL_P_ABS, TOL_P_REL, TOL_T_ANNUAL, YEARS,
+    accumulate, assign_cells, cell_lat, compute, discover, disagreement, grid_readers, load_regions,
+    nearest_cell, open_grid, read_mask, region_values, stamp_to_date, annual)
+
 USER_AGENT = "BeyondBorders-climate-regions (+https://github.com/Riedel-David/Beyond-Borders)"
-PERIODS = ("1991.2000", "2001.2010", "2011.2020")  # the three decade files = 1991-2020, 30 years
-YEARS = 30
 SCHEMA = 1
-NCOL, NROW, STEP = 720, 360, 0.5
-LON0, LAT0 = -179.75, -89.75           # centre of cell (0, 0); the file is south-first
-LANGS = ("de", "es", "fr", "pt", "ru", "uk")  # name_xx fields Natural Earth fills for ~all units
+LICENCE_URI = {"ODbL": "https://opendatacommons.org/licenses/odbl/1-0/",
+               "DbCL": "https://opendatacommons.org/licenses/dbcl/1-0/"}
 
 # Which countries get regions. A country qualifies when its regions (those that own at least
 # MIN_CELLS cell centres, so a sliver or island cannot decide it) differ by at least one of:
@@ -68,11 +63,7 @@ MIN_CELLS = 3
 MIN_REGIONS = 2
 WET_FLOOR_MM = 300
 # Region values against climate.json: the cell-weighted mean of all of a country's regions must
-# match CRU-CY's own country figure. Wide enough for the different masking (CRU-CY weights by
-# land area inside the border, this by centres), narrow enough to catch a column shift.
-TOL_T_ANNUAL = 2.0       # degrees C, annual mean
-TOL_P_REL = 0.25         # of the annual total ...
-TOL_P_ABS = 60           # ... or this many mm, whichever is larger
+# match CRU-CY's own country figure, within the tolerances in climate_grid (TOL_*).
 MAX_DISAGREE = 3         # countries allowed to fail that check (reported, left out); more = broken run
 MIN_COVERAGE = 0.85      # share of land cells that must land in some region
 MAX_BYTES = 1_100_000
@@ -82,243 +73,7 @@ MIN_UNITS = 3000         # 4577 named admin-1 units today; fewer means a wrong o
 REQUIRED = ("TH", "VN", "CL", "US", "RU", "BR", "AU", "IN", "CN", "ID", "MX", "CA", "ZA", "KE", "MY")
 
 
-class BuildError(Exception):
-    pass
-
-
-# ---- download -----------------------------------------------------------------------------
-
-def http_open(url, retries=3):
-    last = None
-    for attempt in range(retries):
-        try:
-            req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-            return urllib.request.urlopen(req, timeout=120)
-        except (urllib.error.URLError, OSError) as e:
-            last = e
-            time.sleep(2 * (attempt + 1))
-    raise BuildError(f"download failed: {url}: {last}")
-
-
-def http_text(url):
-    with http_open(url) as r:
-        return r.read().decode("utf-8", "replace")
-
-
-def _links(html):
-    return re.findall(r'href="([^"#?]+)"', html)
-
-
-def discover(fetch=http_text):
-    """Newest cru_ts_X.YY, and its gridded cruts.* directory. Returns (version, stamp, base)."""
-    root = fetch(ROOT_URL)
-    versions = set()
-    for h in _links(root):
-        m = re.search(r"(?:^|/)cru_ts_(\d+)\.(\d+)/?$", h)
-        if m:
-            versions.add((int(m.group(1)), int(m.group(2))))
-    if not versions:
-        raise BuildError("no cru_ts_* directory in " + ROOT_URL)
-    major, minor = max(versions)
-    version = f"{major}.{minor:02d}"
-    ts_url = f"{ROOT_URL}cru_ts_{version}/"
-    pat = re.compile(rf"(?:^|/)(cruts\.(\d{{10}})\.v{re.escape(version)})/?$")
-    found = sorted({(m.group(2), m.group(1)) for h in _links(fetch(ts_url)) if (m := pat.search(h))})
-    if not found:
-        raise BuildError(f"no cruts.* directory for v{version} in {ts_url}")
-    stamp, name = found[-1]
-    return version, stamp, f"{ts_url}{name}/"
-
-
-def stamp_to_date(stamp):
-    try:
-        return datetime.date(2000 + int(stamp[0:2]), int(stamp[2:4]), int(stamp[4:6])).isoformat()
-    except ValueError:
-        raise BuildError(f"cannot read a date from the directory stamp {stamp!r}")
-
-
-# ---- Natural Earth ------------------------------------------------------------------------
-
-def load_regions(geojson, place_codes):
-    """Features -> list of region dicts sorted by adm1_code, plus {unknown iso: count}.
-
-    Each region: id, code (the place it belongs to), name, names, polys (list of polygons, each a
-    list of rings of (lon, lat)), label (lon, lat). Units that belong to no place in places.json
-    (disputed areas with iso_a2 -1) are counted and dropped.
-    """
-    regions, unknown = [], {}
-    seen = set()
-    for f in geojson["features"]:
-        p, g = f["properties"], f.get("geometry")
-        if not g:
-            continue
-        rid = p["adm1_code"]
-        if rid in seen:
-            raise BuildError(f"duplicate adm1_code {rid}")
-        seen.add(rid)
-        code = p.get("iso_a2")
-        hasc = (p.get("code_hasc") or "")[:2]
-        # An overseas unit filed under its sovereign: its HASC prefix names the place it is.
-        if hasc != code and hasc in place_codes:
-            code = hasc
-        if code not in place_codes:
-            unknown[code] = unknown.get(code, 0) + 1
-            continue
-        polys = g["coordinates"] if g["type"] == "MultiPolygon" else [g["coordinates"]]
-        if g["type"] not in ("Polygon", "MultiPolygon"):
-            raise BuildError(f"{rid}: geometry {g['type']}")
-        name = p.get("name_en") or p.get("name") or p.get("gn_name") or p.get("woe_name")
-        if not name:
-            unknown["unnamed " + code] = unknown.get("unnamed " + code, 0) + 1
-            continue
-        names = {}
-        for lg in LANGS:
-            v = p.get(f"name_{lg}")
-            if v and v != name:
-                names[lg] = v
-        try:
-            label = (float(p["longitude"]), float(p["latitude"]))
-        except (KeyError, TypeError, ValueError):
-            raise BuildError(f"{rid}: no label point")
-        regions.append({"id": rid, "code": code, "name": name, "names": names,
-                        "polys": polys, "label": label})
-    regions.sort(key=lambda r: r["id"])
-    return regions, unknown
-
-
-def assign_cells(regions, land):
-    """Scan-line even-odd fill. land: set of cell ids (row*NCOL+col). Returns {cell: region idx}.
-
-    A cell belongs to the polygon when its centre is inside; edges are half-open in latitude and
-    in longitude so a centre exactly on a shared border is claimed once, by the first region.
-    """
-    owner = {}
-    for idx, reg in enumerate(regions):
-        for rings in reg["polys"]:
-            rows = {}
-            for ring in rings:
-                n = len(ring)
-                for k in range(n - 1 if ring[0] == ring[-1] else n):
-                    x1, y1 = ring[k]
-                    x2, y2 = ring[(k + 1) % n]
-                    if y1 == y2:
-                        continue
-                    if y1 > y2:
-                        x1, y1, x2, y2 = x2, y2, x1, y1
-                    j = max(0, math.ceil((y1 - LAT0) / STEP))
-                    slope = (x2 - x1) / (y2 - y1)
-                    while j < NROW and LAT0 + j * STEP < y2:
-                        rows.setdefault(j, []).append(x1 + (LAT0 + j * STEP - y1) * slope)
-                        j += 1
-            for j, xs in rows.items():
-                xs.sort()
-                for a in range(0, len(xs) - 1, 2):
-                    lo = max(0, math.ceil((xs[a] - LON0) / STEP))
-                    hi = min(NCOL - 1, math.ceil((xs[a + 1] - LON0) / STEP) - 1)
-                    base = j * NCOL
-                    for i in range(lo, hi + 1):
-                        c = base + i
-                        if c in land:
-                            owner.setdefault(c, idx)
-    return owner
-
-
-def nearest_cell(label, land_by_row):
-    """Land cell closest to a lon/lat (planar, longitude scaled by cos latitude)."""
-    lon, lat = label
-    j0 = min(NROW - 1, max(0, int((lat - LAT0) / STEP + 0.5)))
-    i0 = int((lon - LON0) / STEP + 0.5) % NCOL
-    k = math.cos(math.radians(lat))
-    best, bestd = None, None
-    radius = 1
-    while radius <= NROW:
-        for j in range(max(0, j0 - radius), min(NROW, j0 + radius + 1)):
-            for i in land_by_row.get(j, ()):
-                di = min(abs(i - i0), NCOL - abs(i - i0))
-                if di > radius * 2 + 2:
-                    continue
-                d = ((j - j0) ** 2 + (di * k) ** 2)
-                if bestd is None or d < bestd or (d == bestd and j * NCOL + i < best):
-                    best, bestd = j * NCOL + i, d
-        if best is not None and (bestd ** 0.5) <= radius:
-            return best
-        radius *= 2
-    raise BuildError(f"no land cell anywhere near {label}")
-
-
-# ---- CRU grid -----------------------------------------------------------------------------
-
-def read_mask(lines):
-    """Land mask from the first month of a tmp file: cells that are not -999."""
-    land = set()
-    for j in range(NROW):
-        toks = next(lines).split()
-        if len(toks) != NCOL:
-            raise BuildError(f"grid row with {len(toks)} columns")
-        for i, t in enumerate(toks):
-            if t != "-999":
-                land.add(j * NCOL + i)
-    return land
-
-
-def accumulate(lines, need_by_row, acc, name):
-    """Add one decade file to acc[cell] = [12 sums] (values as stored: tmp in 0.1 C, pre in 0.1 mm).
-
-    120 months x 360 rows of 720 integers, south-first. A -999 in a cell we need is an error.
-    """
-    n = 0
-    for line in lines:
-        j = n % NROW
-        m = (n // NROW) % 12
-        n += 1
-        cols = need_by_row.get(j)
-        if not cols:
-            continue
-        toks = line.split()
-        if len(toks) != NCOL:
-            raise BuildError(f"{name}: row {n} has {len(toks)} columns")
-        base = j * NCOL
-        for i in cols:
-            v = int(toks[i])
-            if v <= -990:
-                raise BuildError(f"{name}: missing value in a land cell (row {j}, col {i}, line {n})")
-            acc[base + i][m] += v
-    if n != 120 * NROW:
-        raise BuildError(f"{name}: {n} lines, expected {120 * NROW}")
-
-
-def open_grid(base, var, period, cru_dir, version):
-    fname = f"cru_ts{version}.{period}.{var}.dat.gz"
-    if cru_dir:
-        path = os.path.join(cru_dir, fname)
-        try:
-            raw = open(path, "rb")
-        except OSError as e:
-            raise BuildError(f"cannot open {path}: {e}")
-    else:
-        raw = http_open(base + f"{var}/" + fname)
-    return gzip.open(raw, "rt", encoding="ascii", newline="")
-
-
 # ---- aggregation and the spread measure ---------------------------------------------------
-
-def cell_lat(cell):
-    return LAT0 + (cell // NCOL) * STEP
-
-
-def region_values(cells, acc_t, acc_p):
-    """cos(lat)-weighted mean per calendar month: (t in 0.1 C as float, p in mm as float)."""
-    wsum = 0.0
-    t, p = [0.0] * 12, [0.0] * 12
-    for c in cells:
-        w = math.cos(math.radians(cell_lat(c)))
-        wsum += w
-        for m in range(12):
-            t[m] += w * acc_t[c][m]
-            p[m] += w * acc_p[c][m]
-    d = wsum * YEARS
-    return [v / d for v in t], [v / d / 10.0 for v in p]
-
 
 def spread(regs):
     """The country's regional spread: dict of n, dT, dP, dS (see THRESHOLDS).
@@ -349,13 +104,11 @@ def qualifies(sp):
 def check_against_country(code, regs_cells, acc_t, acc_p, country):
     """Cell-weighted mean of all the country's cells against climate.json. Raises on a miss."""
     cells = [c for cs in regs_cells for c in cs]
-    t, p = region_values(cells, acc_t, acc_p)
-    ta, pa = sum(t) / 12 / 10, sum(p)
+    ta, pa = annual(*region_values(cells, acc_t, acc_p))
     ct, cp = sum(country["t"]) / 12 / 10, sum(country["p"])
-    if abs(ta - ct) > TOL_T_ANNUAL:
-        raise BuildError(f"{code}: regions average {ta:.1f} C, climate.json {ct:.1f} C")
-    if abs(pa - cp) > max(TOL_P_REL * cp, TOL_P_ABS):
-        raise BuildError(f"{code}: regions average {pa:.0f} mm, climate.json {cp:.0f} mm")
+    why = disagreement(ta, pa, ct, cp)
+    if why:
+        raise BuildError(f"{code}: regions average {why.replace('grid', 'regions').replace('country row', 'climate.json')}")
 
 
 def sanity_doc(doc):
@@ -380,36 +133,6 @@ def sanity_doc(doc):
         raise BuildError(f"required countries have no regions (join or grid broken?): {missing}")
 
 
-# ---- build ----------------------------------------------------------------------------------
-
-def compute(regions, land, readers, log=print):
-    """Everything between the parsed inputs and the document body.
-
-    readers: [(name, var, open_lines)], the six decade files. Returns (cells per region idx,
-    nearest flags, acc_t, acc_p, owner).
-    """
-    owner = assign_cells(regions, land)
-    members = [[] for _ in regions]
-    for c in sorted(owner):
-        members[owner[c]].append(c)
-    land_by_row = {}
-    for c in sorted(land):
-        land_by_row.setdefault(c // NCOL, []).append(c % NCOL)
-    nearest = [False] * len(regions)
-    for k, reg in enumerate(regions):
-        if not members[k]:
-            members[k] = [nearest_cell(reg["label"], land_by_row)]
-            nearest[k] = True
-    need = {c for ms in members for c in ms}
-    need_by_row = {}
-    for c in sorted(need):
-        need_by_row.setdefault(c // NCOL, []).append(c % NCOL)
-    acc = {"tmp": {c: [0] * 12 for c in need}, "pre": {c: [0] * 12 for c in need}}
-    for name, var, opener in readers:
-        accumulate(opener(), need_by_row, acc[var], name)
-    return members, nearest, acc["tmp"], acc["pre"], owner
-
-
 def build(places, climate, regions_geo, land, readers, version, as_of, base_url, log=print):
     """Returns (document, report lines). Raises BuildError; never writes anything."""
     place_codes = {p["code"] for p in places}
@@ -429,7 +152,7 @@ def build(places, climate, regions_geo, land, readers, version, as_of, base_url,
             "id": reg["id"], "name": reg["name"], "names": reg["names"],
             "t": [int(round(v)) for v in t], "p": [int(round(v)) for v in p],
             "cells": len(members[k]), "nearest": nearest[k], "_cells": members[k]})
-    out, stats, excluded, disagree = {}, {}, {}, {}
+    out, stats, excluded, disagree, no_row = {}, {}, {}, {}, {}
     for code in sorted(by_country):
         regs = by_country[code]
         sp = spread(regs)
@@ -438,7 +161,11 @@ def build(places, climate, regions_geo, land, readers, version, as_of, base_url,
             excluded[code] = sp
             continue
         if code not in climate["places"]:
-            raise BuildError(f"{code} qualifies but climate.json has no country row")
+            # No country row to default to: CRU-CY has no file for it, or build_climate.py dropped
+            # it because its figure disagrees with this very grid (Nepal). Regions would have
+            # nothing to refine, and the app shows no weather section for the country.
+            no_row[code] = f"{code}: no country row in climate.json"
+            continue
         try:
             check_against_country(code, [r["_cells"] for r in regs if not r["nearest"]],
                                   acc_t, acc_p, climate["places"][code])
@@ -459,6 +186,9 @@ def build(places, climate, regions_geo, land, readers, version, as_of, base_url,
             rows.append(row)
         out[code] = {"default": "country", "spread": {k: sp[k] for k in ("dT", "dP", "dS")},
                      "regions": rows}
+    gone = [c for c in REQUIRED if c in no_row]
+    if gone:
+        raise BuildError(f"required countries have no country row in climate.json: {gone}")
     if len(disagree) > MAX_DISAGREE or any(c in disagree for c in REQUIRED):
         raise BuildError("regions disagree with climate.json: " + "; ".join(disagree.values()))
     doc = {
@@ -474,9 +204,12 @@ def build(places, climate, regions_geo, land, readers, version, as_of, base_url,
                       "cos(latitude)-weighted mean; flag nearest = no cell centre inside, value of "
                       "the nearest land cell",
         },
-        "attribution": "Climatic Research Unit, University of East Anglia",
+        "attribution": "Climatic Research Unit, University of East Anglia. This file is a derivative "
+                       "database of CRU TS data made available under the Open Database License 1.0; "
+                       "share-alike applies to the database and to any derivative database.",
         "licence": "Open Database License (database), Database Contents License (contents); "
                    "region boundaries Natural Earth, public domain",
+        "licenceUri": dict(LICENCE_URI),
         "citation": "Harris, I., Osborn, T.J., Jones, P., Lister, D. (2020) Version 4 of the CRU TS "
                     "monthly high-resolution gridded multivariate climate dataset. Sci Data 7, 109.",
         "default": "Each country keeps its country-level row in climate.json as the default selection; "
@@ -495,6 +228,8 @@ def build(places, climate, regions_geo, land, readers, version, as_of, base_url,
             f"{c}:{stats[c]['dT']}/{stats[c]['dP']}/{stats[c]['dS']}" for c in out),
         f"nearest-cell regions in output: {sum(1 for c in out.values() for r in c['regions'] if 'flags' in r)}",
     ]
+    for msg in no_row.values():
+        report.append(f"WARNING left out, qualifies for regions but has no country row: {msg}")
     for msg in disagree.values():
         report.append(f"WARNING left out, disagrees with climate.json: {msg}")
     if unknown:
@@ -529,9 +264,15 @@ def main(argv=None):
     ap.add_argument("--admin1", help="local ne_10m_admin_1_states_provinces.geojson (offline)")
     ap.add_argument("--version", default=None, help="CRU version for --cru-dir, e.g. 4.10")
     ap.add_argument("--as-of", default=None, help="date for --cru-dir (otherwise from the CRU dir)")
+    ap.add_argument("--cache-dir", help="keep downloads here; a directory build_climate.py already "
+                    "filled is reused, one that holds everything replays offline")
     args = ap.parse_args(argv)
     t0 = time.time()
+    tmp = None
     try:
+        if not args.cache_dir:
+            tmp = tempfile.TemporaryDirectory()
+        cache = Cache(args.cache_dir or tmp.name, USER_AGENT)
         with open(args.places, encoding="utf-8") as f:
             places = json.load(f)
         with open(args.climate, encoding="utf-8") as f:
@@ -541,20 +282,14 @@ def main(argv=None):
             if not as_of:
                 raise BuildError("--cru-dir needs --as-of")
         else:
-            version, stamp, base = discover()
+            version, stamp, base = discover(cache.text)
             as_of = stamp_to_date(stamp)
         if args.admin1:
             with open(args.admin1, encoding="utf-8") as f:
                 geo = json.load(f)
         else:
-            geo = json.loads(http_text(NE_URL))
-        readers = []
-        for var in ("tmp", "pre"):
-            for per in PERIODS:
-                def opener(var=var, per=per):
-                    return open_grid(base, var, per, args.cru_dir, version)
-                readers.append((f"{var}.{per}", var, opener))
-        land = read_mask(open_grid(base, "tmp", PERIODS[0], args.cru_dir, version))
+            geo = json.loads(cache.text(NE_URL))
+        land, readers = grid_readers(base, version, args.cru_dir, cache)
         doc, report = build(places, climate, geo, land, readers, version, as_of, base)
         text = serialise(doc)
         if len(text.encode("utf-8")) > MAX_BYTES:
@@ -562,6 +297,9 @@ def main(argv=None):
     except (BuildError, OSError, ValueError, KeyError, EOFError) as e:
         print(f"climate regions build FAILED, nothing written: {e}", file=sys.stderr)
         return 1
+    finally:
+        if tmp:
+            tmp.cleanup()
     for line in report:
         print(line)
     write_atomic(args.out, text)

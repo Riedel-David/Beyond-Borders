@@ -3,7 +3,9 @@ name: Climate data refresh
 # Yearly rebuild of the bundled climate tables (app/src/main/assets/climate.json: 1991-2020 monthly
 # mean temperature and precipitation per country, from CRU-CY, tools/climate/build_climate.py; and
 # climate_regions.json: the same per first-level region for the countries where regions differ,
-# from the CRU TS grid and Natural Earth, tools/climate/regions/build_regions.py).
+# from the CRU TS grid and Natural Earth, tools/climate/regions/build_regions.py). A country whose
+# CRU-CY figure contradicts that grid by more than 2 C or max(25%, 60 mm) is left out of climate.json
+# and listed in the log as "dropped: disagrees with the grid" (a warning in the summary).
 # CRU publishes a new version about once a year (v4.10 in June 2026) and the 1991-2020 window is
 # fixed, so most runs find nothing new; the schedule only exists to notice a new release or a
 # corrected one. It runs on 15 July, a few weeks after CRU's usual release, and by hand any time.
@@ -57,16 +59,21 @@ jobs:
           python3 -m unittest discover -s tools/climate -p 'test_*.py'
           python3 -m unittest discover -s tools/climate/regions -p 'test_*.py'
           # A failed build writes nothing and the job goes red with no PR.
-          python3 -I tools/climate/build_climate.py 2>&1 | tee "$RUNNER_TEMP/build.log"
+          # Both builders read the same ~100 MB CRU TS grid (climate.json checks every CRU-CY
+          # country against it, climate_regions.json is built from it): one cache directory, so it
+          # is downloaded once, here, and the regions step below finds it on disk.
+          python3 -I tools/climate/build_climate.py --cache-dir "$RUNNER_TEMP/climate-cache" 2>&1 | tee "$RUNNER_TEMP/build.log"
 
       # The regional table is built from the same CRU TS release, after the country table so its
-      # sanity check compares against the file just written (climate.json). About 100 MB of
-      # downloads (about 9 minutes on a slow link, nearly all of it download; the work itself is 10 s); fails closed like the step above, and appends to the same
-      # log so warnings and the PR body cover both files.
+      # sanity check compares against the file just written (climate.json, from which countries that
+      # disagree with the grid are already dropped, and so get no regions either). The grid and the
+      # admin-1 file come from the cache the step above filled, so nothing is downloaded twice;
+      # fails closed like the step above, and appends to the same log so warnings and the PR body
+      # cover both files.
       - name: Rebuild climate_regions.json
         run: |
           set -o pipefail
-          python3 -I tools/climate/regions/build_regions.py 2>&1 | tee -a "$RUNNER_TEMP/build.log"
+          python3 -I tools/climate/regions/build_regions.py --cache-dir "$RUNNER_TEMP/climate-cache" 2>&1 | tee -a "$RUNNER_TEMP/build.log"
 
       # Warnings (a CRU entry the name map has never seen) do not fail the run, so they would be
       # lost in the log: put them in the summary and as an annotation. Never fails.

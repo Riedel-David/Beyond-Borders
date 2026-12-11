@@ -213,8 +213,8 @@ class AggregateTest(unittest.TestCase):
         br.check_against_country("XX", [[c]], acc, accp, ok)
         with self.assertRaises(br.BuildError):
             br.check_against_country("XX", [[c]], acc, accp, {"t": [100] * 12, "p": [50] * 12})
-        with self.assertRaises(br.BuildError):
-            br.check_against_country("XX", [[c]], acc, accp, {"t": [250] * 12, "p": [150] * 12})
+        # rainfall is not compared (boundary artefacts), see climate_grid.disagreement
+        br.check_against_country("XX", [[c]], acc, accp, {"t": [250] * 12, "p": [150] * 12})
 
 
 class DiscoverTest(unittest.TestCase):
@@ -296,6 +296,27 @@ class BuildTest(unittest.TestCase):
         a, _ = self.run_build()
         b, _ = self.run_build()
         self.assertEqual(br.serialise(a), br.serialise(b))
+
+    def test_a_qualifying_country_without_a_country_row_is_left_out_not_fatal(self):
+        # build_climate.py drops a country whose CRU-CY figure contradicts the grid (Nepal): it has
+        # no climate.json row, and its regions must not ship with nothing to default to.
+        with mock.patch.object(br, "REQUIRED", ()):
+            climate = {"places": {"YY": self.climate["places"]["YY"]}}
+            doc, report = self.run_build(climate=climate)
+        self.assertNotIn("ZZ", doc["countries"])
+        self.assertTrue(any("no country row" in l for l in report))
+
+    def test_a_required_country_without_a_country_row_fails_the_build(self):
+        climate = {"places": {"YY": self.climate["places"]["YY"]}}  # REQUIRED is ZZ here
+        with self.assertRaisesRegex(br.BuildError, "no country row"):
+            self.run_build(climate=climate)
+
+    def test_the_file_carries_licence_uris_and_the_share_alike_statement(self):
+        doc, _ = self.run_build()
+        self.assertEqual(doc["licenceUri"]["ODbL"], "https://opendatacommons.org/licenses/odbl/1-0/")
+        self.assertEqual(doc["licenceUri"]["DbCL"], "https://opendatacommons.org/licenses/dbcl/1-0/")
+        self.assertIn("share-alike applies to the database", doc["attribution"])
+        self.assertIn("Open Database License (database)", doc["licence"])
 
     def test_a_required_country_that_stops_qualifying_fails_the_build(self):
         with self.assertRaises(br.BuildError):
