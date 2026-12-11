@@ -45,9 +45,12 @@ SOURCE_FILES = {"tzversion": "tzversion", "zone": "zone1970.tab", "cldrpkg": "cl
                 "currency": "currencyData.json", "territory": "territoryInfo.json", "six": "six.xml",
                 "emergency": "P2852.json", "plugs": "P2853.json", "driving": "P1622.json", "calling": "P474.json"}
 # P2852 points at an item per number ("112"), whose English label is the number itself; the other three
-# properties hold their value directly (a Q-id for plug and side, a string for the calling code).
+# properties hold their value directly (a Q-id for plug and side, a string for the calling code). The role of
+# a number is the P366 "has use" qualifier on the country's own statement (not on the shared number item);
+# BestRank keeps the same statements wdt: would, and one row comes back per qualifier value.
 WD_QUERIES = {
-    "emergency": "SELECT ?iso ?v WHERE { ?c wdt:P297 ?iso. ?c wdt:P2852 ?e. ?e rdfs:label ?v. FILTER(LANG(?v) = 'en') }",
+    "emergency": "SELECT ?iso ?v ?use WHERE { ?c wdt:P297 ?iso. ?c p:P2852 ?st. ?st a wikibase:BestRank; ps:P2852 ?e. "
+                 "?e rdfs:label ?v. FILTER(LANG(?v) = 'en') OPTIONAL { ?st pq:P366 ?use. } }",
     "plugs": "SELECT ?iso ?v WHERE { ?c wdt:P297 ?iso. ?c wdt:P2853 ?v. }",
     "driving": "SELECT ?iso ?v WHERE { ?c wdt:P297 ?iso. ?c wdt:P1622 ?v. }",
     "calling": "SELECT ?iso ?v WHERE { ?c wdt:P297 ?iso. ?c wdt:P474 ?v. }",
@@ -106,8 +109,8 @@ def load_json(raw, what):
         raise sources.SourceError(f"{what}: not JSON")
 
 
-def field(v, s, a, frm=None):
-    return {"v": v, "s": s, "a": a, **({"from": frm} if frm else {})}
+def field(v, s, a, frm=None, roles=None):
+    return {"v": v, "s": s, "a": a, **({"from": frm} if frm else {}), **({"roles": roles} if roles else {})}
 
 
 def check_inheritance(places):
@@ -145,8 +148,11 @@ def build(places, raw, today, previous, holidays_lib, floors=None):
     for name, fn in (("emergency", sources.wd_emergency), ("plugs", sources.wd_plugs),
                      ("driving", sources.wd_driving), ("callingCodes", sources.wd_calling)):
         key = "calling" if name == "callingCodes" else name
-        wd[name], w = fn(sources.sparql_rows(load_json(raw[key], f"Wikidata {key}")), codes)
+        rows = sources.sparql_rows(load_json(raw[key], f"Wikidata {key}"))
+        wd[name], w = fn(rows, codes)
         warnings += w
+        if name == "emergency":
+            roles = sources.wd_emergency_roles(rows, codes, wd[name])
     hol = sources.holiday_lists(codes, years, holidays_lib)
 
     out = {}
@@ -161,11 +167,12 @@ def build(places, raw, today, previous, holidays_lib, floors=None):
     for cc, v in lang.items():
         put(cc, "languages", field(v, "cldr", cldr_v))
     for name, vals in wd.items():
+        r = roles if name == "emergency" else {}
         for cc, v in vals.items():
-            put(cc, name, field(v, "wd", today))
+            put(cc, name, field(v, "wd", today, roles=r.get(cc)))
         for terr, parent in INHERIT.get(name, {}).items():
             if terr not in vals and parent in vals:
-                put(terr, name, field(vals[parent], "wd", today, parent))
+                put(terr, name, field(vals[parent], "wd", today, parent, r.get(parent)))
     for cc, v in hol.items():
         put(cc, "holidays", field(v, "hol", lib_v))
 
@@ -181,7 +188,7 @@ def build(places, raw, today, previous, holidays_lib, floors=None):
                "tz": {"name": "IANA time zone database (zone1970.tab)", "license": "Public domain", "url": IANA, "version": tzv},
                "cldr": {"name": "Unicode CLDR (currencyData, territoryInfo)", "license": "Unicode License v3",
                         "url": "https://github.com/unicode-org/cldr-json", "version": cldr_v},
-               "wd": {"name": "Wikidata (P2852, P2853, P1622, P474)", "license": "CC0 1.0",
+               "wd": {"name": "Wikidata (P2852 with P366, P2853, P1622, P474)", "license": "CC0 1.0",
                       "url": "https://www.wikidata.org", "retrieved": today},
                "hol": {"name": "python-holidays", "license": "MIT", "url": "https://github.com/vacanza/holidays",
                        "version": lib_v}},
@@ -191,6 +198,18 @@ def build(places, raw, today, previous, holidays_lib, floors=None):
                 for cc, f in sorted(out.items()) for c in f.get("currencies", {}).get("v", []) if c not in six]
     findings += gate.check(previous, doc)
     return doc, warnings, findings, cover
+
+
+def role_stats(doc):
+    """(numbers with a role, all emergency numbers, countries with a role) for the coverage line."""
+    lab = tot = cty = 0
+    for f in doc["places"].values():
+        e = f.get("emergency")
+        if e:
+            tot += len(e["v"])
+            lab += len(e.get("roles") or {})
+            cty += bool(e.get("roles"))
+    return lab, tot, cty
 
 
 def main(argv=None):
@@ -226,6 +245,8 @@ def main(argv=None):
 
     for line in warnings:
         print(line)
+    lab, tot, cty = role_stats(doc)
+    print(f"facts: emergency roles {lab} of {tot} numbers labelled, in {cty} countries")
     print("facts: coverage " + ", ".join(f"{n} {c}/{len(places)}" for n, c in cover.items()))
     tmp = Path(a.out + ".tmp")
     tmp.write_text(json.dumps(doc, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n", encoding="utf-8")

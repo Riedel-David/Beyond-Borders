@@ -1,6 +1,7 @@
 package com.riedel.beyondborders.ui.places
 
 import com.riedel.beyondborders.data.info.CountryInfoData
+import com.riedel.beyondborders.data.info.EmergencyRole
 import com.riedel.beyondborders.data.info.EntryLink
 import com.riedel.beyondborders.data.info.Fact
 import com.riedel.beyondborders.data.info.Holiday
@@ -40,6 +41,7 @@ internal data class HolidaysInfo(val langTag: String, val years: List<HolidayYea
 internal data class SheetInfo(
     val weather: WeatherInfo? = null,
     val emergency: List<String> = emptyList(),
+    val emergencyRoles: Map<String, List<EmergencyRole>> = emptyMap(),
     val plugs: List<String> = emptyList(),
     val currencies: List<String> = emptyList(),
     val basics: BasicsInfo? = null,
@@ -60,6 +62,16 @@ internal data class SheetInfo(
 
     val hasFacts get() = emergency.isNotEmpty() || plugs.isNotEmpty() || currencies.isNotEmpty() || basics != null || holidays != null
 }
+
+/** One line of the emergency list: a number and the roles the source gave that exact number, possibly none. */
+internal data class EmergencyRow(val number: String, val roles: List<EmergencyRole>)
+
+/** The rows in the file's order. A role is only ever attached to the number it was stated for. */
+internal fun emergencyRows(numbers: List<String>, roles: Map<String, List<EmergencyRole>>): List<EmergencyRow> =
+    numbers.map { EmergencyRow(it, roles[it].orEmpty().distinct().sorted()) }
+
+/** Roles are shown only when at least one number has one; otherwise the list stays the flat line it always was. */
+internal fun showsEmergencyRoles(rows: List<EmergencyRow>): Boolean = rows.any { it.roles.isNotEmpty() }
 
 /**
  * The day a fact was stamped. Date-stamped fields use their own; versioned ones ("49.0.0", "2026f",
@@ -114,6 +126,8 @@ private fun factsInfoFor(code: String, data: CountryInfoData?, today: LocalDate,
     return SheetInfo(
         weather = climate,
         emergency = p.emergency.fresh().orEmpty(),
+        // The roles belong to the emergency fact and go stale with it.
+        emergencyRoles = if (p.emergency.fresh() != null) p.emergencyRoles else emptyMap(),
         plugs = p.plugs.fresh().orEmpty(),
         currencies = p.currencies.fresh().orEmpty(),
         basics = basics,

@@ -179,11 +179,13 @@ import com.riedel.beyondborders.ui.EntryBlock
 import com.riedel.beyondborders.ui.PlugsBlock
 import com.riedel.beyondborders.ui.HolidaysBlock
 import com.riedel.beyondborders.ui.SheetFooter
+import com.riedel.beyondborders.ui.EmergencyBlock
 import com.riedel.beyondborders.ui.SummaryBlock
 import com.riedel.beyondborders.ui.WeatherBlock
 import com.riedel.beyondborders.data.info.CountryInfoRepository
 import com.riedel.beyondborders.ui.passport.formatAdvisoryDate
 import com.riedel.beyondborders.ui.passport.rememberAdvisoryAsOfDay
+import com.riedel.beyondborders.ui.places.emergencyRows
 import com.riedel.beyondborders.ui.places.sheetFooterLines
 import com.riedel.beyondborders.ui.places.sheetInfoFor
 import com.riedel.beyondborders.ui.sheetStateFor
@@ -2158,10 +2160,7 @@ private fun SelectedPlaceCard(
                         SheetSectionId.STATUS -> StatusChips()
                         SheetSectionId.ENTRY -> sheetInfo.entry?.let { EntryBlock(it) }
                         SheetSectionId.WEATHER -> sheetInfo.weather?.let { WeatherBlock(it, place.code, unitSystem) }
-                        SheetSectionId.EMERGENCY -> SummaryBlock(
-                            stringResource(R.string.sheet_section_emergency),
-                            sheetInfo.emergency.joinToString(", "),
-                        )
+                        SheetSectionId.EMERGENCY -> EmergencyBlock(emergencyRows(sheetInfo.emergency, sheetInfo.emergencyRoles))
                         SheetSectionId.PLUGS -> PlugsBlock(sheetInfo.plugs, sheetInfo.plugHint)
                         SheetSectionId.MONEY -> SummaryBlock(
                             stringResource(R.string.sheet_section_money),

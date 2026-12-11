@@ -32,6 +32,11 @@ PLUG_QIDS = {
     "Q1502017": "K",   # Type K
     "Q1520890": "L",   # Type L
 }
+# Roles a P366 "has use" qualifier on a P2852 statement may name, as a closed whitelist (QIDs read off the live
+# labels 2026-12-11: police, fire department, emergency medical services). Anything else ("emergency",
+# "gendarmerie", "helicopter", an agency) is ignored: the number is then shown bare. "Emergency" (Q5070802)
+# is left out on purpose: it is used for lines that are not a general number (IN 108 is an ambulance line).
+ROLE_QIDS = {"Q35535": "police", "Q6498663": "fire", "Q860447": "ambulance"}
 SIDE_QIDS = {"Q11920728": "left", "Q14565199": "right"}
 
 
@@ -123,7 +128,8 @@ def parse_six_codes(data):
 
 
 def sparql_rows(doc):
-    """[(iso, value)] from a SPARQL JSON result with ?iso and ?v; an item value becomes its Q-id."""
+    """[(iso, value)] from a SPARQL JSON result with ?iso and ?v; an item value becomes its Q-id. A row with a
+    ?use binding (the P366 qualifier) is (iso, value, use-Q-id); a statement without one is a pair."""
     try:
         bindings = doc["results"]["bindings"]
     except (KeyError, TypeError):
@@ -133,13 +139,15 @@ def sparql_rows(doc):
         iso, v = b["iso"]["value"], b["v"]["value"]
         if b["v"].get("type") == "uri":
             v = v.rsplit("/", 1)[-1]
-        rows.append((iso, v))
+        use = b.get("use", {}).get("value")
+        rows.append((iso, v, use.rsplit("/", 1)[-1]) if use else (iso, v))
     return rows
 
 
 def _group(rows, valid_codes):
     g = {}
-    for iso, v in rows:
+    for row in rows:
+        iso, v = row[0], row[1]
         if iso in valid_codes:
             g.setdefault(iso, []).append(str(v).strip())
     return g
@@ -155,6 +163,21 @@ def wd_emergency(rows, valid_codes):
         else:
             out[cc] = sorted(set(vals))
     return out, warn
+
+
+def wd_emergency_roles(rows, valid_codes, numbers):
+    """{ISO-2: {number: [role ids, sorted]}} for the numbers the source labels with a whitelisted role.
+
+    `numbers` is wd_emergency's output: a country that was dropped there gets no roles either. A number
+    without a qualifier, or with only non-whitelisted ones, is absent: absence of a label is never a label."""
+    out = {}
+    for row in rows:
+        if len(row) < 3 or row[0] not in numbers:
+            continue
+        iso, num, role = row[0], str(row[1]).strip(), ROLE_QIDS.get(row[2])
+        if role and num in numbers[iso]:
+            out.setdefault(iso, {}).setdefault(num, set()).add(role)
+    return {cc: {n: sorted(r) for n, r in sorted(m.items())} for cc, m in sorted(out.items())}
 
 
 def wd_plugs(rows, valid_codes):
