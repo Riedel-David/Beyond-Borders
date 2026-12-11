@@ -8,7 +8,7 @@
     <string name="welcome_title">Beyond Borders</string>
     <string name="welcome_intro">Mark places you\'ve been, lived in or want to go, on a map of %1$d places. Territories like Greenland count separately from their country.</string>
     <string name="welcome_intro_bare">Mark the places you\'ve been, lived in, or want to go.</string>
-    <string name="welcome_privacy">Nothing you mark is sent to us. No account, no server. The app only downloads public visa data and travel advisory updates and sends nothing about you. (Android\'s own device backup may include it, if you have that switched on.)</string>
+    <string name="welcome_privacy">Nothing you mark is sent to us. No account, no server. The app only downloads public visa data, travel advisory and country data updates and sends nothing about you. (Android\'s own device backup may include it, if you have that switched on.)</string>
     <string name="welcome_passport_hint">Visa answers are for one passport. Pick yours; you can change it in Settings.</string>
     <string name="welcome_get_started">Get started</string>
 
@@ -133,7 +133,7 @@
     <string name="settings_danger_detail">Cannot be undone. Export a backup first.</string>
     <string name="settings_delete_everything">Delete everything</string>
     <string name="settings_delete_confirm_title">Delete everything?</string>
-    <string name="settings_delete_confirm_body">Your marked places, passports and display settings are cleared from this phone, including Android\'s backup snapshot. Google may keep an earlier backup until Android next runs one; delete it in Android\'s backup settings.</string>
+    <string name="settings_delete_confirm_body">Your marked places, passports, vaccination ticks and display settings, and the country data downloaded to this phone, are cleared, including Android\'s backup snapshot. Google may keep an earlier backup until Android next runs one; delete it in Android\'s backup settings.</string>
     <string name="settings_delete">Delete</string>
 
     <string name="settings_about_title">About</string>

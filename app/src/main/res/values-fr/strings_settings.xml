@@ -10,7 +10,7 @@
     <string name="welcome_title">Beyond Borders</string>
     <string name="welcome_intro">Marque les lieux que tu as visités, où tu as vécu ou où tu veux aller, sur une carte de %1$d lieux. Des territoires comme le Groenland comptent à part de leur pays.</string>
     <string name="welcome_intro_bare">Marque les lieux que tu as visités, ceux où tu as vécu ou ceux où tu veux aller.</string>
-    <string name="welcome_privacy">Rien de ce que tu marques ne nous est envoyé. Pas de compte, pas de serveur. L\'app télécharge seulement des mises à jour publiques des données de visa et des avis aux voyageurs et n\'envoie rien sur toi. (La sauvegarde d\'Android peut quand même inclure tes données si elle est activée.)</string>
+    <string name="welcome_privacy">Rien de ce que tu marques ne nous est envoyé. Pas de compte, pas de serveur. L\'app télécharge seulement des mises à jour publiques des données de visa, des avis aux voyageurs et des données des pays et n\'envoie rien sur toi. (La sauvegarde d\'Android peut quand même inclure tes données si elle est activée.)</string>
     <string name="welcome_passport_hint">Les infos visa valent pour un seul passeport. Choisis le tien ; tu pourras le changer dans les Paramètres.</string>
     <string name="welcome_get_started">Commencer</string>
 
@@ -138,7 +138,7 @@
     <string name="settings_danger_detail">Irréversible. Exporte d\'abord une sauvegarde.</string>
     <string name="settings_delete_everything">Tout supprimer</string>
     <string name="settings_delete_confirm_title">Tout supprimer ?</string>
-    <string name="settings_delete_confirm_body">Tes lieux marqués, tes passeports et tes paramètres d\'affichage sont effacés de ce téléphone, y compris l\'instantané de la sauvegarde d\'Android. Google peut garder une sauvegarde plus ancienne jusqu\'à ce qu\'Android en fasse une nouvelle ; supprime-la dans les paramètres de sauvegarde d\'Android.</string>
+    <string name="settings_delete_confirm_body">Tes lieux marqués, tes passeports, tes coches de vaccins et tes paramètres d\'affichage, ainsi que les données des pays téléchargées sur ce téléphone, sont effacés, y compris l\'instantané de la sauvegarde d\'Android. Google peut garder une sauvegarde plus ancienne jusqu\'à ce qu\'Android en fasse une nouvelle ; supprime-la dans les paramètres de sauvegarde d\'Android.</string>
     <string name="settings_delete">Supprimer</string>
 
     <string name="settings_about_title">À propos</string>

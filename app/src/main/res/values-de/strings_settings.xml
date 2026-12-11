@@ -10,7 +10,7 @@
     <string name="welcome_title">Beyond Borders</string>
     <string name="welcome_intro">Markiere Orte, an denen du warst, gelebt hast oder hinwillst, auf einer Karte mit %1$d Orten. Gebiete wie Grönland zählen getrennt von ihrem Staat.</string>
     <string name="welcome_intro_bare">Orte markieren, an denen du warst, gelebt hast oder noch hinwillst.</string>
-    <string name="welcome_privacy">Nichts von dem, was du markierst, wird an uns gesendet. Kein Konto, kein Server. Die App lädt nur öffentliche Visumdaten- und Reisehinweis-Updates herunter und sendet nichts über dich. (Die Android-Geräte-Sicherung kann die Daten trotzdem enthalten, wenn sie aktiviert ist.)</string>
+    <string name="welcome_privacy">Nichts von dem, was du markierst, wird an uns gesendet. Kein Konto, kein Server. Die App lädt nur öffentliche Visumdaten-, Reisehinweis- und Länderdaten-Updates herunter und sendet nichts über dich. (Die Android-Geräte-Sicherung kann die Daten trotzdem enthalten, wenn sie aktiviert ist.)</string>
     <string name="welcome_passport_hint">Visa-Antworten gelten für einen Pass. Wähle deinen; du kannst ihn in den Einstellungen ändern.</string>
     <string name="welcome_get_started">Los geht\'s</string>
 
@@ -135,7 +135,7 @@
     <string name="settings_danger_detail">Nicht rückgängig zu machen. Vorher eine Sicherung exportieren.</string>
     <string name="settings_delete_everything">Alles löschen</string>
     <string name="settings_delete_confirm_title">Alles löschen?</string>
-    <string name="settings_delete_confirm_body">Deine markierten Orte, Pässe und Anzeigeeinstellungen werden von diesem Handy gelöscht, auch der Backup-Schnappschuss von Android. Google behält ggf. ein älteres Backup, bis Android das nächste erstellt; lösche es in den Android-Backup-Einstellungen.</string>
+    <string name="settings_delete_confirm_body">Deine markierten Orte, Pässe, Impfhäkchen und Anzeigeeinstellungen sowie die auf dieses Handy geladenen Länderdaten werden gelöscht, auch der Backup-Schnappschuss von Android. Google behält ggf. ein älteres Backup, bis Android das nächste erstellt; lösche es in den Android-Backup-Einstellungen.</string>
     <string name="settings_delete">Löschen</string>
 
     <string name="settings_about_title">Info</string>

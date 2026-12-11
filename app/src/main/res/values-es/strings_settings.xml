@@ -10,7 +10,7 @@
     <string name="welcome_title">Beyond Borders</string>
     <string name="welcome_intro">Marca los lugares en los que has estado o vivido y a los que quieres ir, en un mapa de %1$d lugares. Territorios como Groenlandia cuentan aparte de su país.</string>
     <string name="welcome_intro_bare">Marca los lugares en los que has estado o has vivido y a los que quieres ir.</string>
-    <string name="welcome_privacy">Nada de lo que marques se nos envía. Sin cuenta, sin servidor. La app solo descarga actualizaciones públicas de datos de visados y de avisos de viaje y no envía nada sobre ti. (La copia de seguridad de Android puede incluir los datos igualmente si está activada.)</string>
+    <string name="welcome_privacy">Nada de lo que marques se nos envía. Sin cuenta, sin servidor. La app solo descarga actualizaciones públicas de datos de visados, de avisos de viaje y de datos de países y no envía nada sobre ti. (La copia de seguridad de Android puede incluir los datos igualmente si está activada.)</string>
     <string name="welcome_passport_hint">Las normas de visado valen para un solo pasaporte. Elige el tuyo; puedes cambiarlo en Ajustes.</string>
     <string name="welcome_get_started">Empezar</string>
 
@@ -138,7 +138,7 @@
     <string name="settings_danger_detail">No se puede deshacer. Exporta antes una copia de seguridad.</string>
     <string name="settings_delete_everything">Borrar todo</string>
     <string name="settings_delete_confirm_title">¿Borrar todo?</string>
-    <string name="settings_delete_confirm_body">Tus lugares marcados, pasaportes y ajustes de visualización se borran de este teléfono, incluida la instantánea de la copia de seguridad de Android. Google puede conservar una copia anterior hasta que Android haga la siguiente; bórrala en los ajustes de copia de seguridad de Android.</string>
+    <string name="settings_delete_confirm_body">Tus lugares marcados, pasaportes, marcas de vacunas y ajustes de visualización, y los datos de países descargados en este teléfono, se borran, incluida la instantánea de la copia de seguridad de Android. Google puede conservar una copia anterior hasta que Android haga la siguiente; bórrala en los ajustes de copia de seguridad de Android.</string>
     <string name="settings_delete">Borrar</string>
 
     <string name="settings_about_title">Acerca de</string>
