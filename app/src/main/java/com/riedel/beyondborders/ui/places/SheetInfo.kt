@@ -1,8 +1,10 @@
 package com.riedel.beyondborders.ui.places
 
 import com.riedel.beyondborders.data.info.CountryInfoData
+import com.riedel.beyondborders.data.info.EntryLink
 import com.riedel.beyondborders.data.info.Fact
 import com.riedel.beyondborders.data.info.Holiday
+import com.riedel.beyondborders.data.visa.VisaCategory
 import java.time.Instant
 import java.time.LocalDate
 import java.time.MonthDay
@@ -21,6 +23,8 @@ internal data class ZoneSummary(val label: String, val andOthers: Boolean)
 
 internal data class BasicsInfo(
     val zone: ZoneSummary?,
+    /** The place's tz ids as the file lists them; the sheet recomputes the offset and the local time from these as the clock moves. */
+    val zoneIds: List<String> = emptyList(),
     val drivesLeft: Boolean?,
     val callingCodes: List<String>,
     val languageTags: List<String>,
@@ -40,9 +44,12 @@ internal data class SheetInfo(
     val currencies: List<String> = emptyList(),
     val basics: BasicsInfo? = null,
     val holidays: HolidaysInfo? = null,
+    val plugHint: PlugHint? = null,
+    val entry: EntryLink? = null,
 ) {
     /** The sections this place has, in the order the sheet shows them. */
     fun sections(): List<SheetSectionId> = buildList {
+        if (entry != null) add(SheetSectionId.ENTRY)
         if (weather != null) add(SheetSectionId.WEATHER)
         if (emergency.isNotEmpty()) add(SheetSectionId.EMERGENCY)
         if (plugs.isNotEmpty()) add(SheetSectionId.PLUGS)
@@ -71,7 +78,24 @@ internal fun factIsFresh(asOf: String, generatedAt: String, today: LocalDate): B
  * so a territory shows what the files hold for it (inherited rows are marked in the file itself).
  * Climate never goes stale by age; facts older than [FACT_MAX_AGE_MONTHS] are dropped.
  */
-internal fun sheetInfoFor(code: String, data: CountryInfoData?, today: LocalDate, now: Instant): SheetInfo {
+internal fun sheetInfoFor(
+    code: String,
+    data: CountryInfoData?,
+    today: LocalDate,
+    now: Instant,
+    homeCode: String? = null,
+    visaCategory: VisaCategory? = null,
+): SheetInfo {
+    val base = factsInfoFor(code, data, today, now)
+    val home = homeCode?.uppercase()?.takeIf { it != code.uppercase() }
+    val homePlugs = home?.let { h -> data?.facts?.let { f -> f.places[h]?.plugs?.takeIf { factIsFresh(it.asOf, f.generatedAt, today) }?.value } }
+    return base.copy(
+        plugHint = plugHint(base.plugs, homePlugs),
+        entry = entryRowFor(visaCategory, data?.entry?.get(code.uppercase()), today),
+    )
+}
+
+private fun factsInfoFor(code: String, data: CountryInfoData?, today: LocalDate, now: Instant): SheetInfo {
     if (data == null) return SheetInfo()
     val key = code.uppercase()
     val climate = data.climate?.places?.get(key)?.let { WeatherInfo(it.tempC, it.precipMm, it.regionVaries) }
@@ -81,6 +105,7 @@ internal fun sheetInfoFor(code: String, data: CountryInfoData?, today: LocalDate
 
     val basics = BasicsInfo(
         zone = p.timezones.fresh()?.let { zoneSummary(it, now) },
+        zoneIds = p.timezones.fresh().orEmpty(),
         drivesLeft = p.driving.fresh()?.let { it == "left" },
         callingCodes = p.callingCodes.fresh().orEmpty(),
         languageTags = p.languages.fresh()?.official.orEmpty(),
@@ -181,9 +206,91 @@ internal fun sheetFooterLines(
     climateCredit: String?,
     hasFacts: Boolean,
     checkOfficial: String,
+    entryCredit: String? = null,
 ): List<String> = buildList {
     visaNotice?.let(::add)
     advisoryAsOf?.let(::add)
+    entryCredit?.let(::add)
     if (visaNotice == null && (advisoryAsOf != null || hasFacts)) add(checkOfficial)
     climateCredit?.let(::add)
 }
+
+/** The plug advice against the user's own passport country; only what the data can say. */
+internal sealed interface PlugHint {
+    /** At least one plug type is shared; [shared] is those letters in the destination's order. */
+    data class Fits(val shared: List<String>) : PlugHint
+
+    data object NeedsAdapter : PlugHint
+}
+
+/**
+ * Conservative on purpose: types are compared by letter only. A C plug works in many E and F
+ * sockets, but that is not in the data, so a place sharing no letter with home is "probably needs
+ * an adapter" rather than a verdict. No home data (null or empty) is no hint.
+ */
+internal fun plugHint(destination: List<String>, home: List<String>?): PlugHint? {
+    if (destination.isEmpty() || home.isNullOrEmpty()) return null
+    val shared = destination.filter { it in home }.distinct()
+    return if (shared.isEmpty()) PlugHint.NeedsAdapter else PlugHint.Fits(shared)
+}
+
+/** Longest a link may go unchecked before the sheet stops offering it. */
+internal const val ENTRY_MAX_AGE_DAYS = 120L
+
+/**
+ * The entry link, only where the visa answer is an e-visa or an ETA, there is a link, and the
+ * build saw it answer within [ENTRY_MAX_AGE_DAYS]. Everything else is no row.
+ */
+internal fun entryRowFor(category: VisaCategory?, link: EntryLink?, today: LocalDate): EntryLink? {
+    if (link == null || (category != VisaCategory.E_VISA && category != VisaCategory.ETA)) return null
+    return link.takeIf { !it.checkedAt.isBefore(today.minusDays(ENTRY_MAX_AGE_DAYS)) }
+}
+
+internal data class UpcomingHoliday(val date: LocalDate, val name: String)
+
+/**
+ * The holidays from [today] through [today] plus [days] (both ends in), over every year the sheet
+ * holds, so a list read on 28 December reaches into January. A day that does not exist in its year
+ * (a Feb 29 in a common year) is skipped, never moved.
+ */
+internal fun upcomingHolidays(info: HolidaysInfo, today: LocalDate, days: Long = 7): List<UpcomingHoliday> {
+    val end = today.plusDays(days)
+    return info.years.flatMap { y ->
+        y.days.mapNotNull { h ->
+            val md = runCatching { MonthDay.parse("--" + h.monthDay) }.getOrNull() ?: return@mapNotNull null
+            if (!md.isValidYear(y.year)) return@mapNotNull null
+            val d = md.atYear(y.year)
+            if (d.isBefore(today) || d.isAfter(end)) null else UpcomingHoliday(d, h.name)
+        }
+    }.sortedBy { it.date }
+}
+
+/** How many holidays the year really has in the list (those whose date exists). */
+internal fun holidayCountFor(info: HolidaysInfo, year: Int): Int =
+    info.years.firstOrNull { it.year == year }?.days?.count { runCatching { MonthDay.parse("--" + it.monthDay).isValidYear(year) }.getOrDefault(false) } ?: 0
+
+/** Cold below 10 C, mild from 10 to 22 C inclusive, hot above 22 C. Fixed thresholds, so colours mean the same everywhere. */
+internal enum class TempBand { COLD, MILD, HOT }
+
+internal fun tempBand(celsiusTenths: Int): TempBand = when {
+    celsiusTenths < 100 -> TempBand.COLD
+    celsiusTenths <= 220 -> TempBand.MILD
+    else -> TempBand.HOT
+}
+
+internal fun celsiusTenths(c: Double): Int = Math.round(c * 10).toInt()
+
+/** The month (0..11) under a touch at [x] across a row [width] px wide; a touch past either end clamps to the first or last. */
+internal fun monthIndexAt(x: Float, width: Int): Int {
+    if (width <= 0) return 0
+    return (x / width * 12f).toInt().coerceIn(0, 11)
+}
+
+/** "14:32" or "2:32 PM" for the wall clock in [zoneId] at [now]; null when the JVM does not know the zone. */
+internal fun localTimeText(now: Instant, zoneId: String, locale: Locale, is24Hour: Boolean): String? = runCatching {
+    val pattern = if (is24Hour) "HH:mm" else "h:mm a"
+    DateTimeFormatter.ofPattern(pattern, locale).format(now.atZone(ZoneId.of(zoneId)))
+}.getOrNull()
+
+/** Milliseconds until the next whole minute, never 0, so a clock tick never spins. */
+internal fun millisToNextMinute(now: Instant): Long = 60_000L - now.toEpochMilli().mod(60_000L)

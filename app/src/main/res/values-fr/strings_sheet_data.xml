@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="sheet_section_weather">Météo</string>
-    <string name="sheet_weather_temp_range">Température : de %1$d à %2$d °C</string>
-    <string name="sheet_weather_rain_range">Précipitations : de %1$d à %2$d mm par mois</string>
+    <string name="sheet_weather_temp_range">Température : de %1$s à %2$s</string>
+    <string name="sheet_weather_rain_range">Précipitations par mois : de %1$s à %2$s</string>
     <string name="sheet_weather_varies">Varie selon la région : ce sont des moyennes nationales, les montagnes, les côtes et les grands pays peuvent différer.</string>
     <string name="sheet_section_emergency">Numéros d\'urgence</string>
     <string name="sheet_section_plugs">Types de prises</string>
@@ -19,4 +19,18 @@
     <string name="sheet_holidays_lang">Les noms des jours fériés sont en %1$s.</string>
     <string name="sheet_footer_advisory">Avis aux voyageurs : données au %1$s</string>
     <string name="sheet_footer_climate">Climat : Climatic Research Unit, University of East Anglia (CRU-CY v4.10, moyennes 1991-2020)</string>
+    <string name="sheet_weather_readout">%1$s : %2$s, %3$s de précipitations</string>
+    <string name="sheet_holidays_soon">Dans les 7 prochains jours</string>
+    <string name="sheet_holidays_none">Aucun jour férié dans les 7 prochains jours</string>
+    <string name="sheet_holidays_show_all">Afficher les %1$d jours fériés de cette année</string>
+    <string name="sheet_holidays_hide">Masquer la liste</string>
+    <string name="sheet_plug_type">Prise de type %1$s</string>
+    <string name="sheet_plug_fits">Vos prises conviennent (type %1$s)</string>
+    <string name="sheet_plug_adapter">Vous aurez probablement besoin d’un adaptateur</string>
+    <string name="sheet_plug_voltage">La tension et la fréquence ne figurent pas dans nos données. Vérifiez que vos appareils acceptent la tension locale (de nombreux chargeurs indiquent 110-240 V) avant de brancher.</string>
+    <string name="sheet_tz_local">Heure locale %1$s, %2$s</string>
+    <string name="sheet_section_entry">Entrée</string>
+    <string name="sheet_entry_apply">Demander ou s’enregistrer en ligne</string>
+    <string name="sheet_entry_open_desc">Demander ou s’enregistrer en ligne sur %1$s, s’ouvre dans le navigateur</string>
+    <string name="sheet_footer_entry">Liens d’entrée : UK FCDO, Wikipedia, Wikidata</string>
 </resources>

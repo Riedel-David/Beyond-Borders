@@ -175,6 +175,8 @@ import com.riedel.beyondborders.ui.passport.visaAsOfNotice
 import com.riedel.beyondborders.ui.SheetSection
 import com.riedel.beyondborders.ui.SheetState
 import com.riedel.beyondborders.ui.BasicsBlock
+import com.riedel.beyondborders.ui.EntryBlock
+import com.riedel.beyondborders.ui.PlugsBlock
 import com.riedel.beyondborders.ui.HolidaysBlock
 import com.riedel.beyondborders.ui.SheetFooter
 import com.riedel.beyondborders.ui.SummaryBlock
@@ -308,6 +310,7 @@ fun MapScreen(
     val regionBands by viewModel.regionBands.collectAsStateWithLifecycle()
     val places by viewModel.places.collectAsStateWithLifecycle()
     val homePassport by viewModel.homePassport.collectAsStateWithLifecycle()
+    val unitSystem by viewModel.unitSystem.collectAsStateWithLifecycle()
     val palette = LocalMapPalette.current
 
     val controller = remember { PlacesMapController() }
@@ -853,6 +856,7 @@ fun MapScreen(
                     hasSecondPassport = secondVisa != null,
                     partnerComparison = combined?.partner,
                     partnerActive = partnerMode,
+                    unitSystem = unitSystem,
                     onShowInList = {
                         onShowInList(place.code, if (lens) PassportMode.VISA else PassportMode.TRAVEL)
                     },
@@ -1866,6 +1870,7 @@ private fun SelectedPlaceCard(
     hasSecondPassport: Boolean,
     partnerComparison: PartnerComparison?,
     partnerActive: Boolean,
+    unitSystem: com.riedel.beyondborders.settings.UnitSystem,
     onToggle: (PlaceStatus) -> Unit,
     onShowInList: () -> Unit,
     showInListLabel: String,
@@ -2031,8 +2036,8 @@ private fun SelectedPlaceCard(
         val infoRepo = CountryInfoRepository.shared(LocalContext.current.assets)
         var infoData by remember { mutableStateOf(infoRepo.cached()) }
         LaunchedEffect(infoRepo) { infoData = infoRepo.current() }
-        val sheetInfo = remember(place.code, infoData) {
-            sheetInfoFor(place.code, infoData, LocalDate.now(), Instant.now())
+        val sheetInfo = remember(place.code, infoData, visa?.passport, requirement?.category) {
+            sheetInfoFor(place.code, infoData, LocalDate.now(), Instant.now(), homeCode = visa?.passport, visaCategory = requirement?.category)
         }
         // The one footer of the expanded sheet. The visa notice already says "check official
         // government sources", so the standalone wording only appears when there is no visa notice.
@@ -2051,6 +2056,7 @@ private fun SelectedPlaceCard(
                     climateCredit = if (sheetInfo.weather != null) stringResource(R.string.sheet_footer_climate) else null,
                     hasFacts = sheetInfo.hasFacts,
                     checkOfficial = stringResource(R.string.advisory_check_official),
+                    entryCredit = if (sheetInfo.entry != null) stringResource(R.string.sheet_footer_entry) else null,
                 ),
             )
         }
@@ -2150,21 +2156,19 @@ private fun SelectedPlaceCard(
                         SheetSectionId.VISA -> VisaBlock(open)
                         SheetSectionId.ADVISORY -> AdvisorySection(place.code)
                         SheetSectionId.STATUS -> StatusChips()
-                        SheetSectionId.WEATHER -> sheetInfo.weather?.let { WeatherBlock(it) }
+                        SheetSectionId.ENTRY -> sheetInfo.entry?.let { EntryBlock(it) }
+                        SheetSectionId.WEATHER -> sheetInfo.weather?.let { WeatherBlock(it, place.code, unitSystem) }
                         SheetSectionId.EMERGENCY -> SummaryBlock(
                             stringResource(R.string.sheet_section_emergency),
                             sheetInfo.emergency.joinToString(", "),
                         )
-                        SheetSectionId.PLUGS -> SummaryBlock(
-                            stringResource(R.string.sheet_section_plugs),
-                            sheetInfo.plugs.joinToString(", "),
-                        )
+                        SheetSectionId.PLUGS -> PlugsBlock(sheetInfo.plugs, sheetInfo.plugHint)
                         SheetSectionId.MONEY -> SummaryBlock(
                             stringResource(R.string.sheet_section_money),
                             sheetInfo.currencies.joinToString(", "),
                         )
-                        SheetSectionId.BASICS -> sheetInfo.basics?.let { BasicsBlock(it) }
-                        SheetSectionId.HOLIDAYS -> sheetInfo.holidays?.let { HolidaysBlock(it) }
+                        SheetSectionId.BASICS -> sheetInfo.basics?.let { BasicsBlock(it, place.code) }
+                        SheetSectionId.HOLIDAYS -> sheetInfo.holidays?.let { HolidaysBlock(it, place.code) }
                         SheetSectionId.FOOTER -> FooterBlock(SheetSectionId.ADVISORY in sections)
                     }
                 }

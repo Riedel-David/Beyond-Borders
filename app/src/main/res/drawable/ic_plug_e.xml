@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Front view of a plug of type E: own drawing, schematic pin layout only. Tinted at the call site. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="32dp"
+    android:height="32dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:pathData="M12,12m-10.5,0a10.5,10.5 0 1,0 21,0a10.5,10.5 0 1,0 -21,0"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="1.2" />
+    <path android:fillColor="#FF000000" android:fillType="evenOdd" android:pathData="M7.0,13a1.5,1.5 0 1,0 3.0,0a1.5,1.5 0 1,0 -3.0,0z"/>
+    <path android:fillColor="#FF000000" android:fillType="evenOdd" android:pathData="M14.0,13a1.5,1.5 0 1,0 3.0,0a1.5,1.5 0 1,0 -3.0,0z"/>
+    <path android:fillColor="#FF000000" android:fillType="evenOdd" android:pathData="M10.3,6.8a1.7,1.7 0 1,0 3.4,0a1.7,1.7 0 1,0 -3.4,0zM11.15,6.8a0.85,0.85 0 1,0 1.7,0a0.85,0.85 0 1,0 -1.7,0z"/>
+</vector>

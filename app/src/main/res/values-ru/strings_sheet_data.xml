@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="sheet_section_weather">Погода</string>
-    <string name="sheet_weather_temp_range">Температура: от %1$d до %2$d °C</string>
-    <string name="sheet_weather_rain_range">Осадки: от %1$d до %2$d мм в месяц</string>
+    <string name="sheet_weather_temp_range">Температура: от %1$s до %2$s</string>
+    <string name="sheet_weather_rain_range">Осадки за месяц: от %1$s до %2$s</string>
     <string name="sheet_weather_varies">Зависит от региона: это средние значения по стране, в горах, на побережье и в больших странах они могут отличаться.</string>
     <string name="sheet_section_emergency">Номера экстренных служб</string>
     <string name="sheet_section_plugs">Типы розеток</string>
@@ -19,4 +19,18 @@
     <string name="sheet_holidays_lang">Названия праздников указаны на языке: %1$s.</string>
     <string name="sheet_footer_advisory">Рекомендации для путешественников: данные на %1$s</string>
     <string name="sheet_footer_climate">Климат: Climatic Research Unit, University of East Anglia (CRU-CY v4.10, средние значения за 1991–2020)</string>
+    <string name="sheet_weather_readout">%1$s: %2$s, осадки %3$s</string>
+    <string name="sheet_holidays_soon">В ближайшие 7 дней</string>
+    <string name="sheet_holidays_none">В ближайшие 7 дней праздников нет</string>
+    <string name="sheet_holidays_show_all">Показать все праздники этого года (%1$d)</string>
+    <string name="sheet_holidays_hide">Скрыть список</string>
+    <string name="sheet_plug_type">Тип %1$s</string>
+    <string name="sheet_plug_fits">Ваши вилки подойдут (тип %1$s)</string>
+    <string name="sheet_plug_adapter">Скорее всего, понадобится переходник</string>
+    <string name="sheet_plug_voltage">Напряжения и частоты в наших данных нет. Перед подключением убедитесь, что ваши устройства рассчитаны на местное напряжение (на многих зарядках указано 110-240 В).</string>
+    <string name="sheet_tz_local">Местное время %1$s, %2$s</string>
+    <string name="sheet_section_entry">Въезд</string>
+    <string name="sheet_entry_apply">Оформить или зарегистрироваться онлайн</string>
+    <string name="sheet_entry_open_desc">Оформить или зарегистрироваться онлайн на %1$s, откроется в браузере</string>
+    <string name="sheet_footer_entry">Ссылки о въезде: UK FCDO, Wikipedia, Wikidata</string>
 </resources>
