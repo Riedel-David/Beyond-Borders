@@ -308,7 +308,7 @@ class PlacesViewModel(
      * What every visa surface reads. Normally the user's own registries; in partner mode a
      * single registry of the worse answer per place, built by [partnerRegistry], with no
      * second one. Routing the list, the bands, the counts and the filters through this one
-     * pair is what keeps them agreeing, the failure PLAN.md records for dual passports.
+     * pair is what keeps them agreeing, the disagreement between surfaces that dual passports otherwise cause.
      */
     private val viewVisas: StateFlow<VisaViews> =
         combine(_visa, _secondVisa, _partnerVisa, _partnerMode) { visa, second, partner, mode ->
@@ -1639,30 +1639,26 @@ internal fun showInListPlan(
     else -> ShowInListPlan(true, true, false, collapseKey?.takeIf { it in collapsed })
 }
 
-/**
- * Which parts of the map's selected-country card are on screen. Collapsed, the card is what it
- * always was: the visa answer under the visa lens, the status chips otherwise. Expanded into the
- * sheet it carries everything about the country whichever lens is on. [advisory] is only for a
- * place with no requirement to hang it on; with one, the shared visa detail brings its own.
- */
-internal data class CountryCardSections(
-    val statusChips: Boolean,
-    val visaSummary: Boolean,
-    val visaDetail: Boolean,
-    val advisory: Boolean,
-)
+/** One block of the map's selected-country card; the list [countryCardSections] returns is its order, top to bottom. */
+internal enum class SheetSectionId { VISA, ADVISORY, STATUS }
 
+/**
+ * Which blocks of the map's selected-country card are on screen, in order. Collapsed, the card is
+ * what it always was: the visa answer under the visa lens, the status chips otherwise. Expanded
+ * into the sheet it carries everything about the country whichever lens is on, the safety-relevant
+ * pair first (visa, then advisory) and the user's own status last. A new block is one more id here
+ * and one more branch where the sheet renders the list. The advisory is left out for the user's
+ * own country, where advice about going home is not for them.
+ */
 internal fun countryCardSections(
     lens: Boolean,
     expanded: Boolean,
-    hasRequirement: Boolean,
     advisoryApplies: Boolean,
-): CountryCardSections = CountryCardSections(
-    statusChips = expanded || !lens,
-    visaSummary = expanded || lens,
-    visaDetail = expanded && hasRequirement,
-    advisory = expanded && !hasRequirement && advisoryApplies,
-)
+): List<SheetSectionId> = buildList {
+    if (expanded || lens) add(SheetSectionId.VISA)
+    if (expanded && advisoryApplies) add(SheetSectionId.ADVISORY)
+    if (expanded || !lens) add(SheetSectionId.STATUS)
+}
 
 /** Fraction of the screen height the card may take: more when expanded, the old cap when not. */
 internal fun cardMaxHeightFraction(expanded: Boolean): Float = if (expanded) 0.8f else 0.6f

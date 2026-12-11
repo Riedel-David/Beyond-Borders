@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -624,6 +625,10 @@ internal fun VisaDetail(
     partner: PartnerComparison?,
     partnerSources: PartnerSources?,
     modifier: Modifier = Modifier,
+    // The country sheet shows the as-of line and age note once, in its shared section footer, and
+    // the advisory as a block of its own; the passport row keeps both in here.
+    includeFooter: Boolean = true,
+    includeAdvisory: Boolean = true,
 ) {
     val requirement = row.requirement
     // Where the partner's answer limits the pair, their registry is the one the links point at.
@@ -672,31 +677,41 @@ internal fun VisaDetail(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        val rowAsOf = visaAsOfOf(visa, secondVisa, partnerSources)
-        Text(
-            (when {
-                partner != null -> partnerAsOfNoticeText(visa, rowAsOf)
-                secondVisa != null -> asOfNoticeText(visa, secondVisa)
-                else -> asOfNoticeText(visa)
-            }).asString(),
-            // labelSmall — one step below the LOW-confidence warning's
-            // labelMedium, at full-strength onSurfaceVariant. The separation is
-            // size, not contrast: cutting this colour's alpha would put a
-            // caption under WCAG AA's 4.5:1, which is a worse trade than the
-            // crowding it was meant to fix.
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 4.dp),
-        )
-        // Rows can be read without the summary card in view, so they carry the short form.
-        VisaAgeNote(rowAsOf, Modifier.padding(top = 2.dp), short = true)
+        if (includeFooter) {
+            val rowAsOf = visaAsOfOf(visa, secondVisa, partnerSources)
+            Text(
+                visaAsOfNotice(visa, secondVisa, partner, partnerSources).asString(),
+                // labelSmall — one step below the LOW-confidence warning's
+                // labelMedium, at full-strength onSurfaceVariant. The separation is
+                // size, not contrast: cutting this colour's alpha would put a
+                // caption under WCAG AA's 4.5:1, which is a worse trade than the
+                // crowding it was meant to fix.
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+            // Rows can be read without the summary card in view, so they carry the short form.
+            VisaAgeNote(rowAsOf, Modifier.padding(top = 2.dp), short = true)
+        }
         if (source !== visa) {
             source.sourceUrl?.let { LinkText(stringResource(R.string.visa_source_link, source.passport), it) }
         }
         // Advice about travelling to your own country is not for you; the partner's country still gets it.
         val ownPassports = ownPassportCodes(visa.passport, secondVisa?.passport, partnerSources?.own?.map { it.passport })
-        if (showsAdvisory(row.place.code, ownPassports)) AdvisorySection(row.place.code)
+        if (includeAdvisory && showsAdvisory(row.place.code, ownPassports)) AdvisorySection(row.place.code)
     }
+}
+
+/** The one as-of sentence for the answer on screen, with its "check official government sources" wording. */
+internal fun visaAsOfNotice(
+    visa: VisaRegistry,
+    secondVisa: VisaRegistry?,
+    partner: PartnerComparison?,
+    partnerSources: PartnerSources?,
+): UiText = when {
+    partner != null -> partnerAsOfNoticeText(visa, visaAsOfOf(visa, secondVisa, partnerSources))
+    secondVisa != null -> asOfNoticeText(visa, secondVisa)
+    else -> asOfNoticeText(visa)
 }
 
 /**
@@ -733,7 +748,9 @@ private fun CompactLink(label: String, url: String) {
         modifier = Modifier
             .fillMaxWidth()
             .clickable(role = Role.Button) { runCatching { uriHandler.openUri(url) } }
-            .padding(vertical = 4.dp),
+            // 48dp touch target, the label centred in it.
+            .heightIn(min = 48.dp)
+            .wrapContentHeight(Alignment.CenterVertically),
     )
 }
 

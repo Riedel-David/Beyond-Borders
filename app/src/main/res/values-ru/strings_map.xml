@@ -142,4 +142,7 @@
     <string name="sheet_collapse">Показать меньше сведений</string>
     <string name="sheet_state_expanded">Развёрнуто</string>
     <string name="sheet_state_collapsed">Свёрнуто</string>
+    <string name="sheet_section_visa">Визовые требования</string>
+    <string name="sheet_loading">Загрузка…</string>
+    <string name="sheet_unavailable">Не удалось загрузить эти сведения.</string>
 </resources>
