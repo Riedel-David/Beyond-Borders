@@ -1,0 +1,15 @@
+Sources and licences of app/src/main/assets/vaccines.json (tools/vaccines/build_vaccines.py).
+The owner adds these to THIRD_PARTY_NOTICES and docs/ASSET_SOURCES.md; this file is the source of truth.
+Only ids from a closed list, a "regional" flag and the page address are taken: no sentence, image, map or logo of the
+site is copied; the app shows its own words.
+
+UK Health Security Agency, TravelHealthPro (NaTHNaC), country pages "Vaccine Recommendations"
+(https://travelhealthpro.org.uk/countries/<slug>; the tiers Certificate requirements, Most travellers, Some travellers)
+  Contains public sector information licensed under the Open Government Licence v3.0
+  (https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/).
+  Basis: travelhealthpro.org.uk/about.php, "All content on this website is available under the Open Government
+  License v3.0 except where otherwise stated", and /widget.php (docs/audit-2026-12-11/r6-travelhealthpro.md).
+  Source line for the app: "Source: UK Health Security Agency, TravelHealthPro (NaTHNaC), travelhealthpro.org.uk,
+  retrieved <asOf of the file>." Say it is adapted (condensed to categories). Not medical advice; see a travel health
+  professional. Never imply endorsement by UKHSA or NaTHNaC; the OGL does not cover the TravelHealthPro logo or the
+  Crown emblem, and neither is used.
