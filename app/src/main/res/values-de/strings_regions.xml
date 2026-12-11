@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sheet_region_label">Region auswählen</string>
+    <string name="sheet_region_whole">Ganzes Land</string>
+    <string name="sheet_region_dialog_title">Region wählen</string>
+    <string name="sheet_region_search">Regionen suchen</string>
+    <string name="sheet_region_close">Schließen</string>
+    <string name="sheet_region_none">Keine passende Region</string>
+    <string name="sheet_region_nearest">Geschätzt aus dem nächstgelegenen Datenpunkt</string>
+    <string name="sheet_region_pick_note">Wähle eine Region für lokale Werte.</string>
+</resources>
