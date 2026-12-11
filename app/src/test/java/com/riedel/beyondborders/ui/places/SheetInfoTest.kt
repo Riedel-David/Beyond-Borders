@@ -3,6 +3,7 @@ package com.riedel.beyondborders.ui.places
 import com.riedel.beyondborders.data.info.ClimateData
 import com.riedel.beyondborders.data.info.ClimateEntry
 import com.riedel.beyondborders.data.info.CountryInfoData
+import com.riedel.beyondborders.data.info.EmergencyRole
 import com.riedel.beyondborders.data.info.Fact
 import com.riedel.beyondborders.data.info.FactHolidays
 import com.riedel.beyondborders.data.info.FactLanguages
@@ -63,6 +64,40 @@ class SheetInfoTest {
         val s = sheetInfoFor("DE", d, today, now).sections()
         assertFalse(SheetSectionId.WEATHER in s)
         assertTrue(SheetSectionId.EMERGENCY in s)
+    }
+
+    @Test
+    fun `rows carry the role only of their own number and a flat list shows no roles`() {
+        val rows = emergencyRows(listOf("112", "117", "119"), mapOf("117" to listOf(EmergencyRole.POLICE), "119" to listOf(EmergencyRole.AMBULANCE, EmergencyRole.FIRE, EmergencyRole.FIRE), "55" to listOf(EmergencyRole.FIRE)))
+        assertEquals(
+            listOf(EmergencyRow("112", emptyList()), EmergencyRow("117", listOf(EmergencyRole.POLICE)), EmergencyRow("119", listOf(EmergencyRole.FIRE, EmergencyRole.AMBULANCE))),
+            rows,
+        )
+        assertTrue(showsEmergencyRoles(rows))
+        assertFalse(showsEmergencyRoles(emergencyRows(listOf("112", "911"), emptyMap())))
+    }
+
+    @Test
+    fun `the universal general numbers never carry a role label whatever the source says`() {
+        val rows = emergencyRows(
+            listOf("112", "911", "999", "000", "117"),
+            mapOf(
+                "112" to listOf(EmergencyRole.POLICE, EmergencyRole.FIRE, EmergencyRole.AMBULANCE),
+                "911" to listOf(EmergencyRole.AMBULANCE),
+                "999" to listOf(EmergencyRole.POLICE),
+                "000" to listOf(EmergencyRole.FIRE),
+                "117" to listOf(EmergencyRole.POLICE),
+            ),
+        )
+        assertEquals(listOf(emptyList<EmergencyRole>(), emptyList(), emptyList(), emptyList(), listOf(EmergencyRole.POLICE)), rows.map { it.roles })
+    }
+
+    @Test
+    fun `roles go stale with their emergency fact`() {
+        val p = full.copy(emergencyRoles = mapOf("112" to listOf(EmergencyRole.FIRE)))
+        assertEquals(mapOf("112" to listOf(EmergencyRole.FIRE)), sheetInfoFor("DE", data(p), today, now).emergencyRoles)
+        val old = p.copy(emergency = f(listOf("112"), "2025-06-10"))
+        assertTrue(sheetInfoFor("DE", data(old), today, now).emergencyRoles.isEmpty())
     }
 
     @Test

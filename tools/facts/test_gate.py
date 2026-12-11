@@ -6,6 +6,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import gate  # noqa: E402
 
 
+def with_roles(d, cc, roles):
+    d["places"][cc]["emergency"]["roles"] = roles
+    return d
+
+
 def doc(**fields):
     """doc(emergency={"DE": ["112"]}, ...) -> a facts document."""
     places = {}
@@ -28,6 +33,17 @@ class GateTests(unittest.TestCase):
         self.assertEqual(len(r), 1)
         self.assertIn("emergency", r[0])
         self.assertTrue(r[0].startswith("WARNING: gate:"))
+
+    def test_a_changed_added_or_removed_role_holds_like_a_changed_number(self):
+        def d(roles):
+            return with_roles(doc(emergency={"CH": ["112", "117"]}), "CH", roles) if roles else doc(emergency={"CH": ["112", "117"]})
+        same = gate.check(d({"117": ["police"]}), d({"117": ["police"]}))
+        self.assertEqual(same, [])
+        for old, new in [({"117": ["police"]}, {"117": ["fire"]}), ({"117": ["police"]}, None),
+                         (None, {"117": ["police"]}), ({"117": ["police"]}, {"117": ["fire", "police"]})]:
+            r = gate.check(d(old), d(new))
+            self.assertEqual(len(r), 1, (old, new))
+            self.assertIn("emergency changed", r[0])
 
     def test_a_changed_plug_holds(self):
         self.assertEqual(len(gate.check(doc(plugs={"DE": ["C"]}), doc(plugs={"DE": ["F"]}))), 1)

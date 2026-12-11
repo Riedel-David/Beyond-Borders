@@ -89,6 +89,31 @@ class WikidataTests(unittest.TestCase):
             {"iso": {"value": "DE"}, "v": {"type": "literal", "value": "+49"}}]}}
         self.assertEqual(s.sparql_rows(doc), [("DE", "Q1123613"), ("DE", "+49")])
 
+    def test_a_use_qualifier_makes_the_row_a_triple_and_a_bare_statement_stays_a_pair(self):
+        doc = {"results": {"bindings": [
+            {"iso": {"value": "CH"}, "v": {"type": "literal", "value": "117"},
+             "use": {"type": "uri", "value": "http://www.wikidata.org/entity/Q35535"}},
+            {"iso": {"value": "DE"}, "v": {"type": "literal", "value": "112"}}]}}
+        self.assertEqual(s.sparql_rows(doc), [("CH", "117", "Q35535"), ("DE", "112")])
+
+    ROLE_ROWS = [("CH", "112"), ("CH", "117", "Q35535"), ("CH", "118", "Q6498663"), ("CH", "144", "Q860447"),
+                 ("CH", "1414", "Q860447"), ("CH", "1414", "Q34486"), ("CH", "145", "Q114953"),
+                 ("JP", "119", "Q6498663"), ("JP", "119", "Q860447"), ("JP", "119", "Q35535"),
+                 ("IN", "108", "Q5070802"), ("ZZ", "999", "Q35535"), ("FR", "15", "Q860447"), ("FR", "bad number", "Q35535")]
+
+    def test_roles_are_kept_only_for_whitelisted_qualifiers_per_exact_number(self):
+        nums, _ = s.wd_emergency(self.ROLE_ROWS, CODES | {"CH", "JP", "IN"})
+        roles = s.wd_emergency_roles(self.ROLE_ROWS, CODES | {"CH", "JP", "IN"}, nums)
+        self.assertEqual(roles["CH"], {"117": ["police"], "118": ["fire"], "1414": ["ambulance"], "144": ["ambulance"]})
+        self.assertNotIn("112", roles["CH"])    # no qualifier: no label
+        self.assertNotIn("145", roles["CH"])    # poisoning is not whitelisted
+        self.assertNotIn("IN", roles)           # "emergency" is not whitelisted
+        self.assertEqual(roles["JP"], {"119": ["ambulance", "fire", "police"]})  # several roles: all of them, sorted
+
+    def test_a_country_whose_numbers_were_rejected_keeps_no_roles(self):
+        nums, _ = s.wd_emergency(self.ROLE_ROWS, CODES | {"FR"})
+        self.assertNotIn("FR", s.wd_emergency_roles(self.ROLE_ROWS, CODES | {"FR"}, nums))
+
     def test_emergency_numbers_pass_the_pattern_and_are_sorted(self):
         out, warn = s.wd_emergency(rows(("DE", "112"), ("DE", "110"), ("DE", "112"), ("FR", "15"), ("ZZ", "999")), CODES)
         self.assertEqual(out, {"DE": ["110", "112"], "FR": ["15"]})

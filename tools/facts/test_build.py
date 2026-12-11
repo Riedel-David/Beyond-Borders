@@ -20,10 +20,13 @@ LOW = {k: 1 for k in b.FLOORS}
 
 def sparql(*pairs):
     out = []
-    for iso, v in pairs:
+    for iso, v, *use in pairs:
         uri = v.startswith("Q")
-        out.append({"iso": {"value": iso}, "v": {"type": "uri" if uri else "literal",
-                                                  "value": ("http://www.wikidata.org/entity/" if uri else "") + v}})
+        row = {"iso": {"value": iso}, "v": {"type": "uri" if uri else "literal",
+                                             "value": ("http://www.wikidata.org/entity/" if uri else "") + v}}
+        if use:
+            row["use"] = {"type": "uri", "value": "http://www.wikidata.org/entity/" + use[0]}
+        out.append(row)
     return json.dumps({"results": {"bindings": out}}).encode()
 
 
@@ -70,6 +73,26 @@ class BuildTests(unittest.TestCase):
         self.assertNotIn("plugs", p["GF"])       # plugs never inherit
         self.assertNotIn("driving", p.get("GF", {}))
         self.assertNotIn("emergency", p.get("XN", {}))
+
+    def test_roles_follow_the_exact_number_and_are_inherited_with_it(self):
+        raw = inputs(emergency=sparql(("FR", "112"), ("FR", "15", "Q860447"), ("FR", "17", "Q35535"), ("FR", "17", "Q204310"),
+                                      ("FR", "18", "Q6498663"), ("FR", "18", "Q860447"), ("FR", "114", "Q114953"),
+                                      ("DE", "112"), ("FI", "112", "Q5070802")))
+        doc, _, _, _ = self.build(raw)
+        p = doc["places"]
+        self.assertEqual(p["FR"]["emergency"]["v"], ["112", "114", "15", "17", "18"])
+        self.assertEqual(p["FR"]["emergency"]["roles"], {"15": ["ambulance"], "17": ["police"], "18": ["ambulance", "fire"]})
+        self.assertEqual(p["BL"]["emergency"]["roles"], p["FR"]["emergency"]["roles"])
+        self.assertNotIn("roles", p["DE"]["emergency"])   # nothing labelled: the shape is exactly today's
+        self.assertNotIn("roles", p["FI"]["emergency"])   # a non-whitelisted qualifier is ignored
+        lab, tot, cty = b.role_stats(doc)
+        self.assertEqual((lab, cty), (15, 5))   # FR and its four inheriting territories, 3 labelled numbers each
+
+    def test_a_changed_role_against_the_previous_file_holds_the_run(self):
+        prev, _, _, _ = self.build(inputs(emergency=sparql(("DE", "110", "Q35535"), ("DE", "112"), ("FR", "15"), ("FI", "112"))))
+        raw = inputs(emergency=sparql(("DE", "110", "Q6498663"), ("DE", "112"), ("FR", "15"), ("FI", "112")))
+        _, _, findings, _ = self.build(raw, previous=prev)
+        self.assertTrue(any("emergency changed" in f for f in findings))
 
     def test_own_value_wins_over_inheritance(self):
         raw = inputs(emergency=sparql(("FR", "112"), ("GF", "17")))

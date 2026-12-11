@@ -55,11 +55,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.riedel.beyondborders.R
+import com.riedel.beyondborders.data.info.EmergencyRole
 import com.riedel.beyondborders.data.info.EntryLink
 import com.riedel.beyondborders.settings.UnitSystem
 import com.riedel.beyondborders.settings.formatPrecipitation
 import com.riedel.beyondborders.settings.formatTemperature
 import com.riedel.beyondborders.ui.places.BasicsInfo
+import com.riedel.beyondborders.ui.places.EmergencyRow
 import com.riedel.beyondborders.ui.places.HolidaysInfo
 import com.riedel.beyondborders.ui.places.PlugHint
 import com.riedel.beyondborders.ui.places.TempBand
@@ -68,6 +70,7 @@ import com.riedel.beyondborders.ui.places.barFractions
 import com.riedel.beyondborders.ui.places.celsiusTenths
 import com.riedel.beyondborders.ui.places.formatHoliday
 import com.riedel.beyondborders.ui.places.holidayCountFor
+import com.riedel.beyondborders.ui.places.showsEmergencyRoles
 import com.riedel.beyondborders.ui.places.holidayLanguageName
 import com.riedel.beyondborders.ui.places.languageNames
 import com.riedel.beyondborders.ui.places.localTimeText
@@ -202,6 +205,43 @@ private fun Bars(fractions: List<Float>, labels: List<String>, colors: List<Colo
 @Composable
 internal fun SummaryBlock(title: String, summary: String) {
     SheetSection(title, SheetState.Available, summary = summary) {}
+}
+
+private fun roleLabel(role: EmergencyRole): Int = when (role) {
+    EmergencyRole.POLICE -> R.string.sheet_role_police
+    EmergencyRole.FIRE -> R.string.sheet_role_fire
+    EmergencyRole.AMBULANCE -> R.string.sheet_role_ambulance
+}
+
+/**
+ * Emergency numbers. When the source labels none of them this is the flat line it always was; when it labels
+ * some, every number gets its own row with the role beside it (secondary text) and the unlabelled ones stay
+ * bare. TalkBack reads the number, then the role, as one stop per row.
+ */
+@Composable
+internal fun EmergencyBlock(rows: List<EmergencyRow>) {
+    val title = stringResource(R.string.sheet_section_emergency)
+    if (!showsEmergencyRoles(rows)) {
+        SummaryBlock(title, rows.joinToString(", ") { it.number })
+        return
+    }
+    SheetSection(title, SheetState.Available) {
+        rows.forEach { row ->
+            val labels = row.roles.map { stringResource(roleLabel(it)) }.joinToString(", ")
+            Row(
+                Modifier.semantics(mergeDescendants = true) {
+                    contentDescription = if (labels.isEmpty()) row.number else "${row.number}, $labels"
+                },
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(row.number, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                if (labels.isNotEmpty()) {
+                    Text(labels, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+    }
 }
 
 private fun plugIcon(letter: String): Int? = when (letter) {

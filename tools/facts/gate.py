@@ -5,7 +5,7 @@ so a run is compared with the previously published file. Findings come back as "
 the format tools/ci/auto_merge_hold.py already parses from a build log. Any finding means: write the file,
 exit 3 and leave a hold marker, so the data PR opens but is not armed for auto-merge.
 
-  - any change or removal of an emergency or plug value (an addition where there was none passes)
+  - any change or removal of an emergency number, an emergency (number, role) pair or a plug value (an addition where there was none passes)
   - more than MAX_COUNTRIES_CHANGED countries with a changed or removed Wikidata value in one run
   - a field whose coverage drops by more than MAX_COVERAGE_DROP
   - no previous file at all (the first publication is always reviewed)
@@ -18,7 +18,13 @@ MAX_COVERAGE_DROP = 3
 
 
 def _values(doc, field):
-    return {cc: fields[field]["v"] for cc, fields in (doc.get("places") or {}).items()
+    """{country: value}. For emergency the value includes the (number, role) pairs, so a changed or removed
+    role label is a change like a changed number: a label next to a safety number is as reviewed as the number."""
+    def one(f):
+        if field == "emergency":
+            return (tuple(f["v"]), tuple(sorted((n, tuple(r)) for n, r in (f.get("roles") or {}).items())))
+        return f["v"]
+    return {cc: one(fields[field]) for cc, fields in (doc.get("places") or {}).items()
             if isinstance(fields.get(field), dict) and "v" in fields[field]}
 
 

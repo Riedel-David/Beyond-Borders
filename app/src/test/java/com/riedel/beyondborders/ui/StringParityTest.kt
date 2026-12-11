@@ -93,6 +93,7 @@ class StringParityTest {
             "vaccine_hepatitis_a", "vaccine_hepatitis_b", // same in Spanish
         ),
         "fr" to setOf(
+            "sheet_role_police", "sheet_role_ambulance", // spelled the same in French
             "geo_continent_europe", "geo_group_benelux", "geo_group_levant", "geo_group_maghreb", "geo_group_balkans",
             "map_lens_visa", "share_tile_continents", "widget_label_continents", "widget_cfg_metric_continents",
             "stats_continents", "badge_group_continents", "widget_cfg_background_transparent",

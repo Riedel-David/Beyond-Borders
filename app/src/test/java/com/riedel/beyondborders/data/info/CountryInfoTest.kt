@@ -58,6 +58,35 @@ class CountryInfoTest {
         assertEquals(listOf(2026, 2027), f.holidayYears)
     }
 
+    private fun rolesOf(emergency: String) =
+        parseFacts("""{"places":{"CH":{"emergency":$emergency}}}""")!!.places["CH"]!!.emergencyRoles
+
+    @Test
+    fun `roles are read per number in file order of the roles and unknown ids are dropped`() {
+        val r = rolesOf("""{"a":"2026-12-11","v":["112","117","118"],"roles":{"117":["police"],"118":["ambulance","fire","laser"]}}""")
+        assertEquals(mapOf("117" to listOf(EmergencyRole.POLICE), "118" to listOf(EmergencyRole.FIRE, EmergencyRole.AMBULANCE)), r)
+    }
+
+    @Test
+    fun `a file without roles is the old shape and has no roles`() {
+        assertTrue(rolesOf("""{"a":"2026-12-11","v":["112"]}""").isEmpty())
+    }
+
+    @Test
+    fun `a role for a number the list does not hold or with only unknown ids is dropped`() {
+        val r = rolesOf("""{"a":"2026-12-11","v":["112","117"],"roles":{"999":["police"],"117":["laser"],"112":[]}}""")
+        assertTrue(r.isEmpty())
+    }
+
+    @Test
+    fun `malformed roles never crash and leave the numbers shown`() {
+        for (bad in listOf("[]", "\"x\"", "7", "null", """{"117":"police"}""", """{"117":[1,null,{}]}""", """{"117":{"a":1}}""")) {
+            val f = parseFacts("""{"places":{"CH":{"emergency":{"a":"2026-12-11","v":["112","117"],"roles":$bad}}}}""")!!.places["CH"]!!
+            assertEquals(listOf("112", "117"), f.emergency!!.value)
+            assertTrue(bad, f.emergencyRoles.isEmpty())
+        }
+    }
+
     @Test
     fun `a field without an as-of is dropped`() {
         val f = parseFacts("""{"places":{"AD":{"emergency":{"v":["112"]}}}}""")!!
@@ -73,6 +102,8 @@ class CountryInfoTest {
         assertNotNull(f)
         assertTrue("DE" in c!!.places)
         assertFalse(f!!.places["DE"]!!.emergency!!.value.isEmpty())
+        assertEquals(listOf(EmergencyRole.POLICE), f.places["DE"]!!.emergencyRoles["110"])
+        assertNull("an unqualified number stays bare", f.places["DE"]!!.emergencyRoles["112"])
         assertTrue(f.holidayYears.isNotEmpty())
     }
 
