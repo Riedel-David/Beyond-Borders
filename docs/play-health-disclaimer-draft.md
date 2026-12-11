@@ -1,6 +1,6 @@
 # Play health-app disclaimer: draft for the owner
 
-Draft only. No store file has been edited. Policy basis (read 2026-12-11): health and medical apps need a clear
+The paragraphs below are now in `fastlane/metadata/android/*/full_description.txt` (under HEALTH NOTICE / GESUNDHEITSHINWEIS); the owner approves the wording at the Play Console step. Policy basis (read 2026-12-11): health and medical apps need a clear
 disclaimer in the app description that the app is "not a medical device and does not diagnose, treat, cure, or
 prevent any medical condition", plus a reminder to consult a healthcare professional
 (support.google.com/googleplay/android-developer/answer/16679511).
@@ -42,5 +42,5 @@ store-listing rules in the owner's notes also apply: DE and EN only, no price or
       address to GitHub Pages and, when a passport file is downloaded, the nationality in the file name; keep
       the existing answers consistent with that.
 - [ ] Approve the EN and DE wording above, then have it appended to both `full_description.txt` files in a
-      separate change (fastlane is not part of this branch).
+      change (done in the 0.11.0 release branch).
 - [ ] Submit the declaration before or with the release that carries the vaccine section.

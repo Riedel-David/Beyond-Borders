@@ -1,1 +1,1 @@
-Track visited countries on an offline map and check visa rules for your passport
+Track visited countries offline, check visa rules and trip facts by passport
