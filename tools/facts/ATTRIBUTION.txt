@@ -20,4 +20,4 @@ python-holidays (https://github.com/vacanza/holidays, pinned in requirements.txt
 
 SIX ISO 4217 list one (https://www.six-group.com/...list-one.xml)
   Used only to check that each CLDR currency code exists; none of its content is shipped. Its licence
-  text was not read (see docs/audit-2026-12-11/r4-basic-facts.md).
+  text was not read.

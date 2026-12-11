@@ -6,7 +6,7 @@ processing times: only the URL.
   build_entry.py [--places FILE] [--out FILE] [--previous FILE] [--hold-out FILE] [--today YYYY-MM-DD]
                  [--cache DIR] [--no-check]
 
-Sources (docs/audit-2026-12-11/r1-entry-sources.md; licences in tools/entry/ATTRIBUTION.txt): the UK FCDO
+Sources (licences in tools/entry/ATTRIBUTION.txt): the UK FCDO
 travel-advice entry-requirements links (OGL), the external links of Wikipedia's "Visa policy of <country>"
 (CC BY-SA), and Wikidata P856 of the electronic-visa scheme items (CC0). The rules are in rules.py: own-government
 hosts only, ranked by what the host says, published when two sources agree, Wikidata names it, or the host is named

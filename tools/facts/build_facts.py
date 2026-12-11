@@ -4,7 +4,7 @@
   build_facts.py [--places FILE] [--out FILE] [--previous FILE] [--hold-out FILE]
                  [--today YYYY-MM-DD] [--source DIR]
 
-Sources (docs/audit-2026-12-11/r4-basic-facts.md; licences in tools/facts/ATTRIBUTION.txt):
+Sources (licences in tools/facts/ATTRIBUTION.txt):
   time zones        IANA tz database, zone1970.tab
   currencies        Unicode CLDR currencyData (cross-checked against SIX ISO 4217 list one)
   languages         Unicode CLDR territoryInfo (official and de facto official; regional kept apart)
