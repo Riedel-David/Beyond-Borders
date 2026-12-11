@@ -15,7 +15,7 @@
     <string name="vaccine_adv_general">Conseils généraux, qui dépendent de la région, de la saison et de votre santé ; ce ne sont pas des conseils médicaux. Demandez à un médecin ou à un centre de vaccination internationale.</string>
     <string name="vaccine_adv_link">Plus sur TravelHealthPro</string>
     <string name="vaccine_adv_link_desc">Plus sur TravelHealthPro, s’ouvre dans le navigateur</string>
-    <string name="vaccine_adv_credit">Conseils vaccinaux : UKHSA TravelHealthPro (Open Government Licence v3.0), état au %1$s</string>
+    <string name="vaccine_adv_credit">Conseils vaccinaux : UKHSA TravelHealthPro, état au %1$s. Contains public sector information licensed under the Open Government Licence v3.0, nationalarchives.gov.uk/doc/open-government-licence/version/3/</string>
     <string name="vaccine_adv_chip_ticked">%1$s, %2$s, coché</string>
     <string name="vaccine_adv_chip_not_ticked">%1$s, %2$s, non coché</string>
 </resources>

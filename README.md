@@ -117,9 +117,27 @@ visa requirements from the [Visa-requirements dataset](https://github.com/Riedel
 (derived from Wikipedia contributors, CC BY-SA 4.0) plus hand-curated territory answers of our own, and map labels use Noto Sans
 (SIL OFL 1.1). Map rendering is [MapLibre Native Android](https://github.com/maplibre/maplibre-native)
 (BSD-2-Clause). Travel advisories come from the US State Department (public domain), the UK Foreign, Commonwealth
-& Development Office (Open Government Licence v3.0) and the German Auswärtiges Amt's open data. Provenance and checksums are in
+& Development Office (Open Government Licence v3.0) and the German Auswärtiges Amt's open data.
+
+The country sheet also shows data bundled with the app:
+
+- **Weather**: monthly temperature and rainfall per country, 1991-2020 averages, from the Climatic Research
+  Unit, University of East Anglia (CRU TS v4.10, via CRU-CY; Open Database License 1.0, contents under the
+  Database Contents License 1.0).
+- **Regional weather**: the same averages per first-level region for some countries, derived from CRU TS v4.10
+  (ODbL 1.0); region boundaries from Natural Earth (public domain).
+- **Emergency numbers, plug types, driving side, calling codes**: Wikidata (CC0). **Time zones**: IANA tz
+  database (public domain). **Currency and languages**: Unicode CLDR (Unicode License v3). **Public holidays**:
+  generated with python-holidays (MIT).
+- **Entry links** (the official application page for e-visa and ETA destinations): UK FCDO travel advice (Open
+  Government Licence v3.0), external links of English Wikipedia articles (CC BY-SA 4.0) and Wikidata (CC0);
+  only web addresses are taken.
+- **Vaccine advice** (general categories per country, compared with ticks that never leave the device): UKHSA
+  TravelHealthPro (Open Government Licence v3.0). Not medical advice.
+
+Provenance and checksums are in
 [ASSET_SOURCES.md](ASSET_SOURCES.md); the full notices, including the upstream copyright
-text, are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+text, are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), which the app also shows under Settings.
 
 ## Licence
 

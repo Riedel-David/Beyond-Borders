@@ -306,6 +306,17 @@ current data once it is merged. Before a release, check that no `data/advisory-`
 job is broken, refresh by hand as the fallback: run the build (`--previous` the live file) and commit
 `advisory.json`.
 
+### Decision on the Auswärtiges Amt's terms
+
+The German advisory feed is used under the Auswärtiges Amt's interface terms
+(<https://www.auswaertiges-amt.de/de/service/opendata/open-data-schnittstelle-736118>). The app shows the
+warning status and up to three quoted sentences and links to the full text. The contact step the terms
+suggest (<https://www.diplo.de/kontakt>, naming the app and confirming acceptance) was not taken: decided
+2026-12-11, risk accepted. The terms are a revocable permission, not a licence, and "komplett" is read
+here as "nothing shown is altered or taken out of context", not "the whole page". If the Auswärtiges Amt
+objects, switch the German advisory to link-only (status and link, no quoted sentences) and stop publishing
+its derived `advisory.json` entries.
+
 ## Keepalive
 
 GitHub disables scheduled workflows after 60 days without repository activity, which would stop

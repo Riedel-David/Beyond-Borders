@@ -15,7 +15,7 @@
     <string name="vaccine_adv_general">Orientação geral, que depende da região, da época e da sua saúde; não é aconselhamento médico. Consulte um médico ou um centro de saúde do viajante.</string>
     <string name="vaccine_adv_link">Mais no TravelHealthPro</string>
     <string name="vaccine_adv_link_desc">Mais no TravelHealthPro, abre no navegador</string>
-    <string name="vaccine_adv_credit">Orientações de vacinação: UKHSA TravelHealthPro (Open Government Licence v3.0), em %1$s</string>
+    <string name="vaccine_adv_credit">Orientações de vacinação: UKHSA TravelHealthPro, %1$s. Contains public sector information licensed under the Open Government Licence v3.0, nationalarchives.gov.uk/doc/open-government-licence/version/3/</string>
     <string name="vaccine_adv_chip_ticked">%1$s, %2$s, marcada</string>
     <string name="vaccine_adv_chip_not_ticked">%1$s, %2$s, sem marcar</string>
 </resources>

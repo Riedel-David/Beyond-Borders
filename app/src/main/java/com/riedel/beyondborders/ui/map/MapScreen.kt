@@ -2048,6 +2048,8 @@ private fun SelectedPlaceCard(
         }
         // The one footer of the expanded sheet. The visa notice already says "check official
         // government sources", so the standalone wording only appears when there is no visa notice.
+        // Whether the weather block shows a region's numbers, which come from CRU TS rather than CRU-CY.
+        var regionPicked by remember(place.code) { mutableStateOf(false) }
         @Composable
         fun FooterBlock(hasAdvisory: Boolean) {
             val locale = LocalConfiguration.current.locales[0]
@@ -2060,7 +2062,9 @@ private fun SelectedPlaceCard(
                 sheetFooterLines(
                     visaNotice = visaNotice,
                     advisoryAsOf = advisoryLine,
-                    climateCredit = if (sheetInfo.weather != null) stringResource(R.string.sheet_footer_climate) else null,
+                    climateCredit = if (sheetInfo.weather != null) {
+                        stringResource(if (regionPicked) R.string.sheet_footer_climate_regions else R.string.sheet_footer_climate)
+                    } else null,
                     hasFacts = sheetInfo.hasFacts,
                     checkOfficial = stringResource(R.string.advisory_check_official),
                     entryCredit = if (sheetInfo.entry != null) stringResource(R.string.sheet_footer_entry) else null,
@@ -2166,7 +2170,7 @@ private fun SelectedPlaceCard(
                         SheetSectionId.ADVISORY -> AdvisorySection(place.code)
                         SheetSectionId.STATUS -> StatusChips()
                         SheetSectionId.VACCINES -> sheetInfo.vaccines?.let { VaccineSection(it, vaccines) }
-                        SheetSectionId.WEATHER -> sheetInfo.weather?.let { WeatherBlock(it, place.code, unitSystem) }
+                        SheetSectionId.WEATHER -> sheetInfo.weather?.let { WeatherBlock(it, place.code, unitSystem) { picked -> regionPicked = picked } }
                         SheetSectionId.EMERGENCY -> EmergencyBlock(emergencyRows(sheetInfo.emergency, sheetInfo.emergencyRoles))
                         SheetSectionId.PLUGS -> PlugsBlock(sheetInfo.plugs, sheetInfo.plugHint)
                         SheetSectionId.MONEY -> SummaryBlock(

@@ -15,7 +15,7 @@
     <string name="vaccine_adv_general">Загальні рекомендації; вони залежать від регіону, сезону та вашого здоров’я і не замінюють консультацію лікаря. Зверніться до лікаря або до центру медицини подорожей.</string>
     <string name="vaccine_adv_link">Докладніше на TravelHealthPro</string>
     <string name="vaccine_adv_link_desc">Докладніше на TravelHealthPro, відкриється в браузері</string>
-    <string name="vaccine_adv_credit">Рекомендації щодо вакцинації: UKHSA TravelHealthPro (Open Government Licence v3.0), станом на %1$s</string>
+    <string name="vaccine_adv_credit">Рекомендації щодо вакцинації: UKHSA TravelHealthPro, станом на %1$s. Contains public sector information licensed under the Open Government Licence v3.0, nationalarchives.gov.uk/doc/open-government-licence/version/3/</string>
     <string name="vaccine_adv_chip_ticked">%1$s, %2$s, позначено</string>
     <string name="vaccine_adv_chip_not_ticked">%1$s, %2$s, не позначено</string>
 </resources>

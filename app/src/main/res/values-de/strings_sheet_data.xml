@@ -18,7 +18,8 @@
     <string name="sheet_section_holidays">Feiertage</string>
     <string name="sheet_holidays_lang">Die Namen der Feiertage sind auf %1$s.</string>
     <string name="sheet_footer_advisory">Reisehinweise: Stand %1$s</string>
-    <string name="sheet_footer_climate">Klima: Climatic Research Unit, University of East Anglia (CRU-CY v4.10, Durchschnittswerte 1991–2020)</string>
+    <string name="sheet_footer_climate">Klima: Climatic Research Unit, University of East Anglia (CRU-CY v4.10, Durchschnittswerte 1991–2020), ODbL 1.0, opendatacommons.org/licenses/odbl/1-0/</string>
+    <string name="sheet_footer_climate_regions">Klima: Climatic Research Unit, University of East Anglia (CRU TS v4.10, Durchschnittswerte 1991–2020), ODbL 1.0, opendatacommons.org/licenses/odbl/1-0/</string>
     <string name="sheet_weather_readout">%1$s: %2$s, %3$s Niederschlag</string>
     <string name="sheet_holidays_soon">In den nächsten 7 Tagen</string>
     <string name="sheet_holidays_none">Keine Feiertage in den nächsten 7 Tagen</string>

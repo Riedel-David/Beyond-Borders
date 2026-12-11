@@ -15,7 +15,7 @@
     <string name="vaccine_adv_general">Общие рекомендации; они зависят от региона, сезона и вашего здоровья и не заменяют консультацию врача. Обратитесь к врачу или в центр медицины путешествий.</string>
     <string name="vaccine_adv_link">Подробнее на TravelHealthPro</string>
     <string name="vaccine_adv_link_desc">Подробнее на TravelHealthPro, откроется в браузере</string>
-    <string name="vaccine_adv_credit">Рекомендации по вакцинации: UKHSA TravelHealthPro (Open Government Licence v3.0), по состоянию на %1$s</string>
+    <string name="vaccine_adv_credit">Рекомендации по вакцинации: UKHSA TravelHealthPro, по состоянию на %1$s. Contains public sector information licensed under the Open Government Licence v3.0, nationalarchives.gov.uk/doc/open-government-licence/version/3/</string>
     <string name="vaccine_adv_chip_ticked">%1$s, %2$s, отмечено</string>
     <string name="vaccine_adv_chip_not_ticked">%1$s, %2$s, не отмечено</string>
 </resources>

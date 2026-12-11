@@ -2,7 +2,8 @@
 
 Beyond Borders itself is licensed under the GNU GPL v3 (see `LICENSE`). It bundles
 or links the following third-party material, each under its own licence. Where a
-data asset is generated, `ASSET_SOURCES.md` records how.
+data asset is generated, `ASSET_SOURCES.md` records how. The app bundles this file and the
+Unicode licence text, and shows both under Settings, Data sources and licences.
 
 ## Visa requirements (CC BY-SA 4.0)
 
@@ -125,10 +126,11 @@ produced works that carry the attribution above.
 `climate_regions.json` holds typical monthly mean temperature and precipitation per first-level administrative region, 1991-2020, for the countries whose regions differ materially. It is derived from the 0.5 degree gridded CRU TS v4.10 data (Climatic Research Unit, University of East Anglia, ODbL 1.0 / DbCL 1.0, attribution and citation as above): each land cell was assigned to the region polygon containing its centre and a region's cells were averaged with cos(latitude) weights. Region boundaries and names come from Natural Earth (`ne_10m_admin_1_states_provinces`, v5.1.2, public domain). The file is a derived database published in the source repository together with the script that generates it (`tools/climate/regions/build_regions.py`) under the ODbL.
 
 `facts.json` combines: the IANA time zone database (public domain); Unicode CLDR currency and
-language data (Copyright Unicode, Inc., Unicode License v3, <https://www.unicode.org/license.txt>,
-whose copyright and permission notice accompanies the data); Wikidata (CC0 1.0) for emergency
+language data (Copyright Unicode, Inc., Unicode License v3, <https://www.unicode.org/license.txt>;
+its copyright and permission notice is reproduced verbatim, as fetched on 2026-12-11, in
+`app/src/main/assets/licenses/UNICODE_LICENSE.txt` and shown in the app); Wikidata (CC0 1.0) for emergency
 numbers, plug types, driving side and calling codes; and public holidays generated with
-python-holidays (MIT licence, Copyright (c) Vacanza Team and contributors).
+python-holidays (MIT licence, Copyright (c) Vacanza Team and individual contributors).
 
 The entry portal addresses in `entry.json` come from the UK Foreign, Commonwealth & Development Office
 travel advice (contains public sector information licensed under the Open Government Licence v3.0,
