@@ -10,7 +10,7 @@
     <string name="welcome_title">Beyond Borders</string>
     <string name="welcome_intro">Marque os lugares onde você já esteve, morou ou quer ir, num mapa de %1$d lugares. Territórios como a Groenlândia contam à parte do seu país.</string>
     <string name="welcome_intro_bare">Marque os lugares onde você já esteve ou morou e aonde quer ir.</string>
-    <string name="welcome_privacy">Nada do que você marca é enviado para nós. Sem conta, sem servidor. O app só baixa atualizações públicas dos dados de visto e dos avisos de viagem e não envia nada sobre você. (O backup do próprio Android ainda pode incluir esses dados, se estiver ativado.)</string>
+    <string name="welcome_privacy">Nada do que você marca é enviado para nós. Sem conta, sem servidor. O app só baixa atualizações públicas dos dados de visto, dos avisos de viagem e dos dados dos países e não envia nada sobre você. (O backup do próprio Android ainda pode incluir esses dados, se estiver ativado.)</string>
     <string name="welcome_passport_hint">Os vistos valem para um passaporte. Escolha o seu; você pode mudar nas Configurações.</string>
     <string name="welcome_get_started">Começar</string>
 
@@ -92,13 +92,13 @@
     <string name="settings_restore_button">Restaurar do backup do Android</string>
     <string name="settings_restore_detail">Uma cópia dos seus lugares do backup do Android. Restaurar mescla os dados, como importar.</string>
     <string name="settings_visa_title">Atualizações de dados</string>
-    <string name="settings_visa_detail">Baixa pequenos arquivos públicos do GitHub; nada sobre você é enviado. O interruptor define a verificação automática semanal (só em rede sem limite de dados). Verificar agora sempre funciona.</string>
+    <string name="settings_visa_detail">Baixa pequenos arquivos públicos do GitHub; nada sobre você é enviado. O interruptor define a verificação automática semanal (só em rede sem limite de dados). Verificar agora sempre atualiza tudo, em qualquer conexão.</string>
     <string name="settings_visa_checking">A verificar…</string>
-    <string name="settings_visa_result_current">Os dados de visto já estão atualizados.</string>
-    <string name="settings_visa_result_updated">Dados de visto atualizados.</string>
+    <string name="settings_visa_result_current">Tudo já está atualizado.</string>
+    <string name="settings_visa_result_updated">Dados atualizados.</string>
     <string name="settings_visa_result_offline">Não foi possível acessar o servidor. Verifique a conexão.</string>
     <string name="settings_visa_result_unavailable">Atualização indisponível de momento.</string>
-    <string name="settings_visa_auto">Atualizar dados de visto e avisos de viagem automaticamente</string>
+    <string name="settings_visa_auto">Atualizar dados automaticamente</string>
     <string name="settings_visa_check_now">Verificar agora</string>
     <string name="settings_visa_advisory_as_of">Avisos de viagem: dados de %1$s</string>
     <string name="settings_visa_advisory_as_of_old">Avisos de viagem: dados de %1$s (mais de um mês)</string>
@@ -138,7 +138,7 @@
     <string name="settings_danger_detail">Não dá para desfazer. Exporte um backup antes.</string>
     <string name="settings_delete_everything">Apagar tudo</string>
     <string name="settings_delete_confirm_title">Apagar tudo?</string>
-    <string name="settings_delete_confirm_body">Seus lugares marcados, passaportes e preferências de exibição são apagados deste celular, inclusive a cópia do backup do Android. O Google pode manter um backup anterior até o Android fazer o próximo; apague-o nas configurações de backup do Android.</string>
+    <string name="settings_delete_confirm_body">Seus lugares marcados, passaportes, marcações de vacinas e preferências de exibição, e os dados dos países baixados neste celular, são apagados, inclusive a cópia do backup do Android. O Google pode manter um backup anterior até o Android fazer o próximo; apague-o nas configurações de backup do Android.</string>
     <string name="settings_delete">Apagar</string>
 
     <string name="settings_about_title">Sobre</string>

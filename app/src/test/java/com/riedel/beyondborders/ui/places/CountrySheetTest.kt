@@ -153,4 +153,37 @@ class CountrySheetTest {
     fun `a measured travel above the minimum is used as it is`() {
         assertEquals(300f, sheetTravelPx(300f, 400f, 120f), 0f)
     }
+
+    @Test
+    fun `a collapsed card released past the dismiss threshold is dismissed`() {
+        assertTrue(sheetDismissOnRelease(0f, 100f, 0f, 100f))
+        assertFalse(sheetDismissOnRelease(0f, 99f, 0f, 100f))
+    }
+
+    @Test
+    fun `a downward fling dismisses even a short drag but a slow one does not`() {
+        assertTrue(sheetDismissOnRelease(0f, 5f, SHEET_FLING_PX_PER_SEC, 100f))
+        assertFalse(sheetDismissOnRelease(0f, 5f, SHEET_FLING_PX_PER_SEC - 1f, 100f))
+    }
+
+    @Test
+    fun `an upward drag or fling never dismisses`() {
+        assertEquals(0f, sheetDismissOffsetAfterDrag(0f, 0f, -50f), 0f)
+        assertFalse(sheetDismissOnRelease(0f, 0f, -2000f, 100f))
+        assertFalse(sheetDismissOnRelease(0f, 0f, 2000f, 100f))
+    }
+
+    @Test
+    fun `an expanded or part-open card never dismisses and never moves down`() {
+        assertFalse(sheetDismissOnRelease(0.3f, 500f, 5000f, 100f))
+        assertFalse(sheetDismissOnRelease(1f, 500f, 5000f, 100f))
+        assertEquals(0f, sheetDismissOffsetAfterDrag(0.5f, 0f, 80f), 0f)
+    }
+
+    @Test
+    fun `dragging down then back up returns the card to rest and no further`() {
+        val down = sheetDismissOffsetAfterDrag(0f, 0f, 60f)
+        assertEquals(60f, down, 0f)
+        assertEquals(0f, sheetDismissOffsetAfterDrag(0f, down, -80f), 0f)
+    }
 }

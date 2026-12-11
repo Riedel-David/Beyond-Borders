@@ -8,7 +8,7 @@
     <string name="welcome_title">Beyond Borders</string>
     <string name="welcome_intro">Mark places you\'ve been, lived in or want to go, on a map of %1$d places. Territories like Greenland count separately from their country.</string>
     <string name="welcome_intro_bare">Mark the places you\'ve been, lived in, or want to go.</string>
-    <string name="welcome_privacy">Nothing you mark is sent to us. No account, no server. The app only downloads public visa data and travel advisory updates and sends nothing about you. (Android\'s own device backup may include it, if you have that switched on.)</string>
+    <string name="welcome_privacy">Nothing you mark is sent to us. No account, no server. The app only downloads public visa data, travel advisory and country data updates and sends nothing about you. (Android\'s own device backup may include it, if you have that switched on.)</string>
     <string name="welcome_passport_hint">Visa answers are for one passport. Pick yours; you can change it in Settings.</string>
     <string name="welcome_get_started">Get started</string>
 
@@ -90,13 +90,13 @@
     <string name="settings_restore_button">Restore from Android\'s backup</string>
     <string name="settings_restore_detail">A snapshot of your places from Android\'s backup. Restoring merges it in, like an import.</string>
     <string name="settings_visa_title">Data updates</string>
-    <string name="settings_visa_detail">Downloads small public files from GitHub; nothing about you is sent. The switch sets the weekly automatic check (unmetered network only). Check now always works.</string>
+    <string name="settings_visa_detail">Downloads small public files from GitHub; nothing about you is sent. The switch sets the weekly automatic check (unmetered network only). Check now always updates everything, on any connection.</string>
     <string name="settings_visa_checking">Checking…</string>
-    <string name="settings_visa_result_current">Visa data is already up to date.</string>
-    <string name="settings_visa_result_updated">Visa data updated.</string>
+    <string name="settings_visa_result_current">Everything is already up to date.</string>
+    <string name="settings_visa_result_updated">Data updated.</string>
     <string name="settings_visa_result_offline">Couldn\'t reach the server. Check your connection.</string>
     <string name="settings_visa_result_unavailable">Update unavailable right now.</string>
-    <string name="settings_visa_auto">Update visa data and travel advisories automatically</string>
+    <string name="settings_visa_auto">Update data automatically</string>
     <string name="settings_visa_check_now">Check now</string>
     <string name="settings_visa_advisory_as_of">Travel advisories: data from %1$s</string>
     <string name="settings_visa_advisory_as_of_old">Travel advisories: data from %1$s (over a month old)</string>
@@ -133,7 +133,7 @@
     <string name="settings_danger_detail">Cannot be undone. Export a backup first.</string>
     <string name="settings_delete_everything">Delete everything</string>
     <string name="settings_delete_confirm_title">Delete everything?</string>
-    <string name="settings_delete_confirm_body">Your marked places, passports and display settings are cleared from this phone, including Android\'s backup snapshot. Google may keep an earlier backup until Android next runs one; delete it in Android\'s backup settings.</string>
+    <string name="settings_delete_confirm_body">Your marked places, passports, vaccination ticks and display settings, and the country data downloaded to this phone, are cleared, including Android\'s backup snapshot. Google may keep an earlier backup until Android next runs one; delete it in Android\'s backup settings.</string>
     <string name="settings_delete">Delete</string>
 
     <string name="settings_about_title">About</string>

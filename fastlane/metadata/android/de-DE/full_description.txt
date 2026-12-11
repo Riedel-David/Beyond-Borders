@@ -1,42 +1,50 @@
-Beyond Borders ist ein Reisetracker und eine Karte besuchter Länder mit Visa-Checker für deinen Reisepass. Sie funktioniert offline: kein Konto, keine Werbung, kein Tracking, keine Analyse. Einzige Netzwerknutzung: ein optionaler wöchentlicher Download von Visa-Daten und Reisehinweisen von GitHub Pages über HTTPS (in unbegrenzten Netzen, plus „Jetzt prüfen“). Nur Pass-Dateinamen werden gesendet. In den Einstellungen abschaltbar.
+Beyond Borders ist ein Reisetracker und eine Karte besuchter Länder mit Visa-Checker für deinen Reisepass. Sie funktioniert offline: kein Konto, keine Werbung, kein Tracking, keine Analyse. Einzige Netzwerknutzung: optionaler wöchentlicher Download von Visa-Daten, Reisehinweisen und Länderdaten von GitHub Pages über HTTPS (in unbegrenzten Netzen, plus „Jetzt prüfen“). Nur Pass-Dateinamen werden gesendet. In den Einstellungen abschaltbar.
 
 Tippst du auf Dänemark, bekommst du nur Dänemark: Grönland, Französisch-Guayana und andere Gebiete sind getrennte Orte, nichts wird versehentlich mitgewählt.
 
 REISEKARTE
-• Länder-Tracker mit 252 Orten auf einer Weltkarte: zum Auswählen antippen, jeden Ort als Besucht, Gelebt oder Wunsch markieren, auch als Wunschliste nutzbar
-• Länderkarte nach oben wischen: Status, komplette Visa-Antwort und Reisehinweise
+• Länder-Tracker mit 252 Orten auf einer Weltkarte: zum Auswählen antippen, jeden Ort als Besucht, Gelebt oder Wunsch markieren
+• Länderkarte nach oben wischen: Status, Visa-Antwort, Reisehinweise und Reisefakten
 • Schnell eintragen: Hake die 15 meistbesuchten Länder auf einmal ab
-• Die Regionen-Heatmap zeigt, wo du noch am meisten vor dir hast
+• Regionen-Heatmap: wo du noch am meisten vor dir hast
 
 VISA-LENS
-• Sieh, wohin dein Reisepass dich bringt, aus fast 200 Reisepässen
-• Die Karte nach Einreisebestimmung einfärben: visumfrei, Reisegenehmigung, Visum bei Ankunft, eVisum, Visum erforderlich, Bestimmungen prüfen
-• Mit zwei Reisepässen gilt jeweils die einfachere Antwort
+• Sieh, wohin dein Reisepass dich bringt (fast 200 Pässe)
+• Karte nach Einreisebestimmung einfärben: visumfrei, Reisegenehmigung, Visum bei Ankunft, eVisum, Visum erforderlich, Bestimmungen prüfen
+• Mit zwei Reisepässen gilt die einfachere Antwort
 • Füge den Reisepass einer Reisebegleitung hinzu und sieh, wohin ihr beide reisen könnt: Es gilt die strengere Antwort
-• Reisehinweise des US-Außenministeriums, des britischen FCDO und des Auswärtigen Amts nebeneinander, offline gebündelt und wöchentlich mit den Visa-Daten aktualisiert
-• Visa-Antworten gelten pro Reisepass, nur für Staatsangehörige (ohne Aufenthaltstitel und EU/Schengen-Familienregeln). Sie sind eine Momentaufnahme, keine Rechtsberatung: Regeln bei der offiziellen Stelle prüfen.
+• Reisehinweise des US-Außenministeriums, des britischen FCDO und des Auswärtigen Amts nebeneinander
+• Visa-Antworten gelten pro Reisepass, nur für Staatsangehörige (ohne Aufenthaltstitel, EU/Schengen-Familienregeln). Momentaufnahme, keine Rechtsberatung: bei der offiziellen Stelle prüfen.
+
+REISEFAKTEN ZU JEDEM LAND
+• Wetter: Temperatur und Niederschlag je Monat, für 64 Länder nach Region, metrisch oder imperial
+• Impfhinweise in Stufen, verglichen mit den Impfungen, die du in den Einstellungen abhakst (die Haken bleiben auf deinem Gerät, nicht im Backup)
+• Link zum offiziellen Einreiseportal für 45 Reiseziele
+• Notrufnummern, Steckertypen, Währung, Sprachen, Zeitzone mit Ortszeit, Fahrtrichtung, Vorwahl, Feiertage
+
+GESUNDHEITSHINWEIS
+Beyond Borders ist kein Medizinprodukt und dient weder der Diagnose noch der Behandlung, Heilung oder Vorbeugung von Krankheiten. Die Impfhinweise sind allgemein gehalten und stammen aus öffentlichen Gesundheitsquellen; deine eigenen Impfangaben bleiben auf deinem Gerät. Lass dich vor der Reise immer von medizinischem Fachpersonal oder einer reisemedizinischen Praxis beraten.
 
 KEINE REGIERUNGS-APP
 Beyond Borders ist eine unabhängige App. Sie ist mit keiner Regierung oder Behörde verbunden, wird von keiner unterstützt und stellt keine Visa aus.
 
-QUELLEN FÜR VISA- UND REISEINFORMATIONEN
-• Visabestimmungen: Visa-requirements-Datensatz (abgeleitet von Wikipedia, CC BY-SA 4.0), https://github.com/Riedel-David/Visa-requirements
+QUELLEN
+• Visabestimmungen: Visa-requirements-Datensatz (von Wikipedia abgeleitet, CC BY-SA 4.0), https://github.com/Riedel-David/Visa-requirements
 • Reisehinweise: US-Außenministerium (travel.state.gov, gemeinfrei); britisches Foreign, Commonwealth & Development Office (GOV.UK, Open Government Licence v3.0); Auswärtiges Amt, https://www.auswaertiges-amt.de/de/reiseundsicherheit/reise-und-sicherheitshinweise
+• Impfhinweise: UKHSA TravelHealthPro (OGL v3.0). Wetter: CRU, University of East Anglia (ODbL 1.0). Fakten: Wikidata, IANA, CLDR. Mehr: Einstellungen > Datenquellen und Lizenzen.
 • Verbindliche Einreisebestimmungen: offizielle Stelle des Reiselandes (Außenministerium, Botschaft).
 
 MEHR
-• Durchsuchbare Liste mit Filtern und A-Z-Leiste
-• Fortschritt je Kontinent und Abzeichen
-• Exportiere deine Karte als Bild in drei Stilen
-• Homescreen-Widget
+• Suchliste mit Filtern, Kontinent-Fortschritt, Abzeichen
+• Karte als Bild exportieren, Homescreen-Widget
 
 DEINE DATEN BLEIBEN DEINE
 • Verlauf als JSON exportieren und importieren
 • "Alles löschen" setzt mit einem Fingertipp zurück
-• Alles wird auf deinem Gerät gespeichert. Bei aktivem Android-Auto-Backup ist eine Momentaufnahme deiner Daten im Geräte-Backup enthalten und wird nach einer Neuinstallation angeboten. In den Android-Einstellungen abschaltbar.
+• Alles wird auf deinem Gerät gespeichert. Bei aktivem Android-Auto-Backup ist eine Momentaufnahme deiner Orte im Geräte-Backup enthalten und wird nach einer Neuinstallation angeboten.
 
 SPRACHEN UND DESIGN
 • English, Deutsch, Español, Français, Português, Русский, Українська
-• Helles, dunkles und reines Schwarz-Design
+• Hell, dunkel und reines Schwarz
 
-Beyond Borders ist freie Open-Source-Software unter der GPL-3.0. Quellcode und Issue-Tracker: https://github.com/Riedel-David/Beyond-Borders
+Freie Open-Source-Software unter der GPL-3.0. Quellcode und Issue-Tracker: https://github.com/Riedel-David/Beyond-Borders

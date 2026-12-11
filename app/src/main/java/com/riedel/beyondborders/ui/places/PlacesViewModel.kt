@@ -1650,8 +1650,8 @@ internal enum class SheetSectionId { VISA, ADVISORY, STATUS, VACCINES, WEATHER, 
 /**
  * Which blocks of the map's selected-country card are on screen, in order. Collapsed, the card is
  * what it always was: the visa answer under the visa lens, the status chips otherwise. Expanded
- * into the sheet it carries everything about the country whichever lens is on, the safety-relevant
- * pair first (visa, then advisory) and the user's own status last. A new block is one more id here
+ * into the sheet it carries everything about the country whichever lens is on: the user's own
+ * status chips first, then the visa answer, then the advisory. A new block is one more id here
  * and one more branch where the sheet renders the list. The advisory is left out for the user's
  * own country, where advice about going home is not for them. [info] is the data-driven
  * blocks this place has (see [SheetInfo.sections]); a place without data for one simply lacks it.
@@ -1692,6 +1692,17 @@ internal fun sheetSettleExpanded(fraction: Float, velocityPxPerSec: Float): Bool
     velocityPxPerSec >= SHEET_FLING_PX_PER_SEC -> false
     else -> fraction >= 0.5f
 }
+
+/** Share of the collapsed card's height a downward drag must pass to dismiss it on release. */
+internal const val SHEET_DISMISS_FRACTION = 0.3f
+
+/** How far a collapsed card sits pulled down after the finger moved [dy] (down positive); only ever collapsed, never above rest. */
+internal fun sheetDismissOffsetAfterDrag(fraction: Float, offsetPx: Float, dy: Float): Float =
+    if (fraction > 0f) offsetPx else (offsetPx + dy).coerceAtLeast(0f)
+
+/** Whether releasing a collapsed card pulled down by [offsetPx] dismisses it: past [thresholdPx], or a downward flick of any length. */
+internal fun sheetDismissOnRelease(fraction: Float, offsetPx: Float, velocityPxPerSec: Float, thresholdPx: Float): Boolean =
+    fraction == 0f && offsetPx > 0f && (offsetPx >= thresholdPx || velocityPxPerSec >= SHEET_FLING_PX_PER_SEC)
 
 /**
  * The sheet's openness after the nested-scroll connection saw [dy] pixels of drag, or [fraction]

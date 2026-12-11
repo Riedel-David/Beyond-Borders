@@ -124,6 +124,22 @@ jobs:
           # every signature-requiring app would reject.
           python3 -I tools/advisory/make_site.py ${{ vars.MANIFEST_SIGNING_LIVE == 'true' && '--require-signature' || '' }} app/src/main/assets/advisory.json https://riedel-david.github.io/Beyond-Borders/ "$RUNNER_TEMP/site" 2>&1 | tee -a "$RUNNER_TEMP/build.log"
 
+      # The datasets manifest (datasets.json, published by datasets-publish.yml) and its files must ride along,
+      # or this deploy deletes them. Verified against the signature and every sha256; exit 3 = not published
+      # yet. The gate (datasets part only: this site's manifest is the live one, carried verbatim) then refuses
+      # a site that lacks what the live one has.
+      - name: Carry over the datasets
+        run: |
+          set -o pipefail  # the tool's exit code must survive the tee
+          RC=0
+          python3 -I tools/datasets/carry_live.py datasets https://riedel-david.github.io/Beyond-Borders "$RUNNER_TEMP/site" 2>&1 | tee -a "$RUNNER_TEMP/build.log" || RC=$?
+          if [ "$RC" != 0 ] && [ "$RC" != 3 ]; then exit 1; fi
+
+      - name: Pre-deploy gate (datasets)
+        run: |
+          set -o pipefail
+          python3 -I tools/ci/predeploy_gate.py "$RUNNER_TEMP/site" https://riedel-david.github.io/Beyond-Borders --datasets-only 2>&1 | tee -a "$RUNNER_TEMP/build.log"
+
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: ${{ runner.temp }}/site

@@ -162,6 +162,72 @@ installs have it, and drop the old key in a later release. `sign_manifest.sh` re
 in `MANIFEST_PUBLIC_KEYS`, so a wrong secret cannot publish an update that every
 app rejects.
 
+### Datasets over the air
+
+Besides visa data and advisories the app can update five bundled reference datasets without a release:
+`climate.json`, `climate_regions.json`, `facts.json`, `entry.json` and `vaccines.json`. They are published as a
+**second signed manifest**, `datasets.json` + `datasets.sig`, plus `datasets/<id>.json` (byte-identical copies of the
+files on `main`; manifest ids `climate`, `climate_regions`, `facts`, `entry`, `vaccines`). It is separate from
+`manifest.json` on purpose: that one is rebuilt from upstream on its own clock and its `generatedAt` drives the visa
+replay rules, while these files come from `main` and move on other cadences, and an app that does not know the new
+file simply ignores it.
+
+```json
+{"manifestVersion": 1, "generatedAt": "2026-12-14T06:00:00+00:00",
+ "datasets": {"vaccines": {"file": "datasets/vaccines.json", "sha256": "<hex>", "bytes": 69683,
+                           "revision": "2026-12-14T06:00:00+00:00", "format": 1,
+                           "minAppVersionCode": 35, "large": false}}}
+```
+
+- `generatedAt` is renewed by every deploying run, so the app's 90-day rule means "no successful publish for 90
+  days", not "no data change". `revision` is when that file's content last changed (kept from the live manifest while
+  the sha256 is unchanged); the app installs a file only if its revision is strictly newer than what it has.
+- `format` and `minAppVersionCode` come from `tools/datasets/formats.json`. Edit that file **in the same PR that
+  changes a parser**: bump `format` when the file's shape changes, and `minAppVersionCode` to the first app build
+  that reads it. Apps skip a dataset whose format they do not know. The app has a test that compares the file with its
+  own table; the pre-deploy gate refuses a `minAppVersionCode` above the `versionCode` in `app/build.gradle.kts`.
+- `large` is computed (file at least 100 KB: `climate_regions`, `facts`); it is informational only, since the weekly job
+  runs on unmetered networks and Check now fetches everything on any connection.
+- Signed with the same key and script as the visa manifest (`tools/visa/sign_manifest.sh <dir> datasets.json`
+  writes `datasets.sig`; secret `MANIFEST_SIGNING_KEY`, keys in `ManifestPublicKeys.kt`).
+
+**`datasets-publish.yml`** builds it from `main`'s assets (`tools/datasets/make_datasets.py`), carries the live visa
+files, `manifest.json`/`manifest.sig`, `advisory.json` and the advisory heartbeat unchanged
+(`tools/datasets/carry_live.py site`, which reuses the advisory site assembler), signs, runs the pre-deploy gate and
+deploys. Triggers: a push to `main` touching one of the five assets or `formats.json` (latency only: a merge made with
+the default token may not emit a push event), the end of `visa-refresh.yml` and `advisory-refresh.yml`, every
+Tuesday 11:00 UTC (the guarantee: after the Tuesday 08:30 vaccines refresh and its auto-merge), and manual dispatch.
+It is idempotent: when every file matches the live manifest and that was signed under 5 days ago, nothing is
+deployed (dispatch input `force` overrides). All three publishers share the concurrency group `pages-publish`; GitHub
+keeps only one pending run per group, so a run can be dropped, which only delays it.
+
+Both other publishers carry `datasets.json`, `datasets.sig` and the listed files over from the live site
+(`carry_live.py datasets`, verified against the signature and every sha256; a failure stops the job and the previous
+site stays up), or their deploy would delete them. The gate checks it: a site without `datasets.json` when the live
+one has it is refused, and that check is never softened.
+
+**Held means unpublished.** The data PRs are unchanged (they open and auto-merge unless held), and the publisher reads
+only `main`, so a held PR never reaches the app until a human merges it. Cadences: vaccines weekly (Tuesdays 08:30),
+facts and entry monthly, climate yearly.
+
+**The gate** (`tools/ci/predeploy_gate.py ... --datasets-only --build-datasets`; thresholds in its docstring): hard
+failures are a missing or badly signed `datasets.json`, a listed file that is missing, does not match its sha256/size
+or does not have the structure the app's parser needs (top-level key, enough places), a future `generatedAt`, a
+revision later than `generatedAt`, flags that differ from `formats.json`, a `minAppVersionCode` above the build's
+`versionCode`. Against the live manifest (softened by the `allow_big_change` dispatch input): `generatedAt` not newer, a
+dataset dropped, a file shrinking over 40 %, over 5 % of a file's places lost, total size moving over 20 %. A failure
+deploys nothing; the apps keep the data they have for up to 90 days, then fall back to the bundled copy. A scheduled
+failure opens or comments on the issue "Datasets publish failed".
+
+**Rollout order.** Release the app that loads these files first (it treats a missing `datasets.json` as "nothing to
+do"), then merge this pipeline and run "Datasets publish" once from `main` (it needs `versionCode` in
+`app/build.gradle.kts` to be at least `minAppVersionCode`). `visa-freshness.yml` then checks the published manifest
+(reachable, signature, `generatedAt` within 10 days, every file served and matching) and opens "Datasets: published
+manifest is unhealthy"; before the first publish it reports "not published".
+
+**A wrongly published file** is never rolled back: publish a corrected one (a changed file gets a new `revision`, so
+reverting on `main` publishes the old content as new).
+
 ### Is a newer snapshot out?
 
 `.github/workflows/visa-freshness.yml` runs every Monday, and on demand from the Actions
@@ -336,7 +402,7 @@ published data stops updating.
 
 ## Data PRs and auto-merge
 
-**Data PRs arm auto-merge.** After opening or updating its PR, each refresh workflow runs `tools/ci/enable_auto_merge.sh`, which runs `gh pr merge --auto --merge` on its `data/` branch only (never Dependabot), so the PR merges once `test` and `lint` pass. A PR that looks unusual is not armed and says why in its body ("Not auto-merged: ..."): `tools/ci/auto_merge_hold.py` holds it for a build warning (visa) or a skipped, carried or withheld advisory record that was not in the last merged data PR (the PR body carries a `hold-baseline` comment with the warnings and records, and their first-seen dates; a repeat is listed as known or long-standing and does not hold; an unreadable baseline holds on any warning), always for an overdue or expired German carry and for a German stance change, for more than `VISA_MAX_CHANGED_ROWS` changed rows (visa; past PRs changed 3 to 48), or more than `ADVISORY_MAX_CHANGES` changed entries (past PRs 12 and 122). The publish job does not depend on the PR, so holding costs nothing. This needs Settings > General > "Allow auto-merge" (while it is off the step only warns) and a `main` ruleset requiring `test` and `lint`, readable with the workflow token; if the rules cannot be read or lack either check, the PR is held ("fail closed"). A hold also switches off an auto-merge armed by an earlier run the same day, and fails the job if that cannot be confirmed. The checks come from the `workflow_dispatch` run of `ci.yml` on the branch; their check runs attach to the PR head commit.
+**Data PRs arm auto-merge.** After opening or updating its PR, each refresh workflow runs `tools/ci/enable_auto_merge.sh`, which runs `gh pr merge --auto --merge` on its `data/` branch only (never Dependabot), so the PR merges once `test` and `lint` pass. A PR that looks unusual is not armed and says why in its body ("Not auto-merged: ..."): `tools/ci/auto_merge_hold.py` holds it for a build warning (visa) or a skipped, carried or withheld advisory record that was not in the last merged data PR (the PR body carries a `hold-baseline` comment with the warnings and records, and their first-seen dates; a repeat is listed as known or long-standing and does not hold; an unreadable baseline holds on any warning), always for an overdue or expired German carry and for a German stance change, for more than `VISA_MAX_CHANGED_ROWS` changed rows (visa; past PRs changed 3 to 48), or more than `ADVISORY_MAX_CHANGES` changed entries (past PRs 12 and 122). The visa and advisory publish jobs do not depend on the PR, so holding costs nothing there; the climate, facts, entry and vaccines files are published from `main` by `datasets-publish.yml`, so a held PR for those is not published until it is merged. This needs Settings > General > "Allow auto-merge" (while it is off the step only warns) and a `main` ruleset requiring `test` and `lint`, readable with the workflow token; if the rules cannot be read or lack either check, the PR is held ("fail closed"). A hold also switches off an auto-merge armed by an earlier run the same day, and fails the job if that cannot be confirmed. The checks come from the `workflow_dispatch` run of `ci.yml` on the branch; their check runs attach to the PR head commit.
 
 A held PR is not carried over: the next weekly run closes it as superseded and judges the fresh PR on its own run, so a one-off hold does not stick.
 

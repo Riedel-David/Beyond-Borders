@@ -10,7 +10,7 @@
     <string name="welcome_title">Beyond Borders</string>
     <string name="welcome_intro">Markiere Orte, an denen du warst, gelebt hast oder hinwillst, auf einer Karte mit %1$d Orten. Gebiete wie Grönland zählen getrennt von ihrem Staat.</string>
     <string name="welcome_intro_bare">Orte markieren, an denen du warst, gelebt hast oder noch hinwillst.</string>
-    <string name="welcome_privacy">Nichts von dem, was du markierst, wird an uns gesendet. Kein Konto, kein Server. Die App lädt nur öffentliche Visumdaten- und Reisehinweis-Updates herunter und sendet nichts über dich. (Die Android-Geräte-Sicherung kann die Daten trotzdem enthalten, wenn sie aktiviert ist.)</string>
+    <string name="welcome_privacy">Nichts von dem, was du markierst, wird an uns gesendet. Kein Konto, kein Server. Die App lädt nur öffentliche Visumdaten-, Reisehinweis- und Länderdaten-Updates herunter und sendet nichts über dich. (Die Android-Geräte-Sicherung kann die Daten trotzdem enthalten, wenn sie aktiviert ist.)</string>
     <string name="welcome_passport_hint">Visa-Antworten gelten für einen Pass. Wähle deinen; du kannst ihn in den Einstellungen ändern.</string>
     <string name="welcome_get_started">Los geht\'s</string>
 
@@ -92,13 +92,13 @@
     <string name="settings_restore_button">Aus Android-Sicherung wiederherstellen</string>
     <string name="settings_restore_detail">Ein Schnappschuss deiner Orte aus Androids Backup. Die Wiederherstellung führt ihn zusammen, wie ein Import.</string>
     <string name="settings_visa_title">Daten-Updates</string>
-    <string name="settings_visa_detail">Lädt kleine öffentliche Dateien von GitHub; nichts über dich wird gesendet. Der Schalter steuert die wöchentliche automatische Prüfung (nur im nicht getakteten Netz). „Jetzt prüfen“ geht immer.</string>
+    <string name="settings_visa_detail">Lädt kleine öffentliche Dateien von GitHub; nichts über dich wird gesendet. Der Schalter steuert die wöchentliche automatische Prüfung (nur im nicht getakteten Netz). „Jetzt prüfen“ aktualisiert immer alles, über jede Verbindung.</string>
     <string name="settings_visa_checking">Prüfe …</string>
-    <string name="settings_visa_result_current">Die Visumdaten sind auf dem neuesten Stand.</string>
-    <string name="settings_visa_result_updated">Visa-Daten aktualisiert.</string>
+    <string name="settings_visa_result_current">Alles ist bereits aktuell.</string>
+    <string name="settings_visa_result_updated">Daten aktualisiert.</string>
     <string name="settings_visa_result_offline">Server nicht erreichbar. Prüfe deine Verbindung.</string>
     <string name="settings_visa_result_unavailable">Aktualisierung gerade nicht verfügbar.</string>
-    <string name="settings_visa_auto">Visumdaten und Reisehinweise automatisch aktualisieren</string>
+    <string name="settings_visa_auto">Daten automatisch aktualisieren</string>
     <string name="settings_visa_check_now">Jetzt prüfen</string>
     <string name="settings_visa_advisory_as_of">Reisehinweise: Daten vom %1$s</string>
     <string name="settings_visa_advisory_as_of_old">Reisehinweise: Daten vom %1$s (über einen Monat alt)</string>
@@ -135,7 +135,7 @@
     <string name="settings_danger_detail">Nicht rückgängig zu machen. Vorher eine Sicherung exportieren.</string>
     <string name="settings_delete_everything">Alles löschen</string>
     <string name="settings_delete_confirm_title">Alles löschen?</string>
-    <string name="settings_delete_confirm_body">Deine markierten Orte, Pässe und Anzeigeeinstellungen werden von diesem Handy gelöscht, auch der Backup-Schnappschuss von Android. Google behält ggf. ein älteres Backup, bis Android das nächste erstellt; lösche es in den Android-Backup-Einstellungen.</string>
+    <string name="settings_delete_confirm_body">Deine markierten Orte, Pässe, Impfhäkchen und Anzeigeeinstellungen sowie die auf dieses Handy geladenen Länderdaten werden gelöscht, auch der Backup-Schnappschuss von Android. Google behält ggf. ein älteres Backup, bis Android das nächste erstellt; lösche es in den Android-Backup-Einstellungen.</string>
     <string name="settings_delete">Löschen</string>
 
     <string name="settings_about_title">Info</string>

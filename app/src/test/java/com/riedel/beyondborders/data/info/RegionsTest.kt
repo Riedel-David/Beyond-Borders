@@ -74,6 +74,13 @@ class RegionsTest {
     }
 
     @Test
+    fun `a duplicated region id within a country keeps only the first`() {
+        fun r(name: String) = """{"id":"A-1","name":"$name","t":[1,2,3,4,5,6,7,8,9,10,11,12],"p":[1,2,3,4,5,6,7,8,9,10,11,12]}"""
+        val parsed = parseRegions("""{"countries":{"AA":{"regions":[${r("First")},${r("Second")}]}}}""")!!
+        assertEquals(listOf("First"), parsed["AA"]!!.map { it.name })
+    }
+
+    @Test
     fun `the parser drops a bad region and a bad country but keeps the rest, and a broken file is null`() {
         val ok = """{"id":"A-1","name":"One","names":{"de":"Eins"},"t":[1,2,3,4,5,6,7,8,9,10,11,12],"p":[1,2,3,4,5,6,7,8,9,10,11,12],"flags":["nearest"]}"""
         val short = """{"id":"A-2","name":"Two","t":[1],"p":[1]}"""

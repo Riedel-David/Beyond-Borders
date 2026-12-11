@@ -320,9 +320,9 @@ internal fun upcomingHolidays(info: HolidaysInfo, today: LocalDate, days: Long =
     }.sortedBy { it.date }
 }
 
-/** How many holidays the year really has in the list (those whose date exists). */
-internal fun holidayCountFor(info: HolidaysInfo, year: Int): Int =
-    info.years.firstOrNull { it.year == year }?.days?.count { runCatching { MonthDay.parse("--" + it.monthDay).isValidYear(year) }.getOrDefault(false) } ?: 0
+/** How many rows the expanded list shows: every year's holidays whose date exists in that year. */
+internal fun holidayCountFor(info: HolidaysInfo): Int =
+    info.years.sumOf { y -> y.days.count { runCatching { MonthDay.parse("--" + it.monthDay).isValidYear(y.year) }.getOrDefault(false) } }
 
 /** Cold below 10 C, mild from 10 to 22 C inclusive, hot above 22 C. Fixed thresholds, so colours mean the same everywhere. */
 internal enum class TempBand { COLD, MILD, HOT }

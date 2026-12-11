@@ -8,7 +8,7 @@ detail: `docs/DATA.md` (data refresh, manifest signing and its rotation). This f
 Installed apps get new data only from the GitHub Pages site, which the data workflows publish. A new app
 version needs a human (release.yml plus an upload to Play). Everything else is meant to run unattended.
 
-## The ten workflows (`.github/workflows/`)
+## The eleven workflows (`.github/workflows/`)
 
 | File | When (UTC) | What it does |
 |---|---|---|
@@ -18,20 +18,21 @@ version needs a human (release.yml plus an upload to Play). Everything else is m
 | `climate-refresh.yml` | 15 July, manual | Rebuilds `climate.json` (CRU-CY monthly temperature and rainfall per country, 1991-2020 means) and opens one `data/climate-...` PR. Not auto-merged: the data is ODbL and changes at most yearly. The same run also rebuilds `climate_regions.json` (per-region monthly values for countries whose regions differ materially, from CRU TS 0.5 degree grid data and Natural Earth admin-1 polygons; about 100 MB download, around 9 minutes). A failure writes nothing; a `WARNING dropped: disagrees with the grid` line (Nepal and Bhutan today; temperature only, checked against the same CRU grid) means a country was left out, and more than 6 such countries, or a required one, fails the run. A failed scheduled run opens an issue. |
 | `facts-refresh.yml` | 2nd of each month 06:30, manual | Rebuilds `facts.json` (time zones, currency, languages, holidays, plus Wikidata emergency numbers, plugs, driving side, calling codes) and opens one `data/facts-...` PR. With no merged data PR yet to compare against, any build warning, and any change to an emergency or plug value, more than 5 changed countries or a coverage drop hold the PR for review (exit 3 and a hold marker). A failed run opens an issue. |
 | `entry-refresh.yml` | 3rd of each month 07:30, manual | Rebuilds `entry.json` (official entry portal address per destination, from UK FCDO links, Wikipedia visa-policy references and Wikidata; only the destination's own government hosts, link-checked) and opens one `data/entry-...` PR. With no merged data PR yet to compare against, any build warning, more than 10 changed destinations or a URL moving to another host hold the PR for review (exit 3). Exit 1 = a source is down or coverage collapsed; nothing is written and the run fails. A full first build takes about 25 minutes. |
-| `vaccines-refresh.yml` | 4th of each month 08:30, manual | Rebuilds `vaccines.json` (per country: vaccines named under the TravelHealthPro tiers 'Certificate requirements', 'Most travellers', 'Some travellers', as ids and a regional flag only, no prose) from the UKHSA TravelHealthPro country pages (OGL v3.0, about 262 pages, 1 s apart, about 10 minutes) and opens one `data/vaccines-...` PR. With no merged data PR yet to compare against, any build warning, any change to a country's certificate-requirement list or more than 25 changed countries hold the PR for review (exit 3). Exit 1 = too few pages, unparseable tiers, coverage below 80% of the previous file or a non-https URL; nothing is written. |
-| `visa-freshness.yml` | Mondays 09:30, manual | Read-only alarm. Opens issues titled `Visa data: ...` (passport added or removed upstream, schema change, unhealthy published site) and `Advisory data: refresh is not running` (heartbeat missing or older than 10 days), plus `Upstream data: the visa source has stopped updating` and `Upstream data: the <US|UK|DE> advisory source has stopped updating` (the sources' own dates, visa `asOf` older than 21 days or advisory `updated` older than 45; one issue per kind). |
+| `vaccines-refresh.yml` | Tuesdays 08:30, manual | Rebuilds `vaccines.json` (per country: vaccines named under the TravelHealthPro tiers 'Certificate requirements', 'Most travellers', 'Some travellers', as ids and a regional flag only, no prose) from the UKHSA TravelHealthPro country pages (OGL v3.0, about 262 pages, 1 s apart, about 10 minutes) and opens one `data/vaccines-...` PR. With no merged data PR yet to compare against, any build warning, any change to a country's certificate-requirement list or more than 25 changed countries hold the PR for review (exit 3). Exit 1 = too few pages, unparseable tiers, coverage below 80% of the previous file or a non-https URL; nothing is written. |
+| `datasets-publish.yml` | Tuesdays 11:00, push to `main` touching the five dataset assets or `tools/datasets/formats.json`, after `visa-refresh.yml` and `advisory-refresh.yml` finish, manual | Builds `datasets.json` (second signed manifest: climate, climate_regions, facts, entry, vaccines, copied from `main`), carries the live visa and advisory files unchanged, signs `datasets.sig`, runs the pre-deploy gate and deploys the Pages site. Skips when nothing changed and the live manifest is under 5 days old (`force` overrides). A held data PR is not on `main`, so it is not published. Failed scheduled run: opens or comments on `Datasets publish failed`. |
+| `visa-freshness.yml` | Mondays 09:30, manual | Read-only alarm. Opens issues titled `Visa data: ...` (passport added or removed upstream, schema change, unhealthy published site) and `Advisory data: refresh is not running` (heartbeat missing or older than 10 days), `Datasets: published manifest is unhealthy` (`datasets.json` missing, unsigned, older than 10 days or serving a file that does not match), plus `Upstream data: the visa source has stopped updating` and `Upstream data: the <US|UK|DE> advisory source has stopped updating` (the sources' own dates, visa `asOf` older than 21 days or advisory `updated` older than 45; one issue per kind). |
 | `keepalive.yml` | Wednesdays 05:17, manual | Calls the enable endpoint for every workflow that is `active` or `disabled_inactivity`, never `disabled_manually`. Opens the issue `Workflows disabled and could not be re-enabled` and fails if one stays disabled. |
 | `release.yml` | manual only | Reads `versionName` from `app/build.gradle.kts`, refuses an existing tag, verifies the signer against the pin, builds the signed APK (optionally the AAB), creates a GitHub release (draft by default). Never touches Pages or Play. |
 
-Both refresh publishers share the concurrency group `pages-publish` so they never deploy at the same time.
+The three publishers (`visa-refresh.yml`, `advisory-refresh.yml`, `datasets-publish.yml`) share the concurrency group `pages-publish` so they never deploy at the same time; each carries the others' files, because a deploy replaces the whole site.
 Merging a data PR changes only `main`; it releases nothing.
 
 ## Secrets and variables (names only)
 
 | Name | Kind | Used by | Purpose |
 |---|---|---|---|
-| `MANIFEST_SIGNING_KEY` | secret | `visa-refresh.yml` (publish) only; `advisory-refresh.yml` carries the live signature over | Signs `manifest.sig`. Apps reject an unsigned or wrongly signed manifest. Rotation needs an app release (see `docs/DATA.md`). |
-| `MANIFEST_SIGNING_LIVE` | variable | `advisory-refresh.yml` | When `true`, adds `--require-signature` to the advisory site check. |
+| `MANIFEST_SIGNING_KEY` | secret | `visa-refresh.yml` (publish) and `datasets-publish.yml`; `advisory-refresh.yml` carries the live signatures over | Signs `manifest.sig` and `datasets.sig`. Apps reject an unsigned or wrongly signed manifest. Rotation needs an app release (see `docs/DATA.md`). |
+| `MANIFEST_SIGNING_LIVE` | variable | `advisory-refresh.yml`, `datasets-publish.yml` | When `true`, adds `--require-signature` to the advisory site check. |
 | `RELEASE_KEYSTORE_B64` | secret | `release.yml` | Base64 of the release keystore. |
 | `RELEASE_KEYSTORE_PASSWORD` | secret | `release.yml` | Keystore password. |
 | `RELEASE_KEY_ALIAS` | secret | `release.yml` | Key alias. |
@@ -42,7 +43,7 @@ need no secret. GitHub never shows a secret again after it is set, so a lost val
 
 ## Failures and the first step
 
-- **A Pages deploy failed** (visa-refresh `publish` or advisory-refresh `publish`): start a NEW run
+- **A Pages deploy failed** (visa-refresh, advisory-refresh or datasets-publish `publish`): start a NEW run
   (Actions > the workflow > Run workflow on `main`). Do not use "Re-run failed jobs": it uploads a second
   `github-pages` artifact and `deploy-pages` refuses duplicates. The previous site stays live meanwhile.
 - **Scheduled workflows stopped** (GitHub disables schedules after 60 days without repo activity): run
@@ -59,13 +60,14 @@ need no secret. GitHub never shows a secret again after it is set, so a lost val
   fetch failure other than 404 also fails it. If the change is real, the owner override is: Run workflow on
   `visa-refresh.yml` with `allow_big_change` ticked. That softens only the comparison against the live site;
   signature and checksum checks stay fatal.
+- **Datasets publish failed** (`Datasets publish failed` issue, or the gate in its log): the previous site stays up and apps keep their data. Read the gate line: a `versionCode` complaint means `tools/datasets/formats.json` asks for a newer app than `app/build.gradle.kts` has; a size, place or `generatedAt` complaint is a real data change, check the data PR, then Run workflow on `datasets-publish.yml` with `allow_big_change` ticked if it is intended. A site missing `datasets.json` is never softened. A corrected file is published by merging a corrected one; there is no rollback.
 - **A data PR is held** (its body says why): a build warning or a withheld/skipped/carried advisory record that was
   NOT in the last merged data PR of the same kind (a repeating one is listed as "known" or "long-standing" and does
   not hold), an overdue or expired German carry, a change of a withheld country's German stance, more than 100 changed
   visa rows, more than 250 advisory changes, an unreadable count, or branch rules that do not require `test` and
   `lint`. The warning set is stored in each PR body as an HTML comment `<!-- hold-baseline: {...} -->`; do not
   delete it from a PR you merge, it is next week's baseline (without it every warning holds). Review it and merge by
-  hand. Published data does not wait for the PR. Only one data PR per kind is open; a newer one closes the older.
+  hand. Visa and advisory data do not wait for the PR; climate, facts, entry and vaccines are published from `main`, so a held PR for those stays unpublished until merged. Only one data PR per kind is open; a newer one closes the older.
 - **Checks never report on a data PR**: the dispatch of `ci.yml` failed; run `ci.yml` on that branch by hand.
 - **`visa-freshness` issue**: a passport added or removed upstream or a schema change needs a human refresh
   (`docs/DATA.md`). The heartbeat issue means advisory-refresh has not run for two Mondays: check it is enabled, then run it.

@@ -1,0 +1,5 @@
+- Das Wetter je Land: Temperatur und Regen je Monat, für 64 Länder nach Region, metrisch oder imperial.
+- Impfhinweise von UKHSA TravelHealthPro, verglichen mit deinen Haken in den Einstellungen. Die bleiben auf deinem Gerät. Keine medizinische Beratung.
+- Link zum offiziellen Einreiseportal für 45 Reiseziele.
+- Notrufnummern, Steckertypen, Währung, Sprachen, Zeitzone, Fahrtrichtung, Vorwahl und Feiertage.
+- Diese Daten aktualisieren sich selbst, signaturgeprüft und ohne neue App-Version.

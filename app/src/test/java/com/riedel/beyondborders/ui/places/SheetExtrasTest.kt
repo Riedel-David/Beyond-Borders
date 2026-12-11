@@ -38,7 +38,13 @@ class SheetExtrasTest {
         assertTrue(upcomingHolidays(common, LocalDate.of(2027, 2, 27)).isEmpty())
         val leap = info(2028 to listOf(Holiday("02-29", "Leap day")))
         assertEquals(1, upcomingHolidays(leap, LocalDate.of(2028, 2, 27)).size)
-        assertEquals(0, holidayCountFor(common, 2027))
+        assertEquals(0, holidayCountFor(common))
+    }
+
+    @Test
+    fun `the show-all count is the rows the expanded list shows across every year`() {
+        val i = info(2027 to listOf(Holiday("01-01", "A"), Holiday("02-29", "Leap day")), 2028 to listOf(Holiday("02-29", "Leap day"), Holiday("03-01", "B")))
+        assertEquals(3, holidayCountFor(i))
     }
 
     @Test

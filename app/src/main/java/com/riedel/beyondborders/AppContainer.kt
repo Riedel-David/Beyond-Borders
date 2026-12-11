@@ -15,6 +15,10 @@ import com.riedel.beyondborders.data.visa.VisaRegistry
 import com.riedel.beyondborders.data.visa.VisaRepository
 import com.riedel.beyondborders.data.visa.update.FileVisaStore
 import com.riedel.beyondborders.data.visa.update.VisaStore
+import com.riedel.beyondborders.data.info.CountryInfoRepository
+import com.riedel.beyondborders.data.info.update.FileDatasetStore
+import com.riedel.beyondborders.data.info.update.WithDatasets
+import com.riedel.beyondborders.data.info.update.WorkManagerDatasetScheduling
 import com.riedel.beyondborders.data.visa.update.VisaUpdateScheduling
 import com.riedel.beyondborders.data.advisory.AdvisoryRepository
 import com.riedel.beyondborders.data.advisory.AdvisoryScheduling
@@ -101,7 +105,28 @@ class AppContainer(context: Context) {
     /** Downloaded visa files; see [FileVisaStore] for why they sit in noBackupFilesDir. */
     val visaStore: VisaStore by lazy { FileVisaStore.forContext(appContext) }
 
-    val visaUpdates: VisaUpdateScheduling by lazy { WorkManagerVisaScheduling(appContext) }
+    /**
+     * Downloaded reference data (climate, facts, entry links, vaccines); see [FileDatasetStore]. Unlike the
+     * visa files, "Delete everything" removes these.
+     */
+    internal val datasetStore: FileDatasetStore by lazy { FileDatasetStore.forContext(appContext) }
+
+    private val datasetScheduling by lazy { WorkManagerDatasetScheduling(appContext) }
+
+    /** The visa scheduling plus the datasets: one switch, one Check now button, two jobs. */
+    val visaUpdates: VisaUpdateScheduling by lazy {
+        WithDatasets(WorkManagerVisaScheduling(appContext), datasetScheduling::sync, datasetScheduling::checkNow)
+    }
+
+    /**
+     * What "Delete everything" calls, and nothing else does: the downloaded files and the parsed copies. The
+     * accepted-manifest mark is a settings key outside KEPT_KEYS, so resetAll() has already cleared it. No read
+     * path calls this: an empty or unreadable store is also what a fresh install looks like.
+     */
+    fun clearDownloadedDatasets() {
+        datasetStore.clear()
+        CountryInfoRepository.shared(appContext).invalidate()
+    }
 
     /** Downloaded travel advisories; independent of the visa files, see AdvisoryUpdate.kt. */
     val advisoryStore: AdvisoryStore by lazy { FileAdvisoryStore.forContext(appContext) }

@@ -156,3 +156,30 @@ jobs:
           fi
           echo "### Upstream age" >> "$GITHUB_STEP_SUMMARY"
           echo "All checked upstream dates are within their limits." >> "$GITHUB_STEP_SUMMARY"
+
+  # The datasets manifest (datasets-publish.yml) is re-signed at least weekly, so one older than 10 days, or
+  # one that is missing, unsigned, badly signed or serving a file that does not match, means publishing stopped.
+  # Until the first publish this reports "not published": run Datasets publish once after the app that loads
+  # these files has been released.
+  datasets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Check the published datasets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 -I tools/datasets/check_datasets_published.py > "$RUNNER_TEMP/datasets.txt"
+          if [ -s "$RUNNER_TEMP/datasets.txt" ]; then
+            TITLE="Datasets: published manifest is unhealthy"
+            DETAILS="$(paste -sd ';' "$RUNNER_TEMP/datasets.txt" | sed 's/;/; /g' | cut -c1-1500)."
+            echo "::error::$DETAILS"
+            echo "**Needs attention:** $DETAILS" >> "$GITHUB_STEP_SUMMARY"
+            if [ -z "$(gh issue list --state open --search "\"$TITLE\" in:title" --json number,title --jq '.[] | select(.title == "'"$TITLE"'") | .number')" ]; then
+              gh issue create --title "$TITLE" --body "$DETAILS Run the Datasets publish workflow; steps: RUNBOOK.md and docs/DATA.md."
+            fi
+            exit 1
+          fi
+          echo "Published datasets.json is healthy." >> "$GITHUB_STEP_SUMMARY"

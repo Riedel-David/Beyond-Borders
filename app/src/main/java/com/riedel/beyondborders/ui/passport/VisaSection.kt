@@ -767,7 +767,7 @@ internal fun EntryLinkRow(link: EntryLink) {
  */
 @Composable
 private fun rememberEntryLink(code: String, category: VisaCategory?): EntryLink? {
-    val repo = CountryInfoRepository.shared(LocalContext.current.assets)
+    val repo = CountryInfoRepository.shared(LocalContext.current)
     var data by remember { mutableStateOf(repo.cached()) }
     LaunchedEffect(repo) { data = repo.current() }
     return remember(code, data, category) { entryLinkFor(code, data, category, LocalDate.now()) }
@@ -776,7 +776,7 @@ private fun rememberEntryLink(code: String, category: VisaCategory?): EntryLink?
 /** The vaccine advice for one Passport row, by the same [vaccineAdviceFor] rule the sheet uses; absent until the data has loaded. */
 @Composable
 private fun rememberVaccineAdvice(code: String): VaccineAdvice? {
-    val repo = CountryInfoRepository.shared(LocalContext.current.assets)
+    val repo = CountryInfoRepository.shared(LocalContext.current)
     var data by remember { mutableStateOf(repo.cached()) }
     LaunchedEffect(repo) { data = repo.current() }
     return remember(code, data) { vaccineAdviceFor(code, data, LocalDate.now()) }

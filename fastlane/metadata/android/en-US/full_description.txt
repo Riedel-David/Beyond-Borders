@@ -1,10 +1,10 @@
-Beyond Borders is a travel tracker and visited countries map with a built-in passport visa checker. It works offline: no account, no ads, no tracking, no analytics. The only network use is an optional weekly download of visa data and advisories from GitHub Pages over HTTPS (unmetered networks, plus a manual Check now). Only passport file names are sent. Switch it off in Settings.
+Beyond Borders is a travel tracker and visited countries map with a built-in passport visa checker. It works offline: no account, no ads, no tracking, no analytics. The only network use is an optional weekly download of visa data, advisories and country data from GitHub Pages over HTTPS (unmetered networks, plus a manual Check now). Only passport file names are sent. Switch it off in Settings.
 
 Tap Denmark and you get only Denmark: Greenland, French Guiana and other territories are separate places, so nothing cascades by accident.
 
 TRAVEL MAP
-• Country tracker for 252 places on a world map: tap to select, mark each as Been, Lived or Want, so it doubles as a bucket list
-• Swipe a country card up for its status, the full visa answer and the government advisories
+• Country tracker for 252 places on a world map: tap to select, mark each as Been, Lived or Want, also a bucket list
+• Swipe a country card up for its status, the full visa answer, advisories and trip facts
 • Quick add: tick off the 15 most visited countries in one go
 • Region-completion heatmap shows where you have the most left to see
 
@@ -12,31 +12,39 @@ VISA LENS
 • See where your passport goes, from almost 200 passports
 • Colour the map by entry requirement: visa-free, travel authorisation, visa on arrival, e-visa, visa required, check requirements
 • Hold two passports and the easier of the two answers wins
-• Add a travel partner's passport and see where you can both go: the stricter answer wins, and the row says who sets the limit
-• Travel advisories of the US State Department, the UK FCDO and the German Auswärtiges Amt side by side, bundled for offline use and refreshed weekly with the visa data
+• Add a travel partner's passport and see where you can both go: the stricter answer wins
+• Travel advisories of the US State Department, the UK FCDO and the German Auswärtiges Amt side by side
 • Visa answers are per passport, for citizens only (no residence permits or EU/Schengen family rules). Data is a snapshot, not legal advice, and can be outdated: check the official source.
+
+TRIP FACTS FOR EACH COUNTRY
+• Weather: monthly temperature and rainfall, regional for 64 countries, metric or imperial
+• Vaccination advice in tiers, compared with the vaccines you tick off in Settings (your ticks stay on your device, not in backups)
+• Link to the official entry portal for 45 destinations
+• Emergency numbers, plug types, currency, languages, time zone with local time, driving side, calling code, public holidays
+
+HEALTH NOTICE
+Beyond Borders is not a medical device and does not diagnose, treat, cure or prevent any medical condition. The vaccine information is general and taken from public health sources, and your own record of vaccinations stays on your device. Always consult a healthcare professional or a travel health clinic for medical advice, diagnosis or treatment before you travel.
 
 NOT A GOVERNMENT APP
 Beyond Borders is an independent app. It is not affiliated with, endorsed by or representing any government or government agency, and it does not issue or process visas.
 
-SOURCES OF VISA AND TRAVEL INFORMATION
+SOURCES
 • Visa requirements: Visa-requirements dataset (derived from Wikipedia, CC BY-SA 4.0), https://github.com/Riedel-David/Visa-requirements
 • Travel advisories: US Department of State (travel.state.gov, public domain); UK Foreign, Commonwealth & Development Office (GOV.UK, Open Government Licence v3.0); German Federal Foreign Office (Auswärtiges Amt), https://www.auswaertiges-amt.de/de/reiseundsicherheit/reise-und-sicherheitshinweise
+• Vaccine advice: UKHSA TravelHealthPro (OGL v3.0). Weather: CRU, University of East Anglia (ODbL 1.0). Facts: Wikidata, IANA, Unicode CLDR, python-holidays. All in Settings > Data sources and licences.
 • For binding entry rules, use the official source of the country you are visiting: its foreign ministry, immigration authority or embassy.
 
 MORE
-• Searchable list with filters and an A-Z rail
-• Per-continent progress and badges
-• Export your map as an image in three styles
-• Home-screen widget
+• Searchable list with filters, per-continent progress and badges
+• Export your map as an image in three styles, home-screen widget
 
 YOUR DATA STAYS YOURS
 • Export and import your history as JSON
 • One-tap "Delete everything" reset
-• Everything is stored on your device. If Android's Auto Backup is on, a snapshot of your data is included in your device backup and offered back after a reinstall. Switch it off in Android settings if you prefer.
+• Everything is stored on your device. If Android's Auto Backup is on, a snapshot of your places is included in your device backup and offered back after a reinstall.
 
 LANGUAGES AND LOOK
 • English, Deutsch, Español, Français, Português, Русский, Українська
-• Light, dark and pure black themes
+• Light, dark and pure black
 
-Beyond Borders is free and open source software, licensed GPL-3.0. Source and issue tracker: https://github.com/Riedel-David/Beyond-Borders
+Free and open source software, GPL-3.0. Source and issue tracker: https://github.com/Riedel-David/Beyond-Borders

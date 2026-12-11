@@ -1,3 +1,11 @@
+// When this build's bundled data was cut: the commit's author time, so the same commit gives the same
+// value on every machine and a rebase (which moves the committer time) does not shift it (a wall-clock stamp would make every build differ). The dataset updater
+// ignores a download whose revision is not newer than this. Falls back to "now" outside a git checkout.
+val bundleTimeMs: Long = providers.exec {
+    commandLine("git", "log", "-1", "--format=%at")
+    isIgnoreExitValue = true
+}.standardOutput.asText.map { it.trim().toLongOrNull()?.times(1000) }.orNull ?: System.currentTimeMillis()
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -32,8 +40,9 @@ android {
         // and then removed), so the About card never claims more than the app
         // does. The patch number carries the half phases — 0.2.5 was phase 1.5.
         // versionCode only ever increases, independently of the name.
-        versionCode = 34
-        versionName = "0.10.0"
+        versionCode = 35
+        versionName = "0.11.0"
+        buildConfigField("long", "BUNDLE_TIME_MS", "${bundleTimeMs}L")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
