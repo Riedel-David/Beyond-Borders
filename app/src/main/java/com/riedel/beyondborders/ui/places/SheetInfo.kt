@@ -66,9 +66,19 @@ internal data class SheetInfo(
 /** One line of the emergency list: a number and the roles the source gave that exact number, possibly none. */
 internal data class EmergencyRow(val number: String, val roles: List<EmergencyRole>)
 
-/** The rows in the file's order. A role is only ever attached to the number it was stated for. */
+/**
+ * The universal general numbers. Wikidata often gives one of them a single role (South Africa's 112 as
+ * police, fire and ambulance, Saudi Arabia's 911 as ambulance only, Turkey's 112 as police), which reads
+ * as "this is the police number" when it reaches whichever service the country routes it to. A fixed
+ * rule rather than a per-country list, so nothing needs upkeep: these four never carry a role label.
+ */
+internal val GENERAL_EMERGENCY_NUMBERS = setOf("112", "911", "999", "000")
+
+/** The rows in the file's order. A role is only ever attached to the number it was stated for, and never to a general number. */
 internal fun emergencyRows(numbers: List<String>, roles: Map<String, List<EmergencyRole>>): List<EmergencyRow> =
-    numbers.map { EmergencyRow(it, roles[it].orEmpty().distinct().sorted()) }
+    numbers.map {
+        EmergencyRow(it, if (it in GENERAL_EMERGENCY_NUMBERS) emptyList() else roles[it].orEmpty().distinct().sorted())
+    }
 
 /** Roles are shown only when at least one number has one; otherwise the list stays the flat line it always was. */
 internal fun showsEmergencyRoles(rows: List<EmergencyRow>): Boolean = rows.any { it.roles.isNotEmpty() }

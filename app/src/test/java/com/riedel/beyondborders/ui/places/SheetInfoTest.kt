@@ -78,6 +78,21 @@ class SheetInfoTest {
     }
 
     @Test
+    fun `the universal general numbers never carry a role label whatever the source says`() {
+        val rows = emergencyRows(
+            listOf("112", "911", "999", "000", "117"),
+            mapOf(
+                "112" to listOf(EmergencyRole.POLICE, EmergencyRole.FIRE, EmergencyRole.AMBULANCE),
+                "911" to listOf(EmergencyRole.AMBULANCE),
+                "999" to listOf(EmergencyRole.POLICE),
+                "000" to listOf(EmergencyRole.FIRE),
+                "117" to listOf(EmergencyRole.POLICE),
+            ),
+        )
+        assertEquals(listOf(emptyList<EmergencyRole>(), emptyList(), emptyList(), emptyList(), listOf(EmergencyRole.POLICE)), rows.map { it.roles })
+    }
+
+    @Test
     fun `roles go stale with their emergency fact`() {
         val p = full.copy(emergencyRoles = mapOf("112" to listOf(EmergencyRole.FIRE)))
         assertEquals(mapOf("112" to listOf(EmergencyRole.FIRE)), sheetInfoFor("DE", data(p), today, now).emergencyRoles)
