@@ -1,156 +1,132 @@
 package com.riedel.beyondborders.ui
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathFillType
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import com.riedel.beyondborders.R
-import com.riedel.beyondborders.data.info.ClimateRegion
-import com.riedel.beyondborders.data.info.regionLabel
-import com.riedel.beyondborders.data.info.RegionRow
-import com.riedel.beyondborders.data.info.filterRegionRows
-import com.riedel.beyondborders.data.info.foldForSearch
-import com.riedel.beyondborders.data.info.regionRows
+import com.riedel.beyondborders.data.info.ClimateZone
+import com.riedel.beyondborders.data.info.ZoneSet
+import com.riedel.beyondborders.data.info.zoneLabel
+
+/** The longer side of the mini map; the other follows from the country's own proportions. */
+private val MAP_LONG_SIDE = 132.dp
+
+private val ZONE_LIGHT = listOf(Color(0xFF00897B), Color(0xFFEF6C00), Color(0xFF6A1B9A), Color(0xFF1E88E5))
+private val ZONE_DARK = listOf(Color(0xFF4DB6AC), Color(0xFFFFB74D), Color(0xFFCE93D8), Color(0xFF64B5F6))
 
 /**
- * The field above the weather bars and the searchable dialog behind it. [selected] is null for
- * "Whole country". Everything here is driven by what the caller passes in; nothing is gated on a measured size.
+ * "Whole country" and one chip per zone, with a small map of the country beside them: each zone in
+ * its own colour (the same dot is on its chip), the chosen one at full strength and outlined, the
+ * rest faded. [selected] is null for the whole country. The map is drawn from the file's outlines at
+ * a size fixed in dp, so nothing here waits on a measurement; it is decoration, and the chips are the
+ * control and carry the names, so colour is never the only way to tell the zones apart.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun RegionPicker(regions: List<ClimateRegion>, selected: ClimateRegion?, onSelect: (String?) -> Unit) {
+internal fun ZonePicker(set: ZoneSet, selected: ClimateZone?, onSelect: (String?) -> Unit) {
     val locale = LocalConfiguration.current.locales[0]
-    val rows = remember(regions, locale) { regionRows(regions, locale) }
-    var open by remember { mutableStateOf(false) }
+    val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    val palette = if (dark) ZONE_DARK else ZONE_LIGHT
     val whole = stringResource(R.string.sheet_region_whole)
-    val current = selected?.let { regionLabel(it, locale) } ?: whole
-    val label = stringResource(R.string.sheet_region_label)
-    Surface(
-        shape = RoundedCornerShape(8.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.DropdownList) { open = true },
-    ) {
-        Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(current, style = MaterialTheme.typography.bodyLarge)
-            }
-            Icon(Icons.Default.KeyboardArrowDown, contentDescription = null)
-        }
-    }
-    if (open) {
-        RegionDialog(rows, selected?.id, whole, onDismiss = { open = false }) { id ->
-            open = false
-            onSelect(id)
-        }
-    }
-}
-
-@Composable
-private fun RegionDialog(rows: List<RegionRow>, selectedId: String?, whole: String, onDismiss: () -> Unit, onPick: (String?) -> Unit) {
-    var query by remember { mutableStateOf("") }
-    val filtered = remember(rows, query) { filterRegionRows(rows, query) }
-    val showWhole = remember(query, whole) { query.isBlank() || foldForSearch(whole).contains(foldForSearch(query)) }
-    val focus = remember { FocusRequester() }
-    // The dialog opens straight into typing, which also puts the screen reader's focus on the search field.
-    LaunchedEffect(Unit) { focus.requestFocus() }
-    Dialog(onDismissRequest = onDismiss) {
-        Surface(shape = RoundedCornerShape(24.dp), tonalElevation = 6.dp, modifier = Modifier.fillMaxWidth().fillMaxHeight(0.85f)) {
-            Column(Modifier.padding(top = 8.dp)) {
-                Row(Modifier.padding(start = 20.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        stringResource(R.string.sheet_region_dialog_title),
-                        style = MaterialTheme.typography.titleLarge,
-                        modifier = Modifier.weight(1f).semantics { heading() },
-                    )
-                    IconButton(onClick = onDismiss, modifier = Modifier.size(48.dp)) {
-                        Icon(Icons.Default.Close, contentDescription = stringResource(R.string.sheet_region_close))
-                    }
-                }
-                OutlinedTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    singleLine = true,
-                    label = { Text(stringResource(R.string.sheet_region_search)) },
-                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).focusRequester(focus),
-                )
-                LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(0.dp)) {
-                    if (showWhole) {
-                        item(key = "") { RegionItem(whole, null, selectedId == null) { onPick(null) } }
-                    }
-                    items(filtered, key = { it.id }) { r ->
-                        RegionItem(r.label, r.secondary, r.id == selectedId) { onPick(r.id) }
-                    }
-                    if (filtered.isEmpty() && !showWhole) {
-                        item(key = "none") {
-                            Text(
-                                stringResource(R.string.sheet_region_none),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(20.dp),
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-/** One row, at least 48dp tall; [selectable] makes the screen reader announce which one is chosen. */
-@Composable
-private fun RegionItem(label: String, secondary: String?, chosen: Boolean, onClick: () -> Unit) {
+    val current = selected?.let { zoneLabel(it, locale) } ?: whole
+    val mapDescription = stringResource(R.string.sheet_zone_map_desc, current)
+    val (mapWidth, mapHeight) = mapSize(set.width, set.height)
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 48.dp).selectable(selected = chosen, role = Role.RadioButton, onClick = onClick)
-            .padding(horizontal = 20.dp, vertical = 6.dp),
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(1f)) {
-            Text(label, style = MaterialTheme.typography.bodyLarge)
-            if (secondary != null) {
-                Text(secondary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        ZoneMap(set, selected?.id, palette, mapWidth, mapHeight, mapDescription)
+        FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(selected = selected == null, onClick = { onSelect(null) }, label = { Text(whole) })
+            set.zones.forEachIndexed { i, z ->
+                FilterChip(
+                    selected = selected?.id == z.id,
+                    onClick = { onSelect(z.id) },
+                    label = { Text(zoneLabel(z, locale)) },
+                    leadingIcon = { Box(Modifier.size(12.dp).background(palette[i % palette.size], CircleShape)) },
+                )
             }
         }
-        if (chosen) Icon(Icons.Default.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+    }
+}
+
+/** The map's size in dp from the country's outline box: the longer side is [MAP_LONG_SIDE]. */
+internal fun mapSize(boxWidth: Int, boxHeight: Int): Pair<Dp, Dp> {
+    val long = maxOf(boxWidth, boxHeight, 1).toFloat()
+    return (MAP_LONG_SIDE.value * boxWidth / long).dp to (MAP_LONG_SIDE.value * boxHeight / long).dp
+}
+
+@Composable
+private fun ZoneMap(set: ZoneSet, selectedId: String?, palette: List<Color>, width: Dp, height: Dp, description: String) {
+    // One path per zone in box units, built once per file; the canvas scales them to its own size.
+    val paths = remember(set) { set.zones.map { z -> zonePath(z) } }
+    val outline = MaterialTheme.colorScheme.onSurface
+    val onPaint = remember { Paint().apply { alpha = 0.9f } }
+    val fadedPaint = remember { Paint().apply { alpha = 0.22f } }
+    Canvas(Modifier.width(width).height(height).clearAndSetSemantics { contentDescription = description }) {
+        val k = minOf(size.width / set.width, size.height / set.height)
+        scale(k, k, pivot = Offset.Zero) {
+            val hair = Stroke(width = 1.2.dp.toPx() / k)
+            val bounds = Rect(-10f, -10f, set.width + 10f, set.height + 10f)
+            set.zones.forEachIndexed { i, z ->
+                val colour = palette[i % palette.size]
+                val on = selectedId == null || selectedId == z.id
+                // Opaque fill and stroke inside one layer, the alpha applied to the layer once: two
+                // translucent passes would overlap on the stroke's inner half and draw a dark seam.
+                // The stroke in the fill colour closes the hairline gaps between neighbouring outlines.
+                drawContext.canvas.saveLayer(bounds, if (on) onPaint else fadedPaint)
+                drawPath(paths[i], colour)
+                drawPath(paths[i], colour, style = hair)
+                drawContext.canvas.restore()
+            }
+            set.zones.forEachIndexed { i, z ->
+                if (selectedId == z.id) drawPath(paths[i], outline, style = Stroke(width = 2.dp.toPx() / k))
+            }
+        }
+    }
+}
+
+private fun zonePath(z: ClimateZone): Path = Path().apply {
+    fillType = PathFillType.EvenOdd
+    for (ring in z.rings) {
+        moveTo(ring[0].toFloat(), ring[1].toFloat())
+        var k = 2
+        while (k + 1 < ring.size) {
+            lineTo(ring[k].toFloat(), ring[k + 1].toFloat())
+            k += 2
+        }
+        close()
     }
 }

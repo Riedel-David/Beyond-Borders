@@ -58,7 +58,7 @@ internal class DatasetSpec(
 
 internal val DATASET_SPECS: List<DatasetSpec> = listOf(
     DatasetSpec("climate", "climate.json", "datasets/climate.json", 1) { parseClimate(it)?.places?.isNotEmpty() == true },
-    DatasetSpec("climate_regions", "climate_regions.json", "datasets/climate_regions.json", 1) { parseRegions(it)?.isNotEmpty() == true },
+    DatasetSpec("climate_regions", "climate_regions.json", "datasets/climate_regions.json", 2) { parseRegions(it)?.isNotEmpty() == true },
     DatasetSpec("facts", "facts.json", "datasets/facts.json", 1) { parseFacts(it)?.places?.isNotEmpty() == true },
     DatasetSpec("entry", "entry.json", "datasets/entry.json", 1) { parseEntry(it)?.isNotEmpty() == true },
     DatasetSpec("vaccines", "vaccines.json", "datasets/vaccines.json", 1) { parseVaccineAdvice(it)?.places?.isNotEmpty() == true },

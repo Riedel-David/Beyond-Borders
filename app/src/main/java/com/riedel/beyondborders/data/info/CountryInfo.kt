@@ -63,7 +63,7 @@ data class CountryInfoData(
     val facts: FactsData?,
     val entry: Map<String, EntryLink>? = null,
     val vaccines: VaccineData? = null,
-    val regions: Map<String, List<ClimateRegion>>? = null,
+    val regions: Map<String, ZoneSet>? = null,
 )
 
 private fun JSONArray.strings(): List<String>? {

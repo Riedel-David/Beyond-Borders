@@ -57,7 +57,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.riedel.beyondborders.R
 import com.riedel.beyondborders.data.info.EmergencyRole
-import com.riedel.beyondborders.data.info.regionLabel
+import com.riedel.beyondborders.data.info.zoneLabel
 import com.riedel.beyondborders.data.info.regionSelectionKey
 import com.riedel.beyondborders.data.info.selectedRegion
 import com.riedel.beyondborders.data.info.EntryLink
@@ -112,7 +112,7 @@ internal fun WeatherBlock(country: WeatherInfo, code: String, unit: UnitSystem, 
     // and never persisted. Choosing the region that is already chosen writes an equal value, which is
     // the intended no-op; a place change is a new key, not a new value, so it cannot be swallowed.
     var regionKey by rememberSaveable(code) { mutableStateOf<String?>(null) }
-    val region = selectedRegion(code, regionKey, country.regions)
+    val region = selectedRegion(code, regionKey, country.zones?.zones.orEmpty())
     // The footer credits CRU TS, not the country file, once a region's numbers are on screen; it
     // lives outside this block, so the choice is reported up and cleared when the block leaves.
     val picked = region != null
@@ -137,15 +137,8 @@ internal fun WeatherBlock(country: WeatherInfo, code: String, unit: UnitSystem, 
         // and colour is never the only carrier: the exact values are in the readout and in this text.
         val desc = (stringResource(R.string.sheet_weather_temp_range, temp(coldest), temp(warmest)) + ". ") +
             (0 until 12).joinToString("; ") { i -> "${full[i]}: ${temp(i)}, ${rain(i)}" }
-        if (country.regions.isNotEmpty()) {
-            RegionPicker(country.regions, region) { id -> regionKey = id?.let { regionSelectionKey(code, it) } }
-            if (region?.nearest == true) {
-                Text(
-                    stringResource(R.string.sheet_region_nearest),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+        country.zones?.let { zones ->
+            ZonePicker(zones, region) { id -> regionKey = id?.let { regionSelectionKey(code, it) } }
         }
         Column(Modifier.clearAndSetSemantics { contentDescription = desc }, verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
@@ -170,8 +163,8 @@ internal fun WeatherBlock(country: WeatherInfo, code: String, unit: UnitSystem, 
             Bars(barFractions(info.precipMm.map { it.toDouble() }), months, rainColors, selected) { selected = it }
         }
         val note = when {
-            region != null -> regionLabel(region, locale)
-            country.regions.isNotEmpty() -> stringResource(R.string.sheet_region_pick_note)
+            region != null -> zoneLabel(region, locale)
+            country.zones != null -> stringResource(R.string.sheet_region_pick_note)
             info.regionVaries -> stringResource(R.string.sheet_weather_varies)
             else -> null
         }
