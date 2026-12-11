@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings: personal vaccination checklist (device-only) -->
+    <string name="vaccines_title">Vaccinations</string>
+    <string name="vaccines_detail">Your own record, kept only on this device: not backed up, not exported, cleared by Delete everything. Not medical advice; ask a doctor or travel clinic which vaccines you need.</string>
+    <string name="vaccine_hepatitis_a">Hepatitis A</string>
+    <string name="vaccine_hepatitis_b">Hepatitis B</string>
+    <string name="vaccine_typhoid">Typhoid</string>
+    <string name="vaccine_yellow_fever">Yellow fever</string>
+    <string name="vaccine_rabies">Rabies</string>
+    <string name="vaccine_japanese_encephalitis">Japanese encephalitis</string>
+    <string name="vaccine_tick_borne_encephalitis">Tick-borne encephalitis (TBE)</string>
+    <string name="vaccine_meningococcal">Meningococcal disease</string>
+    <string name="vaccine_cholera">Cholera</string>
+    <string name="vaccine_polio">Polio</string>
+    <string name="vaccine_mmr">Measles, mumps, rubella (MMR)</string>
+    <string name="vaccine_tdap">Tetanus, diphtheria, pertussis</string>
+    <string name="vaccine_covid_19">COVID-19</string>
+    <string name="vaccine_influenza">Influenza</string>
+</resources>

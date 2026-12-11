@@ -32,6 +32,7 @@ import com.riedel.beyondborders.settings.Denominator
 import com.riedel.beyondborders.settings.PassportSlot
 import com.riedel.beyondborders.settings.ReviewState
 import com.riedel.beyondborders.settings.SettingsStore
+import com.riedel.beyondborders.settings.VaccineId
 import com.riedel.beyondborders.ui.UiText
 import com.riedel.beyondborders.ui.settings.ExpiryStatus
 import com.riedel.beyondborders.ui.settings.expiryStatus
@@ -348,6 +349,9 @@ class PlacesViewModel(
     val collapsedHeaders: StateFlow<Set<String>> = settings.collapsedHeaders
 
     val seenAchievements: StateFlow<Set<String>?> = settings.seenAchievements
+
+    /** The vaccines the user has ticked in Settings; device-only health data, read-only here. */
+    val vaccines: StateFlow<Set<VaccineId>> = settings.vaccines
 
     fun setSeenAchievements(ids: Set<String>) = settings.setSeenAchievements(ids)
 

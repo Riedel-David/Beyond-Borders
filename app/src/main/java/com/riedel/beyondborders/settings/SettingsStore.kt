@@ -219,6 +219,7 @@ class SettingsStore(context: Context) {
         _collapsedHeaders.value = emptySet()
         _seenAchievements.value = null
         _lastBackupAt.value = null
+        _vaccines.value = emptySet()
         // Not clear(): the review answer survives "Delete everything". The user has
         // already told us whether they want to be asked, and wiping the data is not a
         // reason to ask again.
@@ -354,6 +355,24 @@ class SettingsStore(context: Context) {
         prefs.edit { putStringSet(KEY_SEEN_ACHIEVEMENTS, ids) }
     }
 
+    /**
+     * Vaccines the user has ticked in Settings. Health data, so it stays on this device:
+     * the settings file is excluded from Auto Backup and device transfer (backup_rules.xml,
+     * data_extraction_rules.xml, guarded by BackupRulesTest), it is not in the JSON export
+     * or the staged cloud snapshot (both are built from the places only), and [resetAll]
+     * removes the key because it is not in [KEPT_KEYS]. Only Settings writes it; the
+     * country sheet reads it. No "empty means clean up" rule touches it.
+     */
+    private val _vaccines = MutableStateFlow(parseVaccines(prefs.getStringSet(KEY_VACCINES, null)))
+    val vaccines: StateFlow<Set<VaccineId>> = _vaccines.asStateFlow()
+
+    fun setVaccine(id: VaccineId, held: Boolean) {
+        val next = withVaccine(_vaccines.value, id, held)
+        _vaccines.value = next
+        // An empty set removes the key rather than leaving an empty entry behind.
+        prefs.edit { if (next.isEmpty()) remove(KEY_VACCINES) else putStringSet(KEY_VACCINES, encodeVaccines(next)) }
+    }
+
     fun setThemeMode(mode: ThemeMode) {
         _themeMode.value = mode
         prefs.edit { putString(KEY_THEME, mode.name) }
@@ -431,6 +450,7 @@ class SettingsStore(context: Context) {
         const val KEY_PARTNER_NATIONALITY = "partner_nationality"
         const val KEY_EXPIRY_PREFIX = "passport_expiry_"
         const val KEY_COLLAPSED_HEADERS = "collapsed_headers"
+        const val KEY_VACCINES = "vaccines_held"
         const val KEY_SEEN_ACHIEVEMENTS = "seen_achievements"
         const val KEY_LAST_BACKUP_AT = "last_backup_at"
         const val KEY_DEVICE_ID = "device_id"

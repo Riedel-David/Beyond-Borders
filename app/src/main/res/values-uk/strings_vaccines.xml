@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Machine-made draft: needs a proofread by a native speaker. -->
+<resources>
+    <!-- Settings: personal vaccination checklist (device-only) -->
+    <string name="vaccines_title">Щеплення</string>
+    <string name="vaccines_detail">Ваш особистий запис, зберігається лише на цьому пристрої: не потрапляє в резервну копію й експорт, видаляється функцією «Видалити все». Це не медична консультація; запитайте лікаря або центр медицини подорожей, які щеплення вам потрібні.</string>
+    <string name="vaccine_hepatitis_a">Гепатит A</string>
+    <string name="vaccine_hepatitis_b">Гепатит B</string>
+    <string name="vaccine_typhoid">Черевний тиф</string>
+    <string name="vaccine_yellow_fever">Жовта гарячка</string>
+    <string name="vaccine_rabies">Сказ</string>
+    <string name="vaccine_japanese_encephalitis">Японський енцефаліт</string>
+    <string name="vaccine_tick_borne_encephalitis">Кліщовий енцефаліт</string>
+    <string name="vaccine_meningococcal">Менінгококова інфекція</string>
+    <string name="vaccine_cholera">Холера</string>
+    <string name="vaccine_polio">Поліомієліт</string>
+    <string name="vaccine_mmr">Кір, паротит, краснуха (КПК)</string>
+    <string name="vaccine_tdap">Правець, дифтерія, кашлюк</string>
+    <string name="vaccine_covid_19">COVID-19</string>
+    <string name="vaccine_influenza">Грип</string>
+</resources>
