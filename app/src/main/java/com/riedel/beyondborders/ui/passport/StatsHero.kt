@@ -41,6 +41,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
+import com.riedel.beyondborders.ui.StampMark
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -88,7 +90,9 @@ internal fun StatsHero(
         R.string.stats_hero_description,
         stats.percent, stats.been, stats.total, rankTitle, rankProgress, badgesLine,
     )
-    val container = MaterialTheme.colorScheme.surfaceContainerHigh
+    // Experiment: a warm paper tint in light mode only; dark keeps the themed surface.
+    val light = MaterialTheme.colorScheme.background.luminance() > 0.5f
+    val container = if (light) Color(0xFFF4F1EA) else MaterialTheme.colorScheme.surfaceContainerHigh
     val onContainer = MaterialTheme.colorScheme.onSurfaceVariant
     // Lighter, calmer track that separates from the card in light, dark and pure-black.
     val track = MaterialTheme.colorScheme.surfaceContainerHighest
@@ -123,17 +127,20 @@ internal fun StatsHero(
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         if (flagCodes.isNotEmpty()) FlagStrip(flagCodes, Modifier.padding(bottom = 12.dp))
-        Box(Modifier.size(RingDiameter), contentAlignment = Alignment.Center) {
-            Ring(RingDiameter, RingStrokeWidth, animatedFraction(target, t.value), track, progress, progressEnd)
-            // Sized from dp, not sp: the ring interior is fixed, so the number inside it
-            // must not grow with the user's font scale. The count sits below instead.
-            Text(
-                stringResource(R.string.stats_hero_percent, animatedCount(stats.percent, t.value)),
-                style = MaterialTheme.typography.displaySmall,
-                fontSize = with(LocalDensity.current) { 36.dp.toSp() },
-                fontWeight = FontWeight.SemiBold,
-                color = progress,
-            )
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(RingDiameter), contentAlignment = Alignment.Center) {
+                Ring(RingDiameter, RingStrokeWidth, animatedFraction(target, t.value), track, progress, progressEnd)
+                // Sized from dp, not sp: the ring interior is fixed, so the number inside it
+                // must not grow with the user's font scale. The count sits below instead.
+                Text(
+                    stringResource(R.string.stats_hero_percent, animatedCount(stats.percent, t.value)),
+                    style = MaterialTheme.typography.displaySmall,
+                    fontSize = with(LocalDensity.current) { 36.dp.toSp() },
+                    fontWeight = FontWeight.SemiBold,
+                    color = progress,
+                )
+            }
+            StampMark("${stats.continentsTouched}/${stats.continents.size}", size = 84.dp, color = progressEnd, caption = stringResource(R.string.share_tile_continents))
         }
         Text(
             pluralStringResource(R.plurals.stats_hero_places, stats.total, stats.been, stats.total),
