@@ -114,6 +114,7 @@ internal fun LazyListScope.visaSection(
     wishlistOnly: Boolean,
     wishlistEmpty: Boolean,
     onWishlistOnly: (Boolean) -> Unit,
+    onNextTrip: () -> Unit,
     query: String,
     selectedCode: String?,
     onQuery: (String) -> Unit,
@@ -212,6 +213,12 @@ internal fun LazyListScope.visaSection(
                         selected = wishlistOnly,
                         onClick = { onWishlistOnly(!wishlistOnly) },
                         label = { Text(stringResource(R.string.places_visa_filter_wishlist)) },
+                    )
+                    // Opens a ranked view of the wishlist; see NextTripDialog for why not a sort.
+                    FilterChip(
+                        selected = false,
+                        onClick = onNextTrip,
+                        label = { Text(stringResource(R.string.next_trip_chip)) },
                     )
                 }
             }

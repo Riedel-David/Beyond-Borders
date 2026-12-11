@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="next_trip_chip">Nächste Reise</string>
+    <string name="next_trip_title">Nächste Reise</string>
+    <string name="next_trip_intro">Deine Wunschliste, sortiert nach Visaaufwand, Reisehinweisen der Regierungen und Wetter im gewählten Monat.</string>
+    <string name="next_trip_note">Eine grobe Reihenfolge aus Visaangaben, Reisehinweisen und durchschnittlichem Klima. Keine Sicherheitsbewertung.</string>
+    <string name="next_trip_empty">Setze Orte auf deine Wunschliste, um sie hier sortiert zu sehen.</string>
+    <string name="next_trip_prev_month">Früherer Monat</string>
+    <string name="next_trip_next_month">Späterer Monat</string>
+    <string name="next_trip_close">Schließen</string>
+    <string name="next_trip_adv_0">Normale Vorsichtsmaßnahmen</string>
+    <string name="next_trip_adv_1">Erhöhte Vorsicht</string>
+    <string name="next_trip_adv_2">Reise überdenken oder Gebiete meiden</string>
+    <string name="next_trip_adv_3">Von Reisen abgeraten</string>
+    <string name="next_trip_adv_none">Keine Reisehinweise vorhanden</string>
+    <string name="next_trip_fit_comfortable">Angenehm (%1$s)</string>
+    <string name="next_trip_fit_shoulder">Grenzwertig (%1$s)</string>
+    <string name="next_trip_fit_poor">Nicht angenehm (%1$s)</string>
+    <string name="next_trip_fit_none">Keine Klimadaten</string>
+</resources>

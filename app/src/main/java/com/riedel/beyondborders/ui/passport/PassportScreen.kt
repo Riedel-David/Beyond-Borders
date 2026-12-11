@@ -206,6 +206,7 @@ fun PassportScreen(
     // "nothing marked yet" appear and disappear together.
     val noMarks = stats.been == 0 && stats.wishlist == 0
     var showQuickAdd by rememberSaveable { mutableStateOf(false) }
+    var showNextTrip by rememberSaveable { mutableStateOf(false) }
     // Derived from an asset that is read once, so a flow would be a subscription to
     // something that never changes twice.
     val filters = remember(visa, secondVisa) { visaFilters(visa, secondVisa) }
@@ -381,6 +382,7 @@ fun PassportScreen(
                 wishlistOnly = wishlistOnly,
                 wishlistEmpty = statuses.values.none { it == PlaceStatus.WISHLIST },
                 onWishlistOnly = viewModel::setWishlistOnly,
+                onNextTrip = { showNextTrip = true },
                 query = query,
                 // The same selection the map's card uses. Sharing it is what makes a
                 // row you opened here the country still selected when you switch to
@@ -543,6 +545,11 @@ fun PassportScreen(
         )
     }
     if (showQuickAdd) QuickAddDialog(viewModel, onDismiss = { showQuickAdd = false })
+    if (showNextTrip) NextTripDialog(
+        wishlist = places.filter { statuses[it.code] == PlaceStatus.WISHLIST },
+        requirementOf = { viewModel.combinedRequirementOf(it)?.winner },
+        onDismiss = { showNextTrip = false },
+    )
     }
 }
 
