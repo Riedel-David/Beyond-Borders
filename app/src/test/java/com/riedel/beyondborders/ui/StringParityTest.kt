@@ -78,6 +78,7 @@ class StringParityTest {
     /** Per-language additions: loanwords and cognates that happen to match English there. */
     private val sameInLanguage = mapOf(
         "de" to setOf(
+            "settings_units_imperial", // "Imperial (°F, in)" reads the same
             "settings_denominator_un_bare", "settings_denominator_un", // "UN" / "%1$d UN"
             "settings_theme_system", "settings_base_sand", "rank_globetrotter", "rank_wanderer",
             "widget_cfg_background_transparent",
@@ -85,6 +86,7 @@ class StringParityTest {
             "geo_group_benelux", "geo_group_maghreb", "geo_group_indochina",
         ),
         "es" to setOf(
+            "settings_units_imperial", // "Imperial (°F, in)" reads the same
             "geo_group_benelux", "geo_group_indochina", // proper nouns
             "geo_continent_asia", "geo_region_melanesia", "geo_region_micronesia", // spelled the same in Spanish
             "visa_category_e_visa", // "eVisa" is the official label
@@ -97,10 +99,12 @@ class StringParityTest {
             "settings_hue_rose", "settings_hue_violet", "visa_licence_link", // spelled the same in French
         ),
         "pt" to setOf(
+            "settings_units_imperial", // "Imperial (°F, in)" reads the same
             "geo_continent_oceania", "geo_group_benelux", "geo_group_indochina", "passport_status_chip_desc",
             "settings_about_backup_title", // same word in Portuguese
         ),
         "pt-rPT" to setOf(
+            "settings_units_imperial", // "Imperial (°F, in)" reads the same
             "geo_continent_oceania", "geo_group_benelux", "geo_group_indochina", "passport_status_chip_desc",
             "settings_about_backup_title",
         ),

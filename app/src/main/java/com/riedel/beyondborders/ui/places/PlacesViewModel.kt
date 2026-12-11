@@ -352,6 +352,7 @@ class PlacesViewModel(
 
     /** The vaccines the user has ticked in Settings; device-only health data, read-only here. */
     val vaccines: StateFlow<Set<VaccineId>> = settings.vaccines
+    val unitSystem: StateFlow<com.riedel.beyondborders.settings.UnitSystem> = settings.unitSystem
 
     fun setSeenAchievements(ids: Set<String>) = settings.setSeenAchievements(ids)
 
