@@ -69,7 +69,7 @@
     <string name="settings_hue_violet">Violet</string>
     <string name="settings_hue_amber">Ambre</string>
 
-    <string name="settings_counting_title">Comptage des lieux</string>
+    <string name="settings_counting_title">Ce qui compte pour 100 %</string>
     <string name="settings_counting_detail">Le total utilisé par l\'onglet Passeport.</string>
     <string name="settings_denominator_all">Tous les %1$d</string>
     <string name="settings_denominator_un">%1$d ONU</string>
@@ -83,7 +83,7 @@
     <string name="settings_base_slate">Ardoise</string>
     <string name="settings_base_sand">Sable</string>
 
-    <string name="settings_data_title">Tes données de voyage</string>
+    <string name="settings_data_title">Sauvegarde</string>
     <string name="settings_export">Exporter</string>
     <string name="settings_import">Importer</string>
     <string name="settings_data_detail">Exporte un fichier JSON. À l\'import, l\'entrée la plus récente de chaque lieu est conservée.</string>
@@ -91,7 +91,7 @@
     <string name="settings_last_backup_never">Dernière sauvegarde : jamais</string>
     <string name="settings_restore_button">Restaurer depuis la sauvegarde d\'Android</string>
     <string name="settings_restore_detail">Un instantané de tes lieux issu de la sauvegarde d\'Android. La restauration le fusionne, comme un import.</string>
-    <string name="settings_visa_title">Mises à jour des données</string>
+    <string name="settings_visa_title">Visas et conseils</string>
     <string name="settings_visa_detail">Télécharge de petits fichiers publics depuis GitHub ; rien sur toi n\'est envoyé. Le commutateur règle la vérification automatique hebdomadaire (réseau sans limite de données uniquement). « Vérifier maintenant » met toujours tout à jour, sur n\'importe quelle connexion.</string>
     <string name="settings_visa_checking">Vérification…</string>
     <string name="settings_visa_result_current">Tout est déjà à jour.</string>
@@ -134,7 +134,7 @@
         <item quantity="other">%d lignes illisibles</item>
     </plurals>
 
-    <string name="settings_danger_title">Zone de danger</string>
+    <string name="settings_danger_title">Supprimer les données</string>
     <string name="settings_danger_detail">Irréversible. Exporte d\'abord une sauvegarde.</string>
     <string name="settings_delete_everything">Tout supprimer</string>
     <string name="settings_delete_confirm_title">Tout supprimer ?</string>
@@ -269,4 +269,14 @@
     <string name="settings_expiry_renew">À renouveler</string>
     <string name="settings_expiry_clear">Supprimer la date</string>
     <string name="settings_expiry_title">Expiration du passeport</string>
+    <string name="settings_group_me">Moi</string>
+    <string name="settings_group_look">Aspect</string>
+    <string name="settings_group_data">Données</string>
+    <string name="settings_advanced_title">Avancé</string>
+    <string name="settings_passport_more">Plus d\'options de passeport</string>
+    <plurals name="settings_extras_set">
+        <item quantity="one">%1$d défini</item>
+        <item quantity="many">%1$d définis</item>
+        <item quantity="other">%1$d définis</item>
+    </plurals>
 </resources>

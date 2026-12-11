@@ -69,7 +69,7 @@
     <string name="settings_hue_violet">Violett</string>
     <string name="settings_hue_amber">Bernstein</string>
 
-    <string name="settings_counting_title">Orte zählen</string>
+    <string name="settings_counting_title">Was als 100 % zählt</string>
     <string name="settings_counting_detail">Wogegen der Reisepass-Tab zählt.</string>
     <string name="settings_denominator_all">Alle %1$d</string>
     <string name="settings_denominator_un">%1$d UN</string>
@@ -83,7 +83,7 @@
     <string name="settings_base_slate">Schiefer</string>
     <string name="settings_base_sand">Sand</string>
 
-    <string name="settings_data_title">Reisedaten</string>
+    <string name="settings_data_title">Sicherung &amp; Wiederherstellung</string>
     <string name="settings_export">Exportieren</string>
     <string name="settings_import">Importieren</string>
     <string name="settings_data_detail">Exportiert eine JSON-Datei. Beim Import gilt pro Ort der neuere Eintrag.</string>
@@ -91,7 +91,7 @@
     <string name="settings_last_backup_never">Letzte Sicherung: nie</string>
     <string name="settings_restore_button">Aus Android-Sicherung wiederherstellen</string>
     <string name="settings_restore_detail">Ein Schnappschuss deiner Orte aus Androids Backup. Die Wiederherstellung führt ihn zusammen, wie ein Import.</string>
-    <string name="settings_visa_title">Daten-Updates</string>
+    <string name="settings_visa_title">Visa &amp; Reisehinweise</string>
     <string name="settings_visa_detail">Lädt kleine öffentliche Dateien von GitHub; nichts über dich wird gesendet. Der Schalter steuert die wöchentliche automatische Prüfung (nur im nicht getakteten Netz). „Jetzt prüfen“ aktualisiert immer alles, über jede Verbindung.</string>
     <string name="settings_visa_checking">Prüfe …</string>
     <string name="settings_visa_result_current">Alles ist bereits aktuell.</string>
@@ -131,7 +131,7 @@
         <item quantity="other">%d Zeilen konnten nicht gelesen werden</item>
     </plurals>
 
-    <string name="settings_danger_title">Gefahrenzone</string>
+    <string name="settings_danger_title">Daten löschen</string>
     <string name="settings_danger_detail">Nicht rückgängig zu machen. Vorher eine Sicherung exportieren.</string>
     <string name="settings_delete_everything">Alles löschen</string>
     <string name="settings_delete_confirm_title">Alles löschen?</string>
@@ -258,4 +258,13 @@
     <string name="settings_expiry_renew">Erneuern</string>
     <string name="settings_expiry_clear">Datum entfernen</string>
     <string name="settings_expiry_title">Ablauf des Passes</string>
+    <string name="settings_group_me">Ich</string>
+    <string name="settings_group_look">Aussehen</string>
+    <string name="settings_group_data">Daten</string>
+    <string name="settings_advanced_title">Erweitert</string>
+    <string name="settings_passport_more">Weitere Pass-Optionen</string>
+    <plurals name="settings_extras_set">
+        <item quantity="one">%1$d gesetzt</item>
+        <item quantity="other">%1$d gesetzt</item>
+    </plurals>
 </resources>
