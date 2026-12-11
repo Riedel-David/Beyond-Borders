@@ -17,7 +17,21 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import android.provider.Settings
+import kotlin.math.roundToInt
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -37,7 +51,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.riedel.beyondborders.R
 import com.riedel.beyondborders.data.place.Place
@@ -46,12 +59,11 @@ import com.riedel.beyondborders.ui.asString
 import com.riedel.beyondborders.ui.map.rememberPlaceFlag
 import com.riedel.beyondborders.ui.places.TravelStats
 
-/** One-line tweakable: the rings are drawn at these sizes regardless of how the rest
+/** One-line tweakable: the ring is drawn at these sizes regardless of how the rest
  * of the screen reflows, so a phone-in-hand adjustment is a single number here. */
 private val RingDiameter = 168.dp
 private val RingStrokeWidth = 14.dp
-private val SmallRingDiameter = 56.dp
-private val SmallRingStrokeWidth = 5.dp
+private const val CountUpMillis = 900
 
 /**
  * The top of the Stats screen: the share of the world visited as a ring, the
@@ -81,6 +93,20 @@ internal fun StatsHero(
     // Lighter, calmer track that separates from the card in light, dark and pure-black.
     val track = MaterialTheme.colorScheme.surfaceContainerHighest
     val progress = MaterialTheme.colorScheme.primary
+    val progressEnd = MaterialTheme.colorScheme.tertiary
+    val target = (stats.percent / 100f).coerceIn(0f, 1f)
+    // 0 -> 1 on the first show of a visit. With animations off in the system settings (the
+    // animator scale is the "remove animations" switch) or once played, it starts at 1 so not
+    // even one empty frame is drawn. Saveable, so a rotation or a re-entry does not replay it.
+    val ms = countUpMillis(Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f))
+    var played by rememberSaveable { mutableStateOf(false) }
+    val t = remember { Animatable(if (countUpStartsDone(played, ms)) 1f else 0f) }
+    LaunchedEffect(stats.percent) {
+        if (countUpStartsDone(played, ms)) t.snapTo(1f) else {
+            played = true
+            t.animateTo(1f, tween(ms, easing = FastOutSlowInEasing))
+        }
+    }
 
     Column(
         modifier
@@ -88,6 +114,8 @@ internal fun StatsHero(
             // clearAndSetSemantics so the Canvases underneath aren't also announced.
             .clearAndSetSemantics {
                 contentDescription = description
+                // The ring is Canvas-only; this is what makes it a progress bar to TalkBack.
+                progressBarRangeInfo = ProgressBarRangeInfo(target, 0f..1f)
             }
             .background(container, RoundedCornerShape(20.dp))
             .padding(horizontal = 16.dp, vertical = 20.dp),
@@ -96,11 +124,11 @@ internal fun StatsHero(
     ) {
         if (flagCodes.isNotEmpty()) FlagStrip(flagCodes, Modifier.padding(bottom = 12.dp))
         Box(Modifier.size(RingDiameter), contentAlignment = Alignment.Center) {
-            Ring(RingDiameter, RingStrokeWidth, stats.percent / 100f, track, progress)
+            Ring(RingDiameter, RingStrokeWidth, animatedFraction(target, t.value), track, progress, progressEnd)
             // Sized from dp, not sp: the ring interior is fixed, so the number inside it
             // must not grow with the user's font scale. The count sits below instead.
             Text(
-                stringResource(R.string.stats_hero_percent, stats.percent),
+                stringResource(R.string.stats_hero_percent, animatedCount(stats.percent, t.value)),
                 style = MaterialTheme.typography.displaySmall,
                 fontSize = with(LocalDensity.current) { 36.dp.toSp() },
                 fontWeight = FontWeight.SemiBold,
@@ -127,29 +155,19 @@ internal fun StatsHero(
             color = onContainer,
             textAlign = TextAlign.Center,
         )
-        Row(
-            Modifier.padding(top = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            val fraction = if (badgesTotal == 0) 0f else badgesUnlocked.toFloat() / badgesTotal
-            Ring(SmallRingDiameter, SmallRingStrokeWidth, fraction, track, progress)
-            // fill = false: the ring keeps its room and the row stays as narrow as its text, so
-            // a long translation wraps inside a centred row instead of hugging the left edge.
-            Text(
-                badgesLine,
-                style = MaterialTheme.typography.bodyMedium,
-                color = onContainer,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.weight(1f, fill = false),
-            )
-        }
+        Text(
+            badgesLine,
+            style = MaterialTheme.typography.bodyMedium,
+            color = onContainer,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 16.dp),
+        )
     }
 }
 
-/** A full track plus a [fraction]-sweep arc starting at twelve o'clock. */
+/** A full track plus a [fraction]-sweep arc from twelve o'clock, azure fading to teal along the arc. */
 @Composable
-private fun Ring(diameter: Dp, strokeWidth: Dp, fraction: Float, track: Color, progress: Color) {
+private fun Ring(diameter: androidx.compose.ui.unit.Dp, strokeWidth: androidx.compose.ui.unit.Dp, fraction: Float, track: Color, start: Color, end: Color) {
     Canvas(Modifier.size(diameter)) {
         val strokePx = strokeWidth.toPx()
         val d = size.minDimension - strokePx
@@ -157,8 +175,56 @@ private fun Ring(diameter: Dp, strokeWidth: Dp, fraction: Float, track: Color, p
         val arcSize = Size(d, d)
         val stroke = Stroke(width = strokePx, cap = StrokeCap.Round)
         drawArc(track, -90f, 360f, false, topLeft, arcSize, style = stroke)
-        if (fraction > 0f) drawArc(progress, -90f, 360f * fraction.coerceAtMost(1f), false, topLeft, arcSize, style = stroke)
+        if (fraction > 0f) {
+            // Butt caps for the gradient arc: a round cap overshoots the arc's start, and a
+            // sweep gradient sampled before its first stop wraps round to the END colour.
+            // The rounded ends are two separate dots in the colours of the first and last stop.
+            rotate(-90f, center) {
+                val stops = sweepStops(fraction)
+                drawArc(
+                    Brush.sweepGradient(
+                        colorStops = arrayOf(stops[0] to start, stops[1] to end, stops[2] to end),
+                        center = center,
+                    ),
+                    0f, sweepDegrees(fraction), false, topLeft, arcSize,
+                    style = Stroke(width = strokePx, cap = StrokeCap.Butt),
+                )
+            }
+            val r = d / 2f
+            drawCircle(arcColorAt(0f, fraction, start, end), strokePx / 2f, capCenter(center, r, 0f))
+            drawCircle(arcColorAt(fraction, fraction, start, end), strokePx / 2f, capCenter(center, r, sweepDegrees(fraction)))
+        }
     }
+}
+
+/** Colour of the arc at [position] (fraction of the full circle) when it spans [arcFraction]: [start] at 0, [end] at its tip. */
+internal fun arcColorAt(position: Float, arcFraction: Float, start: Color, end: Color): Color =
+    lerp(start, end, if (arcFraction <= 0f) 0f else (position / arcFraction).coerceIn(0f, 1f))
+
+/** Centre of the end-cap dot [sweep] degrees clockwise from twelve o'clock on a circle of [radius]. */
+internal fun capCenter(center: Offset, radius: Float, sweep: Float): Offset {
+    val a = Math.toRadians((sweep - 90f).toDouble())
+    return Offset(center.x + radius * Math.cos(a).toFloat(), center.y + radius * Math.sin(a).toFloat())
+}
+
+/** Length of the animation in ms for a system animator [scale]; 0 means "do not animate". */
+internal fun countUpMillis(scale: Float): Int = if (scale <= 0f) 0 else (CountUpMillis * scale.coerceAtMost(3f)).roundToInt()
+
+/** True when the ring should be drawn complete at once: already played, or animation is off. */
+internal fun countUpStartsDone(played: Boolean, millis: Int): Boolean = played || millis == 0
+
+/** The arc fraction drawn at animation time [t] (0..1) for a final [target] fraction. */
+internal fun animatedFraction(target: Float, t: Float): Float = target.coerceIn(0f, 1f) * t.coerceIn(0f, 1f)
+
+/** The percent shown at animation time [t]; reaches [percent] exactly at t = 1. */
+internal fun animatedCount(percent: Int, t: Float): Int = (percent * t.coerceIn(0f, 1f)).roundToInt()
+
+internal fun sweepDegrees(fraction: Float): Float = 360f * fraction.coerceIn(0f, 1f)
+
+/** Gradient stop positions (0..1 around the full circle) for an arc of [fraction]: start, arc end, closing. */
+internal fun sweepStops(fraction: Float): FloatArray {
+    val f = fraction.coerceIn(0.001f, 1f)
+    return floatArrayOf(0f, f, 1f)
 }
 
 private const val HeroFlagCount = 6
