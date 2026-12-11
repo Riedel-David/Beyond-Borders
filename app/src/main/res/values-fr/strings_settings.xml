@@ -172,6 +172,17 @@
     <string name="settings_source_us">Département d\'État américain (domaine public)</string>
     <string name="settings_source_uk">Foreign, Commonwealth &amp; Development Office britannique. Contains public sector information licensed under the Open Government Licence v3.0.</string>
     <string name="settings_source_de">Reise- und Sicherheitshinweise: Auswärtiges Amt. Affichés : niveau d\'alerte, libellé court, date et jusqu\'à trois de ses propres phrases déconseillant de voyager, citées mot pour mot.</string>
+    <string name="settings_source_climate">Climat</string>
+    <string name="settings_source_climate_body">Climatic Research Unit, University of East Anglia : CRU-CY et CRU TS v4.10, moyennes 1991-2020 ; limites des régions de Natural Earth (domaine public). Base de données sous Open Database License 1.0, contenus sous Database Contents License 1.0.</string>
+    <string name="settings_source_facts">Données par pays</string>
+    <string name="settings_source_facts_body">Fuseaux horaires : base tz de l’IANA (domaine public). Devises et langues : Unicode CLDR, Copyright Unicode, Inc. (Unicode License v3). Numéros d’urgence, prises, sens de circulation, indicatifs : Wikidata (CC0). Jours fériés : python-holidays (MIT).</string>
+    <string name="settings_source_entry">Liens d’entrée</string>
+    <string name="settings_source_entry_body">Adresses web uniquement, issues des conseils aux voyageurs du FCDO britannique (contains public sector information licensed under the Open Government Licence v3.0), de Wikipédia en anglais (CC BY-SA 4.0) et de Wikidata (CC0).</string>
+    <string name="settings_source_vaccines">Conseils vaccinaux</string>
+    <string name="settings_source_vaccines_body">UKHSA TravelHealthPro. Contains public sector information licensed under the Open Government Licence v3.0. Adapté en catégories générales ; aucun soutien de l’UKHSA n’est sous-entendu. Ne constitue pas un avis médical.</string>
+    <string name="settings_notices_full">Mentions complètes</string>
+    <string name="settings_notices_unicode">Texte de la licence Unicode</string>
+    <string name="settings_notices_unavailable">Le texte n’a pas pu être lu.</string>
     <string name="settings_licence_libraries">Bibliothèques</string>
 
     <!-- Backup transfer results -->

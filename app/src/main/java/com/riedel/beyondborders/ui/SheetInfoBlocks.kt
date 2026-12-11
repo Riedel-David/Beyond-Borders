@@ -26,6 +26,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -106,12 +107,17 @@ private fun bandColor(band: TempBand, dark: Boolean): Color = when (band) {
 }
 
 @Composable
-internal fun WeatherBlock(country: WeatherInfo, code: String, unit: UnitSystem) {
+internal fun WeatherBlock(country: WeatherInfo, code: String, unit: UnitSystem, onRegionSelected: (Boolean) -> Unit = {}) {
     // The chosen region's key, per place: keyed on the code so a new place starts on "Whole country",
     // and never persisted. Choosing the region that is already chosen writes an equal value, which is
     // the intended no-op; a place change is a new key, not a new value, so it cannot be swallowed.
     var regionKey by rememberSaveable(code) { mutableStateOf<String?>(null) }
     val region = selectedRegion(code, regionKey, country.regions)
+    // The footer credits CRU TS, not the country file, once a region's numbers are on screen; it
+    // lives outside this block, so the choice is reported up and cleared when the block leaves.
+    val picked = region != null
+    LaunchedEffect(picked) { onRegionSelected(picked) }
+    DisposableEffect(Unit) { onDispose { onRegionSelected(false) } }
     val info = remember(country, region) { weatherDataFor(country, region) }
     val locale = LocalConfiguration.current.locales[0]
     val months = remember(locale) { (1..12).map { Month.of(it).getDisplayName(TextStyle.NARROW, locale) } }

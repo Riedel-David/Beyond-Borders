@@ -12,7 +12,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -20,6 +26,8 @@ import androidx.compose.ui.unit.dp
 import com.riedel.beyondborders.R
 import com.riedel.beyondborders.ui.UiText
 import com.riedel.beyondborders.ui.asString
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 // Licence names are proper nouns and stay as plain text; only the headings and the two
 // bodies that are sentences are resources.
@@ -37,6 +45,9 @@ private val LICENCE_LINES = listOf(
 // One data source: a heading, what it is, and the pages a reader can open to check it. Link
 // texts are host names and licence names, so they stay plain text like the licence names above.
 private class SourceEntry(val label: UiText?, val body: UiText, val links: List<Pair<String, String>>)
+
+private val OGL_LINK =
+    "Open Government Licence v3.0" to "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/"
 
 // The Auswärtiges Amt line is its required attribution, so its first sentence is the AA's own
 // wording in every language, and the app says plainly that it shows only the warning status.
@@ -71,6 +82,40 @@ private val SOURCE_ENTRIES = listOf(
         null,
         UiText.Res(R.string.settings_source_de),
         listOf("auswaertiges-amt.de" to "https://www.auswaertiges-amt.de/de/service/laender"),
+    ),
+    SourceEntry(
+        UiText.Res(R.string.settings_source_climate),
+        UiText.Res(R.string.settings_source_climate_body),
+        listOf(
+            "crudata.uea.ac.uk/cru/data/hrg" to "https://crudata.uea.ac.uk/cru/data/hrg/",
+            "ODbL 1.0" to "https://opendatacommons.org/licenses/odbl/1-0/",
+            "DbCL 1.0" to "https://opendatacommons.org/licenses/dbcl/1-0/",
+        ),
+    ),
+    SourceEntry(
+        UiText.Res(R.string.settings_source_facts),
+        UiText.Res(R.string.settings_source_facts_body),
+        listOf(
+            "Unicode License v3" to "https://www.unicode.org/license.txt",
+            "Wikidata (CC0 1.0)" to "https://www.wikidata.org/wiki/Wikidata:Licensing",
+            "python-holidays (MIT)" to "https://github.com/vacanza/holidays",
+        ),
+    ),
+    SourceEntry(
+        UiText.Res(R.string.settings_source_entry),
+        UiText.Res(R.string.settings_source_entry_body),
+        listOf(
+            OGL_LINK,
+            "CC BY-SA 4.0" to "https://creativecommons.org/licenses/by-sa/4.0/",
+        ),
+    ),
+    SourceEntry(
+        UiText.Res(R.string.settings_source_vaccines),
+        UiText.Res(R.string.settings_source_vaccines_body),
+        listOf(
+            "travelhealthpro.org.uk" to "https://travelhealthpro.org.uk/",
+            OGL_LINK,
+        ),
     ),
 )
 
@@ -111,6 +156,10 @@ internal fun ReportProblemLink() {
 
 @Composable
 internal fun LicencesDialog(onDismiss: () -> Unit) {
+    // The bundled notices are shown in a second dialog on top of this one, so the full texts are
+    // readable offline instead of only as a pointer to the repository.
+    var notice by remember { mutableStateOf<BundledNotice?>(null) }
+    notice?.let { NoticeTextDialog(it) { notice = null } }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.settings_licences_title)) },
@@ -137,6 +186,14 @@ internal fun LicencesDialog(onDismiss: () -> Unit) {
                         )
                         entry.links.forEach { (text, url) -> SourceLink(text, url) }
                     }
+                    TextButton(
+                        onClick = { notice = BundledNotice.FULL },
+                        modifier = Modifier.offset(x = (-12).dp),
+                    ) { Text(stringResource(R.string.settings_notices_full)) }
+                    TextButton(
+                        onClick = { notice = BundledNotice.UNICODE },
+                        modifier = Modifier.offset(x = (-12).dp),
+                    ) { Text(stringResource(R.string.settings_notices_unicode)) }
                     Text(
                         stringResource(R.string.settings_licences_heading),
                         style = MaterialTheme.typography.titleSmall,
@@ -168,5 +225,36 @@ internal fun PrivacyPolicyLink() {
     NavRow(
         title = stringResource(R.string.settings_privacy_policy),
         onClick = { runCatching { uriHandler.openUri("$REPO_URL/blob/main/docs/PRIVACY.md") } },
+    )
+}
+
+private enum class BundledNotice(val asset: String, val title: Int) {
+    FULL("licenses/THIRD_PARTY_NOTICES.txt", R.string.settings_notices_full),
+    UNICODE("licenses/UNICODE_LICENSE.txt", R.string.settings_notices_unicode),
+}
+
+// The text is a bundled asset (a few tens of KB), read off the main thread on first show. A read
+// that fails shows a short message rather than an empty dialog.
+@Composable
+private fun NoticeTextDialog(which: BundledNotice, onDismiss: () -> Unit) {
+    val assets = LocalContext.current.assets
+    val text by produceState<String?>(null, which) {
+        value = withContext(Dispatchers.IO) {
+            runCatching { assets.open(which.asset).bufferedReader().use { it.readText() } }.getOrNull() ?: ""
+        }
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(which.title)) },
+        text = {
+            SelectionContainer {
+                Text(
+                    text?.ifEmpty { stringResource(R.string.settings_notices_unavailable) } ?: "",
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                )
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.settings_licences_close)) } },
     )
 }
