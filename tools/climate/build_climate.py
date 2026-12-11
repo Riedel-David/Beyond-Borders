@@ -12,6 +12,14 @@ Fails closed, like tools/visa/build_visa.py and tools/advisory/build_advisory.py
 the name mapping or any sanity check fails, nothing is written and the exit code is non-zero, so
 the file on disk is always either the previous good one or a new good one. Python stdlib only.
 
+Each country is also checked against the CRU TS grid CRU-CY is averaged from: the cos(latitude)-
+weighted mean of the grid cells inside the country's Natural Earth admin-1 union (the method of
+climate_regions.json, shared in climate_grid.py). A country whose CRU-CY figure differs from that
+by more than 2.0 C in annual mean temperature, or by more than max(25%, 60 mm) in annual
+precipitation, is dropped and reported: the app shows nothing for it rather than a figure that
+contradicts the grid (Nepal: 9.9 C against 15.0 C). The grid download is shared with
+build_regions.py through --cache-dir (the workflow passes one), so it is fetched once.
+
 Territories CRU has no file for stay absent from the output. Nothing is borrowed from a
 neighbour or invented; the app must show no climate section for them.
 """
@@ -21,14 +29,18 @@ import json
 import os
 import re
 import sys
-import time
-import urllib.error
-import urllib.request
+import tempfile
 
-ROOT_URL = "https://crudata.uea.ac.uk/cru/data/hrg/"
+# python3 -I leaves this script's own directory off sys.path; the shared module sits beside it.
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import climate_grid as cg  # noqa: E402
+from climate_grid import BuildError, ROOT_URL  # noqa: E402
+
 USER_AGENT = "BeyondBorders-climate-build (+https://github.com/Riedel-David/Beyond-Borders)"
 FIRST_YEAR, LAST_YEAR = 1991, 2020  # WMO normals period; 30 complete years
 SCHEMA = 1
+LICENCE_URI = {"ODbL": "https://opendatacommons.org/licenses/odbl/1-0/",
+               "DbCL": "https://opendatacommons.org/licenses/dbcl/1-0/"}
 MONTHS = ("JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC")
 
 # A country mean says little when the country spans very different climates (r3 audit: USA,
@@ -157,23 +169,15 @@ SPOT_CHECKS = (
 TEMP_RANGE = (-60.0, 45.0)    # country-level monthly mean, degrees C
 PRECIP_RANGE = (0.0, 1500.0)  # country-level monthly mean, mm
 MIN_PLACES = 200              # 223 of 252 today; far fewer means a broken download, not a change
-
-
-class BuildError(Exception):
-    pass
-
-
-def http_get(url, retries=3):
-    last = None
-    for attempt in range(retries):
-        try:
-            req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-            with urllib.request.urlopen(req, timeout=60) as r:
-                return r.read().decode("ascii", "replace")
-        except (urllib.error.URLError, OSError) as e:
-            last = e
-            time.sleep(2 * (attempt + 1))
-    raise BuildError(f"download failed: {url}: {last}")
+# The grid check. More than MAX_DROPPED disagreeing countries means the join or the grid is
+# broken, not CRU-CY (two today, Nepal and Bhutan); a REQUIRED country can never be dropped;
+# fewer than MIN_CHECKED checked countries (186 today) means the check did not really run.
+MAX_DROPPED = 6
+MIN_CHECKED = 150
+MIN_COVERAGE = 0.85      # share of land cells that must land in some admin-1 unit
+MIN_UNITS = 3000         # 4577 named admin-1 units today; fewer means a wrong or truncated file
+REQUIRED = ("TH", "VN", "CL", "US", "RU", "BR", "AU", "IN", "CN", "ID", "MX", "CA", "ZA", "KE", "MY",
+            "DE", "FR", "GB", "JP", "NO", "MA")
 
 
 def _links(html):
@@ -313,8 +317,42 @@ def sanity(out, spot_checks):
         _spot(out, *chk)
 
 
-def build(places, fetch=http_get, spot_checks=SPOT_CHECKS, log=print):
-    """Returns (document dict, report lines). Raises BuildError; never writes anything."""
+def grid_check(out, grid):
+    """Drop the countries whose CRU-CY figure contradicts the grid. Returns (dropped, unchecked).
+
+    grid: {code: {"t": annual C, "p": annual mm, "cells": n}} from climate_grid.country_grid_means.
+    dropped: {code: (CRU-CY C, CRU-CY mm, grid C, grid mm, cells, reason)}. A country with no grid
+    cell inside its borders (a small island) cannot be compared and is kept, listed as unchecked.
+    """
+    dropped, unchecked, checked = {}, [], 0
+    for code in sorted(out):
+        g = grid.get(code)
+        if g is None:
+            unchecked.append(code)
+            continue
+        checked += 1
+        ct, cp = sum(out[code]["t"]) / 120.0, float(sum(out[code]["p"]))
+        why = cg.disagreement(g["t"], g["p"], ct, cp)
+        if why:
+            dropped[code] = (ct, cp, g["t"], g["p"], g["cells"], why)
+    if checked < MIN_CHECKED:
+        raise BuildError(f"the grid check ran on only {checked} countries (need {MIN_CHECKED}): "
+                         "the grid or the polygon join is broken")
+    must = sorted(c for c in dropped if c in REQUIRED)
+    if must:
+        raise BuildError("required countries disagree with the grid, not dropping them: "
+                         + "; ".join(f"{c}: {dropped[c][5]}" for c in must))
+    if len(dropped) > MAX_DROPPED:
+        raise BuildError(f"{len(dropped)} countries disagree with the grid (more than {MAX_DROPPED}: "
+                         "a broken join, not CRU-CY): " + " ".join(sorted(dropped)))
+    return dropped, unchecked
+
+
+def build(places, grid, fetch, spot_checks=SPOT_CHECKS, log=print):
+    """Returns (document dict, report lines). Raises BuildError; never writes anything.
+
+    grid: the country means from the CRU TS grid (see grid_check); a build without it cannot run.
+    """
     version, stamp, base = discover(fetch)
     as_of = stamp_to_date(stamp)
     listing = {}
@@ -352,6 +390,11 @@ def build(places, fetch=http_get, spot_checks=SPOT_CHECKS, log=print):
             row["regionVaries"] = True
         out[code] = row
     sanity(out, spot_checks)
+    dropped, unchecked = grid_check(out, grid)
+    for code in dropped:
+        del out[code]
+    if len(out) < MIN_PLACES:
+        raise BuildError(f"only {len(out)} places left after the grid check (need {MIN_PLACES})")
 
     doc = {
         "schema": SCHEMA,
@@ -364,19 +407,28 @@ def build(places, fetch=http_get, spot_checks=SPOT_CHECKS, log=print):
             "variables": {"t": "mean temperature, tenths of a degree Celsius, January to December",
                           "p": "precipitation, millimetres per month, January to December"},
         },
-        "attribution": "Climatic Research Unit, University of East Anglia",
+        "attribution": "Climatic Research Unit, University of East Anglia. This file is a derivative "
+                       "database of CRU data made available under the Open Database License 1.0; "
+                       "share-alike applies to the database and to any derivative database.",
         "licence": "Open Database License (database), Database Contents License (contents)",
+        "licenceUri": dict(LICENCE_URI),
         "citation": "Harris, I., Osborn, T.J., Jones, P., Lister, D. (2020) Version 4 of the CRU TS "
                     "monthly high-resolution gridded multivariate climate dataset. Sci Data 7, 109.",
         "places": out,
     }
     report = [
         f"CRU-CY v{version} (built {as_of}), normals {FIRST_YEAR}-{LAST_YEAR}",
-        f"places with data: {len(out)} of {len(places)}",
+        f"places with data: {len(out)} of {len(places)} ({len(dropped)} dropped by the grid check)",
         f"places without data (accepted): {len(absent)}: {' '.join(absent)}",
         f"regionVaries: {sum(1 for r in out.values() if r.get('regionVaries'))}: "
         + " ".join(sorted(c for c, r in out.items() if r.get("regionVaries"))),
     ]
+    report.append(f"grid check: {len(grid)} countries with grid cells, "
+                  f"{len(out) + len(dropped) - len(unchecked)} compared, {len(unchecked)} without a cell "
+                  f"inside their borders (kept, unchecked): {' '.join(unchecked)}")
+    for code, (ct, cp, gt, gp, n, why) in sorted(dropped.items()):
+        report.append(f"WARNING dropped: disagrees with the grid: {code} CRU-CY {ct:.1f} C / {cp:.0f} mm, "
+                      f"grid {gt:.1f} C / {gp:.0f} mm ({n} cells)")
     if unmapped:
         report.append(f"WARNING CRU entries neither mapped nor listed as unused ({len(unmapped)}): "
                       + " ".join(unmapped))
@@ -394,21 +446,50 @@ def write_atomic(path, text):
     os.replace(tmp, path)
 
 
+def grid_means(places, geo, land, readers):
+    """Country means over the grid cells inside each country's admin-1 union (see climate_grid)."""
+    regions, _ = cg.load_regions(geo, {p["code"] for p in places})
+    if len(regions) < MIN_UNITS:
+        raise BuildError(f"only {len(regions)} admin-1 units (need {MIN_UNITS}): wrong or truncated file")
+    members, nearest, acc_t, acc_p, owner = cg.compute(regions, land, readers)
+    covered = sum(1 for c in land if c in owner) / len(land)
+    if covered < MIN_COVERAGE:
+        raise BuildError(f"only {covered:.0%} of land cells fall inside a region (need {MIN_COVERAGE:.0%})")
+    return cg.country_grid_means(regions, members, nearest, acc_t, acc_p)
+
+
 def main(argv=None):
     here = os.path.dirname(os.path.abspath(__file__))
     root = os.path.normpath(os.path.join(here, "..", ".."))
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--out", default=os.path.join(root, "app/src/main/assets/climate.json"))
     ap.add_argument("--places", default=os.path.join(root, "app/src/main/assets/places.json"))
+    ap.add_argument("--cache-dir", help="keep every download here (shared with build_regions.py, "
+                    "which then does not download the grid again); a directory that already holds "
+                    "them replays the whole build offline")
     args = ap.parse_args(argv)
+    tmp = None
     try:
+        if not args.cache_dir:
+            tmp = tempfile.TemporaryDirectory()
+        cache = cg.Cache(args.cache_dir or tmp.name, USER_AGENT)
         with open(args.places, encoding="utf-8") as f:
             places = json.load(f)
-        doc, report = build(places)
+        # The grid check first: if the grid is unavailable the build fails before anything else.
+        gversion, _, gbase = cg.discover(cache.text)
+        land, readers = cg.grid_readers(gbase, gversion, None, cache)
+        geo = json.loads(cache.text(cg.NE_URL))
+        grid = grid_means(places, geo, land, readers)
+        doc, report = build(places, grid, cache.text)
+        if doc["source"]["version"] != gversion:
+            raise BuildError(f"CRU-CY is v{doc['source']['version']} but the grid is v{gversion}")
         text = serialise(doc)
-    except (BuildError, OSError, ValueError, KeyError) as e:
+    except (BuildError, OSError, ValueError, KeyError, EOFError) as e:
         print(f"climate build FAILED, nothing written: {e}", file=sys.stderr)
         return 1
+    finally:
+        if tmp:
+            tmp.cleanup()
     for line in report:
         print(line)
     write_atomic(args.out, text)
