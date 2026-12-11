@@ -8,7 +8,7 @@ UK Health Security Agency, TravelHealthPro (NaTHNaC), country pages "Vaccine Rec
   Contains public sector information licensed under the Open Government Licence v3.0
   (https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/).
   Basis: travelhealthpro.org.uk/about.php, "All content on this website is available under the Open Government
-  License v3.0 except where otherwise stated", and /widget.php (docs/audit-2026-12-11/r6-travelhealthpro.md).
+  License v3.0 except where otherwise stated", and /widget.php.
   Source line for the app: "Source: UK Health Security Agency, TravelHealthPro (NaTHNaC), travelhealthpro.org.uk,
   retrieved <asOf of the file>." Say it is adapted (condensed to categories). Not medical advice; see a travel health
   professional. Never imply endorsement by UKHSA or NaTHNaC; the OGL does not cover the TravelHealthPro logo or the
