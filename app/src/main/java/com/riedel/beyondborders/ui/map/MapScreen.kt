@@ -174,9 +174,20 @@ import com.riedel.beyondborders.ui.passport.VisaDetail
 import com.riedel.beyondborders.ui.passport.visaAsOfNotice
 import com.riedel.beyondborders.ui.SheetSection
 import com.riedel.beyondborders.ui.SheetState
+import com.riedel.beyondborders.ui.BasicsBlock
+import com.riedel.beyondborders.ui.HolidaysBlock
+import com.riedel.beyondborders.ui.SheetFooter
+import com.riedel.beyondborders.ui.SummaryBlock
+import com.riedel.beyondborders.ui.WeatherBlock
+import com.riedel.beyondborders.data.info.CountryInfoRepository
+import com.riedel.beyondborders.ui.passport.formatAdvisoryDate
+import com.riedel.beyondborders.ui.passport.rememberAdvisoryAsOfDay
+import com.riedel.beyondborders.ui.places.sheetFooterLines
+import com.riedel.beyondborders.ui.places.sheetInfoFor
 import com.riedel.beyondborders.ui.sheetStateFor
 import com.riedel.beyondborders.ui.visaAsOfOf
 import com.riedel.beyondborders.ui.visaFreshness
+import java.time.Instant
 import java.time.LocalDate
 import com.riedel.beyondborders.ui.passport.ownPassportCodes
 import com.riedel.beyondborders.ui.passport.showsAdvisory
@@ -2015,6 +2026,34 @@ private fun SelectedPlaceCard(
                 StatusChip(PlaceStatus.WISHLIST, stringResource(R.string.map_chip_want))
             }
         }
+        // Climate and facts: read once per process, off the main thread. Until they arrive the
+        // data blocks are simply absent, so the first expansion may grow a little as they appear.
+        val infoRepo = CountryInfoRepository.shared(LocalContext.current.assets)
+        var infoData by remember { mutableStateOf(infoRepo.cached()) }
+        LaunchedEffect(infoRepo) { infoData = infoRepo.current() }
+        val sheetInfo = remember(place.code, infoData) {
+            sheetInfoFor(place.code, infoData, LocalDate.now(), Instant.now())
+        }
+        // The one footer of the expanded sheet. The visa notice already says "check official
+        // government sources", so the standalone wording only appears when there is no visa notice.
+        @Composable
+        fun FooterBlock(hasAdvisory: Boolean) {
+            val locale = LocalConfiguration.current.locales[0]
+            val visaNotice = if (requirement != null && visa != null) {
+                visaAsOfNotice(visa, secondVisa, partnerComparison, partnerSources).asString()
+            } else null
+            val advisoryDay = rememberAdvisoryAsOfDay(hasAdvisory)
+            val advisoryLine = advisoryDay?.let { stringResource(R.string.sheet_footer_advisory, formatAdvisoryDate(it, locale)) }
+            SheetFooter(
+                sheetFooterLines(
+                    visaNotice = visaNotice,
+                    advisoryAsOf = advisoryLine,
+                    climateCredit = if (sheetInfo.weather != null) stringResource(R.string.sheet_footer_climate) else null,
+                    hasFacts = sheetInfo.hasFacts,
+                    checkOfficial = stringResource(R.string.advisory_check_official),
+                ),
+            )
+        }
         // The visa answer. Collapsed it is the card's plain summary; expanded it is a section of
         // the sheet with the shared source line, and an unanswered place says why in the section.
         @Composable
@@ -2034,7 +2073,6 @@ private fun SelectedPlaceCard(
                             unknown = R.string.visa_outdated_short_unknown,
                         ),
                         summary = summary,
-                        sourceLine = visaAsOfNotice(visa, secondVisa, partnerComparison, partnerSources).asString(),
                     ) {
                         VisaDetail(
                             row = VisaRow(place, requirement, status),
@@ -2100,7 +2138,7 @@ private fun SelectedPlaceCard(
         // one the sheet is nearer to. The other is hidden from TalkBack and from touch.
         @Composable
         fun Body(open: Boolean, active: Boolean) {
-            val sections = countryCardSections(lens, open, advisoryApplies)
+            val sections = countryCardSections(lens, open, advisoryApplies, sheetInfo.sections())
             Column(
                 Modifier
                     .then(if (active) Modifier else Modifier.clearAndSetSemantics {})
@@ -2112,6 +2150,22 @@ private fun SelectedPlaceCard(
                         SheetSectionId.VISA -> VisaBlock(open)
                         SheetSectionId.ADVISORY -> AdvisorySection(place.code)
                         SheetSectionId.STATUS -> StatusChips()
+                        SheetSectionId.WEATHER -> sheetInfo.weather?.let { WeatherBlock(it) }
+                        SheetSectionId.EMERGENCY -> SummaryBlock(
+                            stringResource(R.string.sheet_section_emergency),
+                            sheetInfo.emergency.joinToString(", "),
+                        )
+                        SheetSectionId.PLUGS -> SummaryBlock(
+                            stringResource(R.string.sheet_section_plugs),
+                            sheetInfo.plugs.joinToString(", "),
+                        )
+                        SheetSectionId.MONEY -> SummaryBlock(
+                            stringResource(R.string.sheet_section_money),
+                            sheetInfo.currencies.joinToString(", "),
+                        )
+                        SheetSectionId.BASICS -> sheetInfo.basics?.let { BasicsBlock(it) }
+                        SheetSectionId.HOLIDAYS -> sheetInfo.holidays?.let { HolidaysBlock(it) }
+                        SheetSectionId.FOOTER -> FooterBlock(SheetSectionId.ADVISORY in sections)
                     }
                 }
             }

@@ -1,0 +1,181 @@
+package com.riedel.beyondborders.ui.places
+
+import com.riedel.beyondborders.data.info.ClimateData
+import com.riedel.beyondborders.data.info.ClimateEntry
+import com.riedel.beyondborders.data.info.CountryInfoData
+import com.riedel.beyondborders.data.info.Fact
+import com.riedel.beyondborders.data.info.FactHolidays
+import com.riedel.beyondborders.data.info.FactLanguages
+import com.riedel.beyondborders.data.info.FactsData
+import com.riedel.beyondborders.data.info.Holiday
+import com.riedel.beyondborders.data.info.PlaceFacts
+import java.time.Instant
+import java.time.LocalDate
+import java.util.Locale
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class SheetInfoTest {
+    private val today = LocalDate.of(2026, 12, 11)
+    private val now = Instant.parse("2026-12-11T12:00:00Z")
+    private val fresh = "2026-12-11"
+
+    private fun <T> f(v: T, a: String = fresh) = Fact(v, a)
+    private val climate = ClimateData(mapOf("DE" to ClimateEntry(List(12) { it.toDouble() }, List(12) { it }, true)))
+    private val holidays = FactHolidays(
+        "en_US",
+        mapOf(2026 to listOf(Holiday("01-01", "New Year's Day")), 2027 to listOf(Holiday("01-01", "New Year's Day"))),
+    )
+    private val full = PlaceFacts(
+        emergency = f(listOf("112")), plugs = f(listOf("C", "F")), currencies = f(listOf("EUR"), "49.0.0"),
+        timezones = f(listOf("Europe/Zurich", "Europe/Berlin"), "2026f"), driving = f("right"),
+        callingCodes = f(listOf("+49")), languages = f(FactLanguages(listOf("de"), emptyList()), "49.0.0"),
+        holidays = f(holidays, "0.110"),
+    )
+    private fun data(p: PlaceFacts = full, years: List<Int> = listOf(2026, 2027), gen: String = "2026-12-11T10:00:00Z") =
+        CountryInfoData(climate, FactsData(gen, years, mapOf("DE" to p)))
+
+    @Test
+    fun `a place with everything gets every block in the owner's order`() {
+        assertEquals(
+            listOf(
+                SheetSectionId.WEATHER, SheetSectionId.EMERGENCY, SheetSectionId.PLUGS,
+                SheetSectionId.MONEY, SheetSectionId.BASICS, SheetSectionId.HOLIDAYS,
+            ),
+            sheetInfoFor("de", data(), today, now).sections(),
+        )
+    }
+
+    @Test
+    fun `a place with no data has no blocks at all`() {
+        assertEquals(emptyList<SheetSectionId>(), sheetInfoFor("GL", data(), today, now).sections())
+        assertEquals(emptyList<SheetSectionId>(), sheetInfoFor("DE", null, today, now).sections())
+        assertEquals(emptyList<SheetSectionId>(), sheetInfoFor("DE", CountryInfoData(null, null), today, now).sections())
+    }
+
+    @Test
+    fun `a territory with facts but no climate row gets no weather and still the rest`() {
+        val d = CountryInfoData(ClimateData(emptyMap()), FactsData("2026-12-11", listOf(2026), mapOf("DE" to full)))
+        val s = sheetInfoFor("DE", d, today, now).sections()
+        assertFalse(SheetSectionId.WEATHER in s)
+        assertTrue(SheetSectionId.EMERGENCY in s)
+    }
+
+    @Test
+    fun `a dated field older than eighteen months is hidden and the boundary day is kept`() {
+        val kept = sheetInfoFor("DE", data(full.copy(emergency = f(listOf("112"), "2025-06-11"))), today, now)
+        assertEquals(listOf("112"), kept.emergency)
+        val hidden = sheetInfoFor("DE", data(full.copy(emergency = f(listOf("112"), "2025-06-10"))), today, now)
+        assertTrue(hidden.emergency.isEmpty())
+        assertFalse(SheetSectionId.EMERGENCY in hidden.sections())
+    }
+
+    @Test
+    fun `a versioned field takes the age of the file`() {
+        assertTrue(factIsFresh("49.0.0", "2026-12-11T10:00:00Z", today))
+        assertFalse(factIsFresh("49.0.0", "2024-01-01T10:00:00Z", today))
+        assertTrue("an unreadable stamp is not a reason to hide", factIsFresh("x", "y", today))
+    }
+
+    @Test
+    fun `climate never goes stale by age`() {
+        val s = sheetInfoFor("DE", data(gen = "2020-01-01T00:00:00Z", p = PlaceFacts()), today, now)
+        assertNotNull(s.weather)
+    }
+
+    @Test
+    fun `stale basics members drop out and an empty basics block is absent`() {
+        val old = "2020-01-01"
+        val p = PlaceFacts(driving = f("left", old), callingCodes = f(listOf("+49"), fresh))
+        val b = sheetInfoFor("DE", data(p), today, now).basics!!
+        assertNull(b.drivesLeft)
+        assertEquals(listOf("+49"), b.callingCodes)
+        assertNull(sheetInfoFor("DE", data(PlaceFacts(driving = f("left", old))), today, now).basics)
+    }
+
+    @Test
+    fun `holidays show this year and next, never a past year`() {
+        val h = holidaysInfo("en_US", mapOf(2025 to listOf(Holiday("01-01", "a")), 2026 to listOf(Holiday("01-01", "b")), 2027 to listOf(Holiday("01-01", "c"))), listOf(2025, 2026, 2027), 2026)!!
+        assertEquals(listOf(2026, 2027), h.years.map { it.year })
+    }
+
+    @Test
+    fun `holidays are absent when the file does not list the current year`() {
+        assertNull(holidaysInfo("en_US", mapOf(2026 to listOf(Holiday("01-01", "b"))), listOf(2026, 2027), 2028))
+        assertNull(sheetInfoFor("DE", data(years = listOf(2025, 2026)), today.plusYears(1), now).holidays)
+    }
+
+    @Test
+    fun `holidays keep only the current year when next year is not in the file`() {
+        val h = holidaysInfo("en_US", mapOf(2026 to listOf(Holiday("01-01", "b")), 2027 to listOf(Holiday("01-01", "c"))), listOf(2026), 2026)!!
+        assertEquals(listOf(2026), h.years.map { it.year })
+    }
+
+    @Test
+    fun `utc offsets are written the short way`() {
+        assertEquals("UTC", formatUtcOffset(0))
+        assertEquals("UTC+1", formatUtcOffset(3600))
+        assertEquals("UTC+5:30", formatUtcOffset(19800))
+        assertEquals("UTC-3", formatUtcOffset(-10800))
+        assertEquals("UTC-9:30", formatUtcOffset(-34200))
+    }
+
+    @Test
+    fun `zones with the same offset are one zone and differing ones say and others`() {
+        assertEquals(ZoneSummary("UTC+1", false), zoneSummary(listOf("Europe/Zurich", "Europe/Berlin"), now))
+        assertEquals(ZoneSummary("UTC+3", true), zoneSummary(listOf("Europe/Moscow", "Asia/Yekaterinburg"), now))
+        assertEquals(ZoneSummary("UTC-5", true), zoneSummary(listOf("America/New_York", "America/Los_Angeles"), now))
+    }
+
+    @Test
+    fun `daylight saving follows the instant asked for`() {
+        assertEquals("UTC+2", zoneSummary(listOf("Europe/Berlin"), Instant.parse("2026-07-01T00:00:00Z"))!!.label)
+        assertEquals("UTC+1", zoneSummary(listOf("Europe/Berlin"), now)!!.label)
+    }
+
+    @Test
+    fun `an unknown zone id is shown by name and no zone is no summary`() {
+        assertEquals("Mars/Olympus", zoneSummary(listOf("Mars/Olympus"), now)!!.label)
+        assertNull(zoneSummary(emptyList(), now))
+    }
+
+    @Test
+    fun `language names come from the given locale`() {
+        assertEquals(listOf("German", "French"), languageNames(listOf("de", "fr"), Locale.ENGLISH))
+        assertEquals(listOf("Deutsch"), languageNames(listOf("de"), Locale.GERMAN))
+    }
+
+    @Test
+    fun `holiday dates are localised and an impossible date is skipped`() {
+        assertEquals("Jan 1, 2026", formatHoliday(Holiday("01-01", "x"), 2026, Locale.US))
+        assertNull(formatHoliday(Holiday("02-29", "x"), 2026, Locale.US))
+        assertNotNull(formatHoliday(Holiday("02-29", "x"), 2028, Locale.US))
+        assertNull(formatHoliday(Holiday("garbage", "x"), 2026, Locale.US))
+    }
+
+    @Test
+    fun `bars stay inside zero to one and a below-freezing month still has a bar`() {
+        val b = barFractions(listOf(-10.0, 0.0, 20.0))
+        assertTrue(b.all { it in 0.04f..1f })
+        assertEquals(1f, b[2], 0f)
+        assertTrue(b[0] < b[1] && b[1] < b[2])
+        assertEquals(12, barFractions(List(12) { 0.0 }).size)
+    }
+
+    @Test
+    fun `the footer says each thing once and borrows the official-sources wording only when the visa notice is absent`() {
+        val check = "Check official sources."
+        assertEquals(
+            listOf("visa notice (check official government sources)", "advisories as of", "climate"),
+            sheetFooterLines("visa notice (check official government sources)", "advisories as of", "climate", true, check),
+        )
+        assertEquals(listOf("advisories as of", check, "climate"), sheetFooterLines(null, "advisories as of", "climate", false, check))
+        assertEquals(listOf(check), sheetFooterLines(null, null, null, true, check))
+        assertEquals(listOf("climate"), sheetFooterLines(null, null, "climate", false, check))
+        assertEquals(emptyList<String>(), sheetFooterLines(null, null, null, false, check))
+    }
+}

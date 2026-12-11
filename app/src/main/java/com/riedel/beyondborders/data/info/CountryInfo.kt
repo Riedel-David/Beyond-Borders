@@ -1,0 +1,159 @@
+package com.riedel.beyondborders.data.info
+
+import android.content.res.AssetManager
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+
+/** One place's monthly climate, January to December. Temperatures are degrees Celsius, rainfall millimetres per month. */
+data class ClimateEntry(val tempC: List<Double>, val precipMm: List<Int>, val regionVaries: Boolean)
+
+data class ClimateData(val places: Map<String, ClimateEntry>)
+
+/** A fact with the as-of the build stamped on it: a date, or a release name such as "49.0.0" for versioned sources. */
+data class Fact<T>(val value: T, val asOf: String)
+
+data class FactLanguages(val official: List<String>, val regional: List<String>)
+
+/** [monthDay] is "MM-DD"; [name] is stored in the language [FactHolidays.lang]. */
+data class Holiday(val monthDay: String, val name: String)
+
+data class FactHolidays(val lang: String, val years: Map<Int, List<Holiday>>)
+
+data class PlaceFacts(
+    val emergency: Fact<List<String>>? = null,
+    val plugs: Fact<List<String>>? = null,
+    val currencies: Fact<List<String>>? = null,
+    val timezones: Fact<List<String>>? = null,
+    val driving: Fact<String>? = null,
+    val callingCodes: Fact<List<String>>? = null,
+    val languages: Fact<FactLanguages>? = null,
+    val holidays: Fact<FactHolidays>? = null,
+)
+
+data class FactsData(val generatedAt: String, val holidayYears: List<Int>, val places: Map<String, PlaceFacts>)
+
+/** What the two bundled files held; either half is null when its file is missing or unreadable. */
+data class CountryInfoData(val climate: ClimateData?, val facts: FactsData?)
+
+private fun JSONArray.strings(): List<String>? {
+    val out = ArrayList<String>(length())
+    for (i in 0 until length()) out += (opt(i) as? String)?.takeIf { it.isNotBlank() } ?: return null
+    return out
+}
+
+/**
+ * Parses climate.json. A malformed file is null ("no climate anywhere"), and a malformed place is
+ * dropped on its own, so one bad row never costs the others. A row needs twelve numbers of each kind.
+ */
+fun parseClimate(text: String): ClimateData? = runCatching {
+    val places = JSONObject(text).getJSONObject("places")
+    val out = LinkedHashMap<String, ClimateEntry>()
+    for (code in places.keys()) {
+        runCatching {
+            val row = places.getJSONObject(code)
+            val t = row.getJSONArray("t")
+            val p = row.getJSONArray("p")
+            if (t.length() != 12 || p.length() != 12) return@runCatching
+            // Tenths of a degree in the file.
+            val temps = List(12) { t.getDouble(it) / 10.0 }
+            val rain = List(12) { Math.round(p.getDouble(it)).toInt() }
+            out[code.uppercase()] = ClimateEntry(temps, rain, row.optBoolean("regionVaries", false))
+        }
+    }
+    ClimateData(out)
+}.getOrNull()
+
+private fun JSONObject.fact(key: String): JSONObject? =
+    optJSONObject(key)?.takeIf { it.has("v") && it.optString("a").isNotBlank() }
+
+private fun <T : Any> JSONObject.field(key: String, read: (Any) -> T?): Fact<T>? = runCatching {
+    val f = fact(key) ?: return null
+    read(f.get("v"))?.let { Fact(it, f.getString("a")) }
+}.getOrNull()
+
+private fun readHolidays(v: Any): FactHolidays? {
+    val o = v as? JSONObject ?: return null
+    val yearsObj = o.optJSONObject("years") ?: return null
+    val years = LinkedHashMap<Int, List<Holiday>>()
+    for (y in yearsObj.keys()) {
+        val year = y.toIntOrNull() ?: continue
+        val rows = yearsObj.optJSONArray(y) ?: continue
+        val days = ArrayList<Holiday>()
+        for (i in 0 until rows.length()) {
+            val pair = rows.optJSONArray(i) ?: continue
+            val md = pair.optString(0)
+            val name = pair.optString(1)
+            if (md.isNotBlank() && name.isNotBlank()) days += Holiday(md, name)
+        }
+        years[year] = days
+    }
+    return FactHolidays(o.optString("lang"), years)
+}
+
+/** Parses facts.json with the same tolerance as [parseClimate]: a bad field is simply absent. */
+fun parseFacts(text: String): FactsData? = runCatching {
+    val root = JSONObject(text)
+    val places = root.getJSONObject("places")
+    val years = root.optJSONArray("holidayYears")
+    val holidayYears = if (years == null) emptyList() else List(years.length()) { years.optInt(it, -1) }.filter { it > 0 }
+    val out = LinkedHashMap<String, PlaceFacts>()
+    for (code in places.keys()) {
+        runCatching {
+            val p = places.getJSONObject(code)
+            out[code.uppercase()] = PlaceFacts(
+                emergency = p.field("emergency") { (it as? JSONArray)?.strings()?.takeIf(List<String>::isNotEmpty) },
+                plugs = p.field("plugs") { (it as? JSONArray)?.strings()?.takeIf(List<String>::isNotEmpty) },
+                currencies = p.field("currencies") { (it as? JSONArray)?.strings()?.takeIf(List<String>::isNotEmpty) },
+                // The file's key is "timezones".
+                timezones = p.field("timezones") { (it as? JSONArray)?.strings()?.takeIf(List<String>::isNotEmpty) },
+                driving = p.field("driving") { (it as? String)?.takeIf { s -> s == "left" || s == "right" } },
+                callingCodes = p.field("callingCodes") { (it as? JSONArray)?.strings()?.takeIf(List<String>::isNotEmpty) },
+                languages = p.field("languages") { v ->
+                    val o = v as? JSONObject ?: return@field null
+                    val official = o.optJSONArray("official")?.strings().orEmpty()
+                    if (official.isEmpty()) null else FactLanguages(official, o.optJSONArray("regional")?.strings().orEmpty())
+                },
+                holidays = p.field("holidays", ::readHolidays),
+            )
+        }
+    }
+    FactsData(root.optString("generatedAt"), holidayYears, out)
+}.getOrNull()
+
+/**
+ * Reads both bundled files once and keeps the result for the process. A missing or unparsable
+ * file leaves its half null, which the sheet reads as "no such sections", never as an error.
+ */
+class CountryInfoRepository(private val read: (String) -> String?) {
+    @Volatile
+    private var cache: CountryInfoData? = null
+
+    /** The data if [current] has already finished, else null; never touches the disk. */
+    fun cached(): CountryInfoData? = cache
+
+    suspend fun current(): CountryInfoData = cache ?: withContext(Dispatchers.IO) {
+        val loaded = CountryInfoData(
+            climate = runCatching { read(CLIMATE_FILE)?.let(::parseClimate) }.getOrNull(),
+            facts = runCatching { read(FACTS_FILE)?.let(::parseFacts) }.getOrNull(),
+        )
+        cache = loaded
+        loaded
+    }
+
+    companion object {
+        const val CLIMATE_FILE = "climate.json"
+        const val FACTS_FILE = "facts.json"
+
+        @Volatile
+        private var shared: CountryInfoRepository? = null
+
+        /** One repository per process, so the two files are parsed once however many times the sheet opens. */
+        fun shared(assets: AssetManager): CountryInfoRepository = shared ?: synchronized(this) {
+            shared ?: CountryInfoRepository { name ->
+                runCatching { assets.open(name).use { it.readBytes().toString(Charsets.UTF_8) } }.getOrNull()
+            }.also { shared = it }
+        }
+    }
+}

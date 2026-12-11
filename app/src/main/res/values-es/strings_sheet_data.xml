@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sheet_section_weather">Clima</string>
+    <string name="sheet_weather_temp_range">Temperatura: de %1$d a %2$d °C</string>
+    <string name="sheet_weather_rain_range">Lluvia: de %1$d a %2$d mm al mes</string>
+    <string name="sheet_weather_varies">Varía según la región: son promedios nacionales, así que las montañas, las costas y los países grandes pueden diferir.</string>
+    <string name="sheet_section_emergency">Números de emergencia</string>
+    <string name="sheet_section_plugs">Tipos de enchufe</string>
+    <string name="sheet_section_money">Dinero</string>
+    <string name="sheet_section_basics">Datos básicos</string>
+    <string name="sheet_basics_timezone">Zona horaria</string>
+    <string name="sheet_tz_and_others">%1$s y otras</string>
+    <string name="sheet_basics_driving">Lado de conducción</string>
+    <string name="sheet_driving_left">Izquierda</string>
+    <string name="sheet_driving_right">Derecha</string>
+    <string name="sheet_basics_calling">Prefijo telefónico</string>
+    <string name="sheet_basics_languages">Idiomas oficiales</string>
+    <string name="sheet_section_holidays">Días festivos</string>
+    <string name="sheet_holidays_lang">Los nombres de los festivos están en %1$s.</string>
+    <string name="sheet_footer_advisory">Avisos de viaje: datos de %1$s</string>
+    <string name="sheet_footer_climate">Clima: Climatic Research Unit, University of East Anglia (CRU-CY v4.10, promedios 1991-2020)</string>
+</resources>

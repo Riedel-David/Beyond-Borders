@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sheet_section_weather">Weather</string>
+    <string name="sheet_weather_temp_range">Temperature: %1$d to %2$d °C</string>
+    <string name="sheet_weather_rain_range">Rainfall: %1$d to %2$d mm per month</string>
+    <string name="sheet_weather_varies">Varies by region: these are national averages, so mountains, coasts and large countries can differ.</string>
+    <string name="sheet_section_emergency">Emergency numbers</string>
+    <string name="sheet_section_plugs">Plug types</string>
+    <string name="sheet_section_money">Money</string>
+    <string name="sheet_section_basics">Basics</string>
+    <string name="sheet_basics_timezone">Time zone</string>
+    <string name="sheet_tz_and_others">%1$s and others</string>
+    <string name="sheet_basics_driving">Driving side</string>
+    <string name="sheet_driving_left">Left</string>
+    <string name="sheet_driving_right">Right</string>
+    <string name="sheet_basics_calling">Calling code</string>
+    <string name="sheet_basics_languages">Official languages</string>
+    <string name="sheet_section_holidays">Public holidays</string>
+    <string name="sheet_holidays_lang">Holiday names are in %1$s.</string>
+    <string name="sheet_footer_advisory">Travel advisories: data as of %1$s</string>
+    <string name="sheet_footer_climate">Climate: Climatic Research Unit, University of East Anglia (CRU-CY v4.10, 1991-2020 averages)</string>
+</resources>

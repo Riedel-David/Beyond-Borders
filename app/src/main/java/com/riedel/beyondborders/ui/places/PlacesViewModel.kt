@@ -1640,7 +1640,7 @@ internal fun showInListPlan(
 }
 
 /** One block of the map's selected-country card; the list [countryCardSections] returns is its order, top to bottom. */
-internal enum class SheetSectionId { VISA, ADVISORY, STATUS }
+internal enum class SheetSectionId { VISA, ADVISORY, STATUS, WEATHER, EMERGENCY, PLUGS, MONEY, BASICS, HOLIDAYS, FOOTER }
 
 /**
  * Which blocks of the map's selected-country card are on screen, in order. Collapsed, the card is
@@ -1648,16 +1648,23 @@ internal enum class SheetSectionId { VISA, ADVISORY, STATUS }
  * into the sheet it carries everything about the country whichever lens is on, the safety-relevant
  * pair first (visa, then advisory) and the user's own status last. A new block is one more id here
  * and one more branch where the sheet renders the list. The advisory is left out for the user's
- * own country, where advice about going home is not for them.
+ * own country, where advice about going home is not for them. [info] is the data-driven
+ * blocks this place has (see [SheetInfo.sections]); a place without data for one simply lacks it.
+ * The expanded sheet ends in one footer for every source line, which draws nothing if it has none.
  */
 internal fun countryCardSections(
     lens: Boolean,
     expanded: Boolean,
     advisoryApplies: Boolean,
+    info: List<SheetSectionId> = emptyList(),
 ): List<SheetSectionId> = buildList {
     if (expanded || !lens) add(SheetSectionId.STATUS)
     if (expanded || lens) add(SheetSectionId.VISA)
     if (expanded && advisoryApplies) add(SheetSectionId.ADVISORY)
+    if (expanded) {
+        addAll(info)
+        add(SheetSectionId.FOOTER)
+    }
 }
 
 /** Fraction of the screen height the card may take: more when expanded, the old cap when not. */

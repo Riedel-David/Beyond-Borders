@@ -101,17 +101,11 @@ internal fun AdvisorySection(countryCode: String, modifier: Modifier = Modifier)
         outdated = R.string.advisory_outdated_soft,
         veryOutdated = R.string.advisory_outdated_strong,
     )
-    val source = listOf(
-        stringResource(R.string.advisory_as_of, formatAdvisoryDate(asOf, locale)),
-        stringResource(R.string.advisory_check_official),
-    ).joinToString(" ")
-
     SheetSection(
         title,
         state,
         modifier,
         summary = advisoryHeadline(agreement)?.let { (resId, args) -> stringResource(resId, *args) },
-        sourceLine = source,
     ) {
         if (agreement.withData in 1 until ADVISORY_SOURCES.size) {
             Text(
@@ -124,6 +118,20 @@ internal fun AdvisorySection(countryCode: String, modifier: Modifier = Modifier)
             AdvisoryRow(key, advisory.sourceLabels[key] ?: key, entries[key], locale)
         }
     }
+}
+
+/**
+ * The day the advisory data is from, for the sheet's one footer; null while it loads, when it
+ * could not be read, or when [enabled] is false (the home country has no advisory block).
+ */
+@Composable
+internal fun rememberAdvisoryAsOfDay(enabled: Boolean): LocalDate? {
+    val repo = (LocalContext.current.applicationContext as? BeyondBordersApp)?.container?.advisory
+    if (!enabled || repo == null) return null
+    val version by repo.dataVersion.collectAsState()
+    var data by remember(repo) { mutableStateOf<AdvisoryData?>(repo.cached()) }
+    LaunchedEffect(repo, version) { repo.current()?.let { data = it } }
+    return data?.let(::asOfDate)
 }
 
 /** Roughly three source rows, held while the data is read so a late arrival eases the sheet instead of jumping it. */

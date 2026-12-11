@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sheet_section_weather">Météo</string>
+    <string name="sheet_weather_temp_range">Température : de %1$d à %2$d °C</string>
+    <string name="sheet_weather_rain_range">Précipitations : de %1$d à %2$d mm par mois</string>
+    <string name="sheet_weather_varies">Varie selon la région : ce sont des moyennes nationales, les montagnes, les côtes et les grands pays peuvent différer.</string>
+    <string name="sheet_section_emergency">Numéros d\'urgence</string>
+    <string name="sheet_section_plugs">Types de prises</string>
+    <string name="sheet_section_money">Argent</string>
+    <string name="sheet_section_basics">L\'essentiel</string>
+    <string name="sheet_basics_timezone">Fuseau horaire</string>
+    <string name="sheet_tz_and_others">%1$s et autres</string>
+    <string name="sheet_basics_driving">Côté de conduite</string>
+    <string name="sheet_driving_left">À gauche</string>
+    <string name="sheet_driving_right">À droite</string>
+    <string name="sheet_basics_calling">Indicatif téléphonique</string>
+    <string name="sheet_basics_languages">Langues officielles</string>
+    <string name="sheet_section_holidays">Jours fériés</string>
+    <string name="sheet_holidays_lang">Les noms des jours fériés sont en %1$s.</string>
+    <string name="sheet_footer_advisory">Avis aux voyageurs : données au %1$s</string>
+    <string name="sheet_footer_climate">Climat : Climatic Research Unit, University of East Anglia (CRU-CY v4.10, moyennes 1991-2020)</string>
+</resources>
