@@ -1,0 +1,7 @@
+{
+  "climate": {"format": 1, "minAppVersionCode": 36},
+  "climateRegions": {"format": 1, "minAppVersionCode": 36},
+  "facts": {"format": 1, "minAppVersionCode": 36},
+  "entry": {"format": 1, "minAppVersionCode": 36},
+  "vaccines": {"format": 1, "minAppVersionCode": 36}
+}
