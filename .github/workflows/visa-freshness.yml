@@ -24,6 +24,7 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -157,8 +158,47 @@ jobs:
           echo "### Upstream age" >> "$GITHUB_STEP_SUMMARY"
           echo "All checked upstream dates are within their limits." >> "$GITHUB_STEP_SUMMARY"
 
+  # A held data PR freezes its data (tools/ci/auto_merge_hold.py): the weekly refreshes replace an open PR with
+  # a new one, so it never looks old, and nothing else notices. tools/ci/held_prs.py reads the open and merged
+  # data PRs; one issue per kind of data.
+  held-prs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Look for data pull requests held for more than 14 days
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh pr list --state open --limit 100 --json number,headRefName,createdAt > "$RUNNER_TEMP/open.json"
+          gh pr list --state merged --limit 100 --json headRefName,mergedAt > "$RUNNER_TEMP/merged.json"
+          RC=0
+          python3 -I tools/ci/held_prs.py "$RUNNER_TEMP/open.json" "$RUNNER_TEMP/merged.json" > "$RUNNER_TEMP/held.txt" || RC=$?
+          if [ "$RC" != 0 ]; then
+            # Lines are KIND|message; one issue per kind so a second frozen dataset is not hidden behind the first.
+            for KIND in $(cut -d'|' -f1 "$RUNNER_TEMP/held.txt" | sort -u); do
+              TITLE="Data PR held: $KIND"
+              DETAILS="$(grep -F "$KIND|" "$RUNNER_TEMP/held.txt" | cut -d'|' -f2- | paste -sd ';' | sed 's/;/; /g' | cut -c1-1500)"
+              echo "::error::$DETAILS"
+              echo "**Needs attention:** $DETAILS" >> "$GITHUB_STEP_SUMMARY"
+              if [ -z "$(gh issue list --state open --search "\"$TITLE\" in:title" --json number,title --jq '.[] | select(.title == "'"$TITLE"'") | .number')" ]; then
+                gh issue create --title "$TITLE" --body "$DETAILS Held PRs are listed by the refresh workflow's body (Not auto-merged: ...). Steps: docs/DATA.md."
+              fi
+            done
+            exit 1
+          fi
+          echo "No data PR has been held for more than 14 days." >> "$GITHUB_STEP_SUMMARY"
+
   # The datasets manifest (datasets-publish.yml) is re-signed at least weekly, so one older than 10 days, or
   # one that is missing, unsigned, badly signed or serving a file that does not match, means publishing stopped.
+  # A dataset whose OWN revision (when its content last changed, not the manifest's generatedAt) is older than its
+  # renewal rule allows (vaccines, facts, entry, climate: tools/datasets/check_datasets_published.py) is reported
+  # here too: its refresh is failing or its data PR is held.
   # Until the first publish this reports "not published": run Datasets publish once after the app that loads
   # these files has been released.
   datasets:

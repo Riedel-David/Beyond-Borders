@@ -67,6 +67,24 @@ class StaleRules(unittest.TestCase):
                     code: (category(self.row[code]), self.row[code].days, "high", "eu_oct", "shadow")}
         return code, mock.patch.object(rules, "overrides_for", shadowing)
 
+    def test_a_correction_for_a_place_upstream_stopped_answering_ships_as_an_override_and_warns(self):
+        code = next(iter(rules.CORRECTIONS["DE"]))
+        real = build_visa.load_row
+
+        def without(*a, **kw):
+            r = dict(real(*a, **kw))
+            r.pop(code)
+            return r
+
+        with mock.patch.object(build_visa, "load_row", without):
+            text, warnings = self.build()  # must not raise: this used to fail the whole weekly build
+        self.assertTrue(any(f"CORRECTIONS[DE][{code}] has no dataset row to correct any more" in w for w in warnings), warnings)
+        shipped = {e["code"]: e for e in json.loads(text)["requirements"]}
+        before = {e["code"]: e for e in json.loads(self.baseline)["requirements"]}
+        self.assertEqual(shipped[code]["source"], "curated")
+        for k in ("category", "days", "note"):
+            self.assertEqual(shipped[code].get(k), before[code].get(k), k)
+
     def test_a_curated_override_that_differs_from_the_dataset_row_warns_and_upstream_ships(self):
         code, patch = self.shadow(lambda r: "PERMIT_REQUIRED" if r.category != "PERMIT_REQUIRED" else "E_VISA")
         with patch:

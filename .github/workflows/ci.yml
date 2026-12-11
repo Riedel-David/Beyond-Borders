@@ -100,3 +100,27 @@ jobs:
 
       - name: Android lint
         run: ./gradlew :app:lintDebug
+
+  # Workflow files are only ever parsed when they run, and a broken one fails on its first scheduled run, days
+  # later. actionlint reads them now (bad expressions, unknown contexts and inputs, mistyped `needs`, bad
+  # `if:` conditions). A separate job, not a step of `lint`, so a finding shows red without blocking the merge
+  # queue's required `test` and `lint` checks until its output has been read once. shellcheck is switched off
+  # (-shellcheck=): the inline scripts were never written to its style and the point here is the workflow
+  # syntax. The binary is the release tarball, checked against the sha256 published with release v1.7.12
+  # (no third-party action, no secret).
+  actionlint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: actionlint
+        run: |
+          set -eu
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 -o actionlint.tar.gz https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
+          echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  actionlint.tar.gz" | sha256sum -c -
+          mkdir actionlint-bin
+          tar -xzf actionlint.tar.gz -C actionlint-bin actionlint
+          cd "$GITHUB_WORKSPACE"
+          "$RUNNER_TEMP/actionlint-bin/actionlint" -shellcheck= -color
