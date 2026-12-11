@@ -1655,9 +1655,9 @@ internal fun countryCardSections(
     expanded: Boolean,
     advisoryApplies: Boolean,
 ): List<SheetSectionId> = buildList {
+    if (expanded || !lens) add(SheetSectionId.STATUS)
     if (expanded || lens) add(SheetSectionId.VISA)
     if (expanded && advisoryApplies) add(SheetSectionId.ADVISORY)
-    if (expanded || !lens) add(SheetSectionId.STATUS)
 }
 
 /** Fraction of the screen height the card may take: more when expanded, the old cap when not. */

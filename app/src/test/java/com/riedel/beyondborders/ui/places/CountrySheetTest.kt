@@ -17,10 +17,10 @@ class CountrySheetTest {
     }
 
     @Test
-    fun `expanded sheet reads visa then advisory then status whichever lens is on`() {
+    fun `expanded sheet reads the status chips, then visa, then advisory whichever lens is on`() {
         for (lens in listOf(true, false)) {
             assertEquals(
-                listOf(SheetSectionId.VISA, SheetSectionId.ADVISORY, SheetSectionId.STATUS),
+                listOf(SheetSectionId.STATUS, SheetSectionId.VISA, SheetSectionId.ADVISORY),
                 countryCardSections(lens, expanded = true, advisoryApplies = true),
             )
         }
@@ -29,7 +29,7 @@ class CountrySheetTest {
     @Test
     fun `expanded sheet drops the advisory for the home country and keeps the rest in order`() {
         assertEquals(
-            listOf(SheetSectionId.VISA, SheetSectionId.STATUS),
+            listOf(SheetSectionId.STATUS, SheetSectionId.VISA),
             countryCardSections(false, expanded = true, advisoryApplies = false),
         )
     }
