@@ -4,8 +4,8 @@
     <string name="settings_units_title">Unidades</string>
     <string name="settings_units_detail">Aplica-se à secção do clima de um país.</string>
     <string name="settings_units_automatic">Automático</string>
-    <string name="settings_units_metric">Métrico (°C, mm)</string>
-    <string name="settings_units_imperial">Imperial (°F, in)</string>
+    <string name="settings_units_metric">Métrico</string>
+    <string name="settings_units_imperial">Imperial</string>
     <string name="vaccines_ticked_count">%1$d de %2$d assinaladas</string>
     <string name="vaccines_state_expanded">Expandido</string>
     <string name="vaccines_state_collapsed">Recolhido</string>

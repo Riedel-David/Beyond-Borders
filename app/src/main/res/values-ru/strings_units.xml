@@ -4,8 +4,8 @@
     <string name="settings_units_title">Единицы измерения</string>
     <string name="settings_units_detail">Применяется к разделу о погоде в стране.</string>
     <string name="settings_units_automatic">Автоматически</string>
-    <string name="settings_units_metric">Метрические (°C, мм)</string>
-    <string name="settings_units_imperial">Имперские (°F, дюймы)</string>
+    <string name="settings_units_metric">Метрические</string>
+    <string name="settings_units_imperial">Имперские</string>
     <string name="vaccines_ticked_count">Отмечено: %1$d из %2$d</string>
     <string name="vaccines_state_expanded">Развёрнуто</string>
     <string name="vaccines_state_collapsed">Свёрнуто</string>
