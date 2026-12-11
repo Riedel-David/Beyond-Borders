@@ -97,6 +97,9 @@ internal interface DatasetStore {
     /** What is recorded for [id], or null; never throws for a missing or corrupt state. */
     fun entry(id: String): StoredEntry?
 
+    /** Whether the file [entry] describes exists and its text hashes to the recorded sha. Never throws. */
+    fun intact(id: String): Boolean = true
+
     /** Records that a manifest was accepted at [at]; per-file entries stay as they are. */
     fun markAccepted(at: Instant)
 
@@ -250,7 +253,8 @@ internal fun runDatasetUpdate(
     for (spec in DATASET_SPECS) {
         val entry = manifest.datasets[spec.id] ?: continue
         val current = env()
-        val stored = runCatching { store.entry(spec.id) }.getOrNull()
+        // A recorded entry whose file is missing or corrupt counts as nothing stored, so it is fetched again.
+        val stored = runCatching { store.entry(spec.id)?.takeIf { store.intact(spec.id) } }.getOrNull()
         if (skipReason(spec, entry, stored, bundledSha(spec.id), current) != null) continue
         if (entry.large && metered) {
             waiting += spec.id

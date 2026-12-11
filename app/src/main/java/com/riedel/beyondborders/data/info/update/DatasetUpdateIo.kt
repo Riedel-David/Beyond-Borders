@@ -89,6 +89,11 @@ internal class FileDatasetStore(private val dir: File) : DatasetStore {
 
     override fun entry(id: String): StoredEntry? = synchronized(lock) { readState().entries[id] }
 
+    override fun intact(id: String): Boolean = runCatching {
+        val d = read(id) ?: return false
+        sha256Hex(d.text.toByteArray(Charsets.UTF_8)) == d.entry.sha256
+    }.getOrDefault(false)
+
     /** The stored file with its state, or null when either is missing. Reading never repairs or deletes. */
     fun read(id: String): StoredDataset? = synchronized(lock) {
         val state = readState()
@@ -206,9 +211,10 @@ internal class WithDatasets(
     private val check: suspend () -> Unit,
 ) : VisaUpdateScheduling {
     override fun sync(enabled: Boolean) {
-        visa.sync(enabled)
-        // Own guard: a failure of one job must not skip the other.
-        runCatching { sync.invoke(enabled) }
+        // Each job runs whatever the other does; the first failure is rethrown afterwards so callers still see it.
+        val visaFailure = runCatching { visa.sync(enabled) }.exceptionOrNull()
+        val datasetsFailure = runCatching { sync.invoke(enabled) }.exceptionOrNull()
+        (visaFailure ?: datasetsFailure)?.let { throw it }
     }
 
     override suspend fun checkNow(): VisaCheckOutcome {

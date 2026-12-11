@@ -36,6 +36,7 @@ class DatasetUpdateTest {
         var accepted: Instant? = null
         var failWrites = false
         override fun entry(id: String) = entries[id]
+        override fun intact(id: String) = files[id]?.let { sha256Hex(it) == entries[id]?.sha256 } == true
         override fun markAccepted(at: Instant) { accepted = at }
         override fun write(id: String, bytes: ByteArray, entry: StoredEntry, acceptedAt: Instant) {
             if (failWrites) throw IOException("disk full")
@@ -187,7 +188,11 @@ class DatasetUpdateTest {
         val old = world(mapOf("vaccines" to (vaccines to entryJson(vaccines, revision = "2026-11-30T00:00:00+00:00"))))
         assertTrue("older than this build", run(old).applied.isEmpty())
 
-        val store = FakeStore().apply { entries["vaccines"] = StoredEntry("0".repeat(64), Instant.parse(newer), 1, 35) }
+        val other = "other".toByteArray()
+        val store = FakeStore().apply {
+            entries["vaccines"] = StoredEntry(sha256Hex(other), Instant.parse(newer), 1, 35)
+            files["vaccines"] = other
+        }
         val same = world(mapOf("vaccines" to (vaccines to entryJson(vaccines))), store = store)
         assertTrue("equal to the stored revision is not strictly newer", run(same).applied.isEmpty())
     }
@@ -237,6 +242,29 @@ class DatasetUpdateTest {
         val r = run(w)
         assertEquals(listOf("vaccines"), r.applied)
         assertEquals(listOf("datasets.json", "datasets.sig", "datasets/vaccines.json"), w.fetcher.requested)
+    }
+
+    @Test
+    fun `a recorded entry whose file is missing or corrupt is downloaded again`() {
+        for (corrupt in listOf<ByteArray?>(null, "garbage".toByteArray())) {
+            val store = FakeStore().apply {
+                entries["vaccines"] = StoredEntry(sha256Hex(vaccines), Instant.parse(newer), 1, 35)
+                corrupt?.let { files["vaccines"] = it }
+            }
+            val w = world(mapOf("vaccines" to (vaccines to entryJson(vaccines))), store = store)
+            assertEquals(listOf("vaccines"), run(w).applied)
+            assertEquals(vaccines.size, store.files["vaccines"]!!.size)
+        }
+    }
+
+    @Test
+    fun `a recorded entry with an intact file is not downloaded again`() {
+        val store = FakeStore().apply {
+            entries["vaccines"] = StoredEntry(sha256Hex(vaccines), Instant.parse(newer), 1, 35)
+            files["vaccines"] = vaccines
+        }
+        val w = world(mapOf("vaccines" to (vaccines to entryJson(vaccines))), store = store)
+        assertTrue(run(w).applied.isEmpty())
     }
 
     @Test

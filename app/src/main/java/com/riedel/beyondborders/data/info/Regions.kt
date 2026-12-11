@@ -55,7 +55,9 @@ fun parseRegions(text: String): Map<String, List<ClimateRegion>>? = runCatching 
                     )
                 }
             }
-            if (list.isNotEmpty()) out[code.uppercase()] = list
+            // A duplicated id would be one key twice in the dropdown; the first wins.
+            val unique = list.distinctBy { it.id }
+            if (unique.isNotEmpty()) out[code.uppercase()] = unique
         }
     }
     out

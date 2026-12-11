@@ -389,7 +389,7 @@ internal fun HolidaysBlock(info: HolidaysInfo, code: String) {
     var expanded by rememberSaveable(code) { mutableStateOf(false) }
     val today = LocalDate.now()
     val upcoming = remember(info, today) { upcomingHolidays(info, today) }
-    val count = holidayCountFor(info, today.year)
+    val count = holidayCountFor(info)
     val dateFormat = remember(locale) { DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale) }
     val state = stringResource(if (expanded) R.string.passport_state_expanded else R.string.passport_state_collapsed)
     SheetSection(stringResource(R.string.sheet_section_holidays), SheetState.Available) {

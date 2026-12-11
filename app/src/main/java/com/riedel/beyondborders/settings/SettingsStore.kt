@@ -395,7 +395,8 @@ class SettingsStore(context: Context) {
     /**
      * Metric or imperial for the weather section. [unitPreference] is what Settings shows
      * (an absent key is Automatic); [unitSystem] is what the country sheet reads, resolved
-     * against the phone's region when the store is built and on every change. Only Settings
+     * against the phone's region when the store is built (app start) and when the preference
+     * changes, not when the phone's region changes while the app runs. Only Settings
      * writes it; [resetAll] removes the key (it is a display setting like the theme, not in
      * [KEPT_KEYS]) and sets both flows back to Automatic.
      */

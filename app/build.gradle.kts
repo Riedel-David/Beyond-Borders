@@ -1,8 +1,8 @@
 // When this build's bundled data was cut: the commit's author time, so the same commit gives the same
-// value on every machine (a wall-clock stamp would make every build differ). The dataset updater
+// value on every machine and a rebase (which moves the committer time) does not shift it (a wall-clock stamp would make every build differ). The dataset updater
 // ignores a download whose revision is not newer than this. Falls back to "now" outside a git checkout.
 val bundleTimeMs: Long = providers.exec {
-    commandLine("git", "log", "-1", "--format=%ct")
+    commandLine("git", "log", "-1", "--format=%at")
     isIgnoreExitValue = true
 }.standardOutput.asText.map { it.trim().toLongOrNull()?.times(1000) }.orNull ?: System.currentTimeMillis()
 
