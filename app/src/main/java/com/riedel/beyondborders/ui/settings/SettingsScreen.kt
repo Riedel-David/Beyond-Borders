@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.Checkbox
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
@@ -101,6 +102,7 @@ import com.riedel.beyondborders.settings.MapHue
 import com.riedel.beyondborders.settings.MapSlot
 import com.riedel.beyondborders.settings.PassportSlot
 import com.riedel.beyondborders.settings.ThemeMode
+import com.riedel.beyondborders.settings.VaccineId
 import com.riedel.beyondborders.ui.UiText
 import com.riedel.beyondborders.ui.asString
 import com.riedel.beyondborders.ui.openPlayStorePage
@@ -160,6 +162,7 @@ fun SettingsScreen(
     val visaCheck by viewModel.visaCheck.collectAsStateWithLifecycle()
     val lastBackupAt by viewModel.lastBackupAt.collectAsStateWithLifecycle()
     val visaAutoUpdate by viewModel.visaAutoUpdate.collectAsStateWithLifecycle()
+    val vaccines by viewModel.vaccines.collectAsStateWithLifecycle()
     val advisoryAsOf by viewModel.advisoryAsOf.collectAsStateWithLifecycle()
     val snapshotAvailable by viewModel.snapshotAvailable.collectAsStateWithLifecycle()
     val reset by viewModel.reset.collectAsStateWithLifecycle()
@@ -549,6 +552,12 @@ fun SettingsScreen(
             }
         }
 
+        Section(stringResource(R.string.vaccines_title), stringResource(R.string.vaccines_detail)) {
+            VaccineId.entries.forEach { id ->
+                VaccineRow(stringResource(vaccineLabelRes(id)), id in vaccines) { viewModel.setVaccine(id, it) }
+            }
+        }
+
         Section(stringResource(R.string.settings_data_title), null) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilledTonalButton(
@@ -743,6 +752,39 @@ fun SettingsScreen(
             if (showLicences) LicencesDialog(onDismiss = { showLicences = false })
         }
     }
+}
+
+/** One "I have this" row; the whole row toggles, the checkbox inside is display only. */
+@Composable
+private fun VaccineRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.medium)
+            .toggleable(value = checked, role = Role.Checkbox, onValueChange = onChange)
+            .heightIn(min = 48.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Checkbox(checked = checked, onCheckedChange = null)
+        Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 12.dp))
+    }
+}
+
+internal fun vaccineLabelRes(id: VaccineId): Int = when (id) {
+    VaccineId.HEPATITIS_A -> R.string.vaccine_hepatitis_a
+    VaccineId.HEPATITIS_B -> R.string.vaccine_hepatitis_b
+    VaccineId.TYPHOID -> R.string.vaccine_typhoid
+    VaccineId.YELLOW_FEVER -> R.string.vaccine_yellow_fever
+    VaccineId.RABIES -> R.string.vaccine_rabies
+    VaccineId.JAPANESE_ENCEPHALITIS -> R.string.vaccine_japanese_encephalitis
+    VaccineId.TICK_BORNE_ENCEPHALITIS -> R.string.vaccine_tick_borne_encephalitis
+    VaccineId.MENINGOCOCCAL -> R.string.vaccine_meningococcal
+    VaccineId.CHOLERA -> R.string.vaccine_cholera
+    VaccineId.POLIO -> R.string.vaccine_polio
+    VaccineId.MMR -> R.string.vaccine_mmr
+    VaccineId.TETANUS_DIPHTHERIA_PERTUSSIS -> R.string.vaccine_tdap
+    VaccineId.COVID_19 -> R.string.vaccine_covid_19
+    VaccineId.INFLUENZA -> R.string.vaccine_influenza
 }
 
 @Composable
