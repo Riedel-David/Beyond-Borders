@@ -137,7 +137,12 @@ internal fun isNetworkMetered(context: Context): Boolean =
         .getOrDefault(true)
 
 /** Shared by the weekly worker and Check now; refreshes the running app's parsed copies when something changed. */
-internal suspend fun performDatasetUpdate(container: AppContainer, context: Context): DatasetUpdateResult = withContext(Dispatchers.IO) {
+internal suspend fun performDatasetUpdate(
+    container: AppContainer,
+    context: Context,
+    // The weekly worker already runs on an unmetered network only; Check now passes false because the user asked for it.
+    metered: Boolean = isNetworkMetered(context),
+): DatasetUpdateResult = withContext(Dispatchers.IO) {
     val appContext = context.applicationContext
     val settings = container.settings
     val result = runDatasetUpdate(
@@ -147,7 +152,7 @@ internal suspend fun performDatasetUpdate(container: AppContainer, context: Cont
             val spec = datasetSpec(id)
             spec?.let { runCatching { appContext.assets.open(it.assetName).use { s -> sha256Hex(s.readBytes()) } }.getOrNull() }
         },
-        metered = isNetworkMetered(appContext),
+        metered = metered,
         highestSeen = settings::datasetsHighestGeneratedAt,
         recordHighest = settings::setDatasetsHighestGeneratedAt,
     )
@@ -187,7 +192,7 @@ internal class WorkManagerDatasetScheduling(context: Context) {
 
     suspend fun checkNow() {
         try {
-            performDatasetUpdate((appContext as BeyondBordersApp).container, appContext)
+            performDatasetUpdate((appContext as BeyondBordersApp).container, appContext, metered = false)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

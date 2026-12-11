@@ -251,8 +251,8 @@ The reference data (climate, regional climate, country facts, entry links and va
 second signed manifest, `datasets.json`, on the same GitHub Pages site. The app verifies its ECDSA P-256 signature
 and each file's SHA-256 before use, installs a file only if its revision is newer than what it has, skips a file
 whose format or minimum app version it does not know, and falls back to the bundled copy when nothing valid
-has been accepted for 90 days. The two largest files (regional climate and facts) are not fetched on a
-metered connection. *Delete everything* removes the downloaded copies, which is the one difference from the
+has been accepted for 90 days. Check now fetches everything on any connection, because you asked for it; the weekly job runs on
+unmetered networks only. *Delete everything* removes the downloaded copies, which is the one difference from the
 visa files.
 
 The visa manifest is signed (ECDSA P-256) and the app verifies the signature before it trusts

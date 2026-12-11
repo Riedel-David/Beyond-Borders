@@ -186,8 +186,8 @@ file simply ignores it.
   changes a parser**: bump `format` when the file's shape changes, and `minAppVersionCode` to the first app build
   that reads it. Apps skip a dataset whose format they do not know. The app has a test that compares the file with its
   own table; the pre-deploy gate refuses a `minAppVersionCode` above the `versionCode` in `app/build.gradle.kts`.
-- `large` is computed (file at least 100 KB: `climate_regions`, `facts`); the app does not fetch those on a metered
-  connection during a manual check.
+- `large` is computed (file at least 100 KB: `climate_regions`, `facts`); it is informational only, since the weekly job
+  runs on unmetered networks and Check now fetches everything on any connection.
 - Signed with the same key and script as the visa manifest (`tools/visa/sign_manifest.sh <dir> datasets.json`
   writes `datasets.sig`; secret `MANIFEST_SIGNING_KEY`, keys in `ManifestPublicKeys.kt`).
 

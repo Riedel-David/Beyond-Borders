@@ -92,13 +92,13 @@
     <string name="settings_restore_button">Restaurer depuis la sauvegarde d\'Android</string>
     <string name="settings_restore_detail">Un instantané de tes lieux issu de la sauvegarde d\'Android. La restauration le fusionne, comme un import.</string>
     <string name="settings_visa_title">Mises à jour des données</string>
-    <string name="settings_visa_detail">Télécharge de petits fichiers publics depuis GitHub ; rien sur toi n\'est envoyé. Le commutateur règle la vérification automatique hebdomadaire (réseau sans limite de données uniquement). « Vérifier maintenant » fonctionne toujours.</string>
+    <string name="settings_visa_detail">Télécharge de petits fichiers publics depuis GitHub ; rien sur toi n\'est envoyé. Le commutateur règle la vérification automatique hebdomadaire (réseau sans limite de données uniquement). « Vérifier maintenant » met toujours tout à jour, sur n\'importe quelle connexion.</string>
     <string name="settings_visa_checking">Vérification…</string>
-    <string name="settings_visa_result_current">Les données de visa sont déjà à jour.</string>
-    <string name="settings_visa_result_updated">Données de visa mises à jour.</string>
+    <string name="settings_visa_result_current">Tout est déjà à jour.</string>
+    <string name="settings_visa_result_updated">Données mises à jour.</string>
     <string name="settings_visa_result_offline">Serveur injoignable. Vérifie ta connexion.</string>
     <string name="settings_visa_result_unavailable">Mise à jour indisponible pour le moment.</string>
-    <string name="settings_visa_auto">Mettre à jour les données de visa et les avis aux voyageurs automatiquement</string>
+    <string name="settings_visa_auto">Mettre à jour les données automatiquement</string>
     <string name="settings_visa_check_now">Vérifier maintenant</string>
     <string name="settings_visa_advisory_as_of">Avis aux voyageurs : données au %1$s</string>
     <string name="settings_visa_advisory_as_of_old">Avis aux voyageurs : données au %1$s (plus d’un mois)</string>
