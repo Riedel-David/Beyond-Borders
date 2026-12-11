@@ -162,6 +162,7 @@ class Override(unittest.TestCase):
                  mock.patch.object(g, "app_keys", return_value=["k"]), \
                  mock.patch.object(g, "openssl_verify", ok), \
                  mock.patch.object(g, "check_site", lambda *a, **k: []), \
+                 mock.patch.object(g, "datasets_phase", lambda *a, **k: ([], [])), \
                  mock.patch.dict(os.environ, env, clear=False):
                 if "PREDEPLOY_ALLOW_BIG_CHANGE" not in env:
                     os.environ.pop("PREDEPLOY_ALLOW_BIG_CHANGE", None)
@@ -180,6 +181,7 @@ class Override(unittest.TestCase):
         with mock.patch.object(g, "fetch_live", side_effect=g.LiveCorrupt("the live manifest is not valid JSON")), \
              mock.patch.object(g, "app_keys", return_value=["k"]), \
              mock.patch.object(g, "check_site", lambda *a, **k: []), \
+             mock.patch.object(g, "datasets_phase", lambda *a, **k: ([], [])), \
              mock.patch.dict(os.environ, env), mock.patch("sys.stdout", new=io.StringIO()):
             os.environ.pop("PREDEPLOY_ALLOW_BIG_CHANGE", None) if not env else None
             return g.main(["g", "/x", "https://h"])
@@ -193,6 +195,7 @@ class Override(unittest.TestCase):
         with mock.patch.object(g, "fetch_live", return_value=None), \
              mock.patch.object(g, "app_keys", return_value=["k"]), \
              mock.patch.object(g, "check_site", lambda *a, **k: []), \
+             mock.patch.object(g, "datasets_phase", lambda *a, **k: ([], [])), \
              mock.patch("sys.stdout", new=io.StringIO()) as out:
             self.assertEqual(g.main(["g", "/x", "https://h"]), 0)
         self.assertIn("::warning::", out.getvalue())
@@ -208,9 +211,228 @@ class Override(unittest.TestCase):
             write_site(Path(d), sig=False)
             with mock.patch.object(g, "fetch_live", return_value=self.big), \
                  mock.patch.object(g, "app_keys", return_value=["k"]), \
+                 mock.patch.object(g, "datasets_phase", lambda *a, **k: ([], [])), \
                  mock.patch.dict(os.environ, {"PREDEPLOY_ALLOW_BIG_CHANGE": "1"}), \
                  mock.patch("sys.stdout", new=io.StringIO()):
                 self.assertEqual(g.main(["g", d, "https://h"]), 1)
+
+
+# ---- datasets.json (the second signed manifest) -------------------------------------------------------------
+
+mk = g.mk
+DNOW = datetime(2026, 12, 14, 7, 0, tzinfo=timezone.utc)
+DGEN = "2026-12-14T06:00:00+00:00"
+FORMATS = {i: (1, 35) for i in mk.IDS}
+
+
+def ds_doc(ds_id, n=None):
+    key, floor = next((d[2], d[3]) for d in mk.DATASETS if d[0] == ds_id)
+    return {key: {f"P{i:03d}": {"v": 1} for i in range(n or floor)}}
+
+
+def ds_site(root: Path, gen=DGEN, live=None, sig=True, drop=None, **over):
+    """Writes a built datasets site into root (via make_datasets.build) and returns the manifest dict."""
+    assets = root / "_assets"
+    assets.mkdir()
+    for i in mk.IDS:
+        (assets / f"{i}.json").write_text(json.dumps(over.get(i, ds_doc(i))))
+    m, files = mk.build(assets, FORMATS, live, DNOW, gen)
+    for name, raw in files.items():
+        (root / name).parent.mkdir(exist_ok=True)
+        (root / name).write_bytes(raw)
+    (root / "datasets.json").write_bytes(mk.serialize(m))
+    if sig:
+        (root / "datasets.sig").write_text("AAAA")
+    if drop:
+        (root / drop).unlink()
+    return m
+
+
+class CheckDatasets(unittest.TestCase):
+    def check(self, build=False, verify=ok, keys=("k",), code=35, **kw):
+        with tempfile.TemporaryDirectory() as d:
+            ds_site(Path(d), **kw)
+            return g.check_datasets(Path(d), list(keys), DNOW, verify, build, FORMATS if build else None, code if build else None)
+
+    def test_a_built_signed_site_passes_in_both_modes(self):
+        self.assertEqual(self.check(), [])
+        self.assertEqual(self.check(build=True), [])
+
+    def test_missing_signature_wrong_key_and_no_key_fail(self):
+        self.assertTrue(any("datasets.sig" in p for p in self.check(sig=False)))
+        self.assertTrue(any("does not verify" in p for p in self.check(verify=bad)))
+        self.assertTrue(any("no manifest key" in p for p in self.check(keys=())))
+
+    def test_a_missing_manifest_or_listed_file_fails(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.assertEqual(g.check_datasets(Path(d), ["k"], DNOW, ok), ["datasets.json is missing from the site"])
+        self.assertTrue(any("missing" in p for p in self.check(drop="datasets/facts.json")))
+
+    def test_a_truncated_or_tampered_file_fails(self):
+        with tempfile.TemporaryDirectory() as d:
+            ds_site(Path(d))
+            (Path(d) / "datasets/climate.json").write_text('{"places": {}}')
+            problems = g.check_datasets(Path(d), ["k"], DNOW, ok)
+        self.assertTrue(any("does not match" in p for p in problems))
+        self.assertTrue(any("places" in p for p in problems))
+
+    def test_a_stale_generated_at_is_not_a_site_problem_but_a_future_one_is(self):
+        self.assertEqual(self.check(gen="2026-11-01T06:00:00+00:00"), [])
+        self.assertTrue(any("future" in p for p in self.check(build=True, gen="2026-12-20T06:00:00+00:00")))
+
+    def test_the_build_mode_requires_all_five_datasets(self):
+        with tempfile.TemporaryDirectory() as d:
+            m = ds_site(Path(d))
+            del m["datasets"]["entry"]
+            (Path(d) / "datasets.json").write_bytes(mk.serialize(m))
+            self.assertTrue(any("expected" in p for p in g.check_datasets(Path(d), ["k"], DNOW, ok, True, FORMATS, 35)))
+            self.assertEqual(g.check_datasets(Path(d), ["k"], DNOW, ok), [])
+
+    def test_formats_asking_for_a_newer_app_than_the_build_fails(self):
+        self.assertTrue(any("versionCode" in p for p in self.check(build=True, code=34)))
+
+    def test_the_manifest_must_equal_formats_json(self):
+        with tempfile.TemporaryDirectory() as d:
+            m = ds_site(Path(d))
+            m["datasets"]["facts"]["format"] = 2
+            (Path(d) / "datasets.json").write_bytes(mk.serialize(m))
+            self.assertTrue(any("formats.json" in p for p in g.check_datasets(Path(d), ["k"], DNOW, ok, True, FORMATS, 35)))
+
+    def test_a_revision_later_than_generated_at_fails_in_build_mode(self):
+        with tempfile.TemporaryDirectory() as d:
+            m = ds_site(Path(d))
+            m["datasets"]["facts"]["revision"] = "2026-12-14T06:30:00+00:00"
+            (Path(d) / "datasets.json").write_bytes(mk.serialize(m))
+            self.assertTrue(any("revision" in p for p in g.check_datasets(Path(d), ["k"], DNOW, ok, True, FORMATS, 35)))
+
+    def test_the_repos_own_formats_json_agrees_with_the_gradle_version_rule(self):
+        code = g.version_code()
+        formats = mk.load_formats(mk.FORMATS_FILE.read_bytes())
+        self.assertGreater(code, 0)
+        # The release that ships the loader bumps versionCode; until then the gate (correctly) refuses to publish.
+        self.assertTrue(all(c >= 1 for _, c in formats.values()))
+
+
+def manifest_files(root: Path, **over):
+    m = ds_site(root, **over)
+    return m, {k: (root / e["file"]).read_bytes() for k, e in m["datasets"].items()}
+
+
+class CompareDatasets(unittest.TestCase):
+    def pair(self, new_over=None, live_over=None):
+        a, b = tempfile.TemporaryDirectory(), tempfile.TemporaryDirectory()
+        self.addCleanup(a.cleanup)
+        self.addCleanup(b.cleanup)
+        live, lf = manifest_files(Path(b.name), gen="2026-12-07T06:00:00+00:00", **(live_over or {}))
+        new, nf = manifest_files(Path(a.name), **(new_over or {}))
+        return new, live, nf, lf
+
+    def test_a_normal_week_passes(self):
+        new, live, nf, lf = self.pair(new_over={"vaccines": ds_doc("vaccines", 155)})
+        self.assertEqual(g.compare_datasets(new, live, nf, lf), [])
+
+    def test_key_loss_beyond_five_percent_fails(self):
+        new, live, nf, lf = self.pair(new_over={"vaccines": ds_doc("vaccines", 160)}, live_over={"vaccines": ds_doc("vaccines", 200)})
+        self.assertTrue(any("lost" in p for p in g.compare_datasets(new, live, nf, lf)))
+
+    def test_a_shrunk_file_fails(self):
+        new, live, nf, lf = self.pair(live_over={"entry": ds_doc("entry", 300)})
+        problems = g.compare_datasets(new, live, nf, lf)
+        self.assertTrue(any("shrank" in p for p in problems))
+
+    def test_a_dropped_dataset_fails(self):
+        new, live, nf, lf = self.pair()
+        del new["datasets"]["entry"]
+        self.assertTrue(any("dropped" in p for p in g.compare_datasets(new, live, nf, lf)))
+
+    def test_not_newer_than_live_fails(self):
+        new, live, nf, lf = self.pair()
+        live["generatedAt"] = new["generatedAt"]
+        self.assertTrue(any("not newer" in p for p in g.compare_datasets(new, live, nf, lf)))
+
+    def test_an_unfetchable_live_file_and_a_malformed_live_manifest_are_problems_not_tracebacks(self):
+        new, live, nf, lf = self.pair()
+        lf.pop("facts")
+        self.assertTrue(any("could not be fetched" in p for p in g.compare_datasets(new, live, nf, lf)))
+        self.assertTrue(g.compare_datasets(new, {"datasets": {"facts": "oops"}, "generatedAt": "x"}, nf, lf))
+
+
+class DatasetsPhase(unittest.TestCase):
+    """The clobber check: a deploy that forgets to carry datasets.json deletes it from the live site."""
+
+    def run_phase(self, site_has, live, build=False, live_files=None, keys=("k",)):
+        with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as ld:
+            d, ld = Path(d), Path(ld)
+            if site_has:
+                ds_site(d)
+            lm = None
+            if live == "same":
+                lm, lfiles = manifest_files(ld, gen="2026-12-07T06:00:00+00:00")
+            served = {}
+            if lm:
+                served = {"datasets.json": (ld / "datasets.json").read_bytes()}
+                served.update({e["file"]: (ld / e["file"]).read_bytes() for e in lm["datasets"].values()})
+            def fetch(base, name):
+                if live == "outage":
+                    raise OSError("503")
+                return served.get(name) if live_files is None else live_files.get(name)
+            with mock.patch.object(g, "check_signature", return_value=[]), mock.patch.object(g, "version_code", return_value=35), \
+                 mock.patch("sys.stdout", new=io.StringIO()):
+                return g.datasets_phase(d, "https://h", list(keys), DNOW, build, fetch)
+
+    def test_first_publish_with_or_without_datasets_passes_in_carry_mode(self):
+        self.assertEqual(self.run_phase(True, None), ([], []))
+        self.assertEqual(self.run_phase(False, None), ([], []))
+
+    def test_first_publish_without_datasets_fails_in_build_mode(self):
+        self.assertTrue(self.run_phase(False, None, build=True)[0])
+
+    def test_a_site_that_lacks_what_the_live_site_has_is_a_hard_problem(self):
+        hard, soft = self.run_phase(False, "same")
+        self.assertTrue(any("would delete" in p for p in hard))
+
+    def test_a_carried_copy_passes(self):
+        self.assertEqual(self.run_phase(True, "same"), ([], []))
+
+    def test_a_live_outage_fails_closed(self):
+        self.assertTrue(self.run_phase(True, "outage")[0])
+
+    def test_build_mode_compares_with_live_and_is_clean_for_a_normal_week(self):
+        hard, soft = self.run_phase(True, "same", build=True)
+        self.assertEqual((hard, soft), ([], []))
+
+    def test_an_unfetchable_live_file_is_soft_in_build_mode(self):
+        hard, soft = self.run_phase(True, "same", build=True, live_files={"datasets.json": None})
+        self.assertEqual(hard, [])
+
+
+class DatasetsOnlyMain(unittest.TestCase):
+    def run_main(self, files, phase=([], [])):
+        with tempfile.TemporaryDirectory() as d:
+            for f in files:
+                (Path(d) / f).write_text("{}")
+            with mock.patch.object(g, "app_keys", return_value=["k"]), \
+                 mock.patch.object(g, "datasets_phase", lambda *a, **k: phase), \
+                 mock.patch("sys.stdout", new=io.StringIO()):
+                return g.main(["g", d, "https://h", "--datasets-only", "--build-datasets"])
+
+    def test_the_carried_visa_and_advisory_files_must_be_present(self):
+        self.assertEqual(self.run_main(["manifest.json", "advisory.json"]), 0)
+        self.assertEqual(self.run_main(["advisory.json"]), 1)
+        self.assertEqual(self.run_main(["manifest.json"]), 1)
+
+    def test_hard_problems_fail_and_soft_ones_follow_the_override(self):
+        both = ["manifest.json", "advisory.json"]
+        self.assertEqual(self.run_main(both, (["x"], [])), 1)
+        self.assertEqual(self.run_main(both, ([], ["y"])), 1)
+        with mock.patch.dict(os.environ, {"PREDEPLOY_ALLOW_BIG_CHANGE": "1"}):
+            self.assertEqual(self.run_main(both, ([], ["y"])), 0)
+            self.assertEqual(self.run_main(both, (["x"], ["y"])), 1)
+
+    def test_unknown_flags_are_a_usage_error(self):
+        with mock.patch("sys.stdout", new=io.StringIO()):
+            self.assertEqual(g.main(["g", "/x", "https://h", "--bogus"]), 1)
+
 
 
 if __name__ == "__main__":

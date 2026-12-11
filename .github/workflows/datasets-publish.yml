@@ -1,0 +1,187 @@
+name: Datasets publish
+
+# Publishes the five reference datasets the app can update over the air (climate, climate_regions, facts, entry,
+# vaccines) from what is on main: datasets.json, its signature datasets.sig and datasets/<id>.json, built by
+# tools/datasets/make_datasets.py. Design and schema: docs/DATA.md, "Datasets over the air".
+#
+# The data pull requests (climate, facts, entry, vaccines refresh) are unchanged: they open and auto-merge unless
+# held. This workflow reads only main, so a held data PR is never published until a human merges it.
+#
+# A Pages deployment replaces the WHOLE site, so the live visa files, manifest.json/manifest.sig, advisory.json
+# and the advisory heartbeat are carried over (tools/datasets/carry_live.py site, which reuses the advisory
+# site assembler and verifies every file against the live manifest). visa-refresh.yml and advisory-refresh.yml
+# carry datasets.json the same way. All three share the concurrency group pages-publish. GitHub keeps only ONE
+# pending run per group, so a run queued behind a deploy can be replaced by a newer one; that only delays a
+# publish: this workflow is idempotent and runs again after the visa and advisory refreshes finish
+# (workflow_run) and every Tuesday at 11:00 UTC, after the Tuesday 08:30 vaccines refresh and its auto-merge.
+# The push trigger is for latency; the cron is the guarantee (a merge made with the default token may not
+# emit a push event that starts workflows).
+#
+# Idempotent: when every file matches the live datasets.json and that was signed less than 5 days ago, nothing is
+# deployed. generatedAt is renewed by every deploying run, so the app's 90-day rule means "no successful publish
+# for 90 days"; visa-freshness.yml fails when the live datasets.json is older than 10 days.
+#
+# A failure (gate, signature, a carried file that does not verify) deploys nothing; the previous site stays up and
+# the apps keep the data they have. A scheduled failure opens or comments on one issue.
+# Dispatch input allow_big_change softens only the gate's comparison with the live site (as in visa-refresh.yml);
+# force skips the idempotence check.
+on:
+  push:
+    branches: [main]
+    paths:
+      - app/src/main/assets/climate.json
+      - app/src/main/assets/climate_regions.json
+      - app/src/main/assets/facts.json
+      - app/src/main/assets/entry.json
+      - app/src/main/assets/vaccines.json
+      - tools/datasets/formats.json
+  schedule:
+    - cron: "0 11 * * 2"
+  workflow_run:
+    workflows: ["Visa data refresh", "Advisory data refresh"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      allow_big_change:
+        description: "Let the pre-deploy gate publish a large size or place-count change (signature and checksum checks stay fatal)"
+        type: boolean
+        default: false
+      force:
+        description: "Publish even when nothing changed and the live manifest is recent"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    # A dispatch from another ref must not deploy to the production site; a refresh that failed has nothing new to follow.
+    if: github.ref == 'refs/heads/main' && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      error: ${{ steps.explain.outputs.error }}
+    permissions:
+      contents: read
+      actions: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    # Shared with visa-refresh.yml and advisory-refresh.yml: all deploy the whole site.
+    concurrency:
+      group: pages-publish
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Python tests of the datasets tooling
+        run: python3 -I -m unittest discover -s tools/datasets -p 'test_*.py'
+
+      - name: Fetch the live datasets.json as the previous manifest
+        run: |
+          RC=0
+          python3 -I tools/datasets/carry_live.py fetch-manifest https://riedel-david.github.io/Beyond-Borders "$RUNNER_TEMP/live-datasets.json" || RC=$?
+          if [ "$RC" = 0 ]; then
+            echo "LIVE_DATASETS=$RUNNER_TEMP/live-datasets.json" >> "$GITHUB_ENV"
+          elif [ "$RC" != 3 ]; then
+            exit 1
+          fi
+
+      - name: Build the datasets
+        id: build
+        env:
+          FORCE: ${{ inputs.force && '1' || '0' }}
+        run: |
+          set -o pipefail
+          python3 -I tools/datasets/make_datasets.py app/src/main/assets "$RUNNER_TEMP/datasets" \
+            ${LIVE_DATASETS:+--live "$LIVE_DATASETS"} $([ "$FORCE" = 1 ] && echo --no-skip) \
+            --github-output "$GITHUB_OUTPUT" 2>&1 | tee "$RUNNER_TEMP/build.log"
+
+      - name: Nothing to publish
+        if: steps.build.outputs.skip == 'true'
+        run: echo "Every dataset matches the live datasets.json and it is recent; nothing deployed." >> "$GITHUB_STEP_SUMMARY"
+
+      # The live visa files, manifest.sig, advisory.json and the advisory heartbeat, unchanged. The bundled
+      # advisory.json is only the fallback when none is live yet.
+      - name: Carry over the live visa and advisory files
+        if: steps.build.outputs.skip != 'true'
+        run: |
+          set -o pipefail
+          python3 -I tools/datasets/carry_live.py site https://riedel-david.github.io/Beyond-Borders "$RUNNER_TEMP/site" app/src/main/assets/advisory.json ${{ vars.MANIFEST_SIGNING_LIVE == 'true' && '--require-signature' || '' }} 2>&1 | tee -a "$RUNNER_TEMP/build.log"
+          cp -R "$RUNNER_TEMP/datasets/." "$RUNNER_TEMP/site/"
+
+      # Same key and script as the visa manifest; the file name argument selects datasets.json -> datasets.sig.
+      - name: Sign datasets.json
+        if: steps.build.outputs.skip != 'true'
+        env:
+          MANIFEST_SIGNING_KEY: ${{ secrets.MANIFEST_SIGNING_KEY }}
+        run: bash tools/visa/sign_manifest.sh "$RUNNER_TEMP/site" datasets.json
+
+      - name: Pre-deploy gate
+        if: steps.build.outputs.skip != 'true'
+        env:
+          PREDEPLOY_ALLOW_BIG_CHANGE: ${{ inputs.allow_big_change && '1' || '0' }}
+        run: |
+          set -o pipefail
+          python3 -I tools/ci/predeploy_gate.py "$RUNNER_TEMP/site" https://riedel-david.github.io/Beyond-Borders --datasets-only --build-datasets 2>&1 | tee -a "$RUNNER_TEMP/build.log"
+
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        if: steps.build.outputs.skip != 'true'
+        with:
+          path: ${{ runner.temp }}/site
+
+      # See the script: deploy-pages can look before GitHub lists the artifact just uploaded.
+      - name: Wait until the uploaded artifact is listed
+        if: steps.build.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash tools/ci/wait_for_pages_artifact.sh
+
+      - id: deploy
+        if: steps.build.outputs.skip != 'true'
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+      - name: Explain the failure
+        id: explain
+        if: failure()
+        run: |
+          TEXT="$( { [ -f "$RUNNER_TEMP/build.log" ] && tail -n 25 "$RUNNER_TEMP/build.log" || echo "(no build output: the failure was before the build ran, or in a step that does not log)"; } | tr -d '`' | cut -c1-600 | head -c 3000)"
+          { echo "### Datasets publish failed"; echo '```'; echo "$TEXT"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          DELIM="EOF_$(openssl rand -hex 16)"
+          while printf '%s' "$TEXT" | grep -qF "$DELIM"; do DELIM="EOF_$(openssl rand -hex 16)"; done
+          {
+            echo "error<<$DELIM"
+            echo "$TEXT"
+            echo "$DELIM"
+          } >> "$GITHUB_OUTPUT"
+
+  # Scheduled runs only: a manual dispatch is watched by whoever started it. The token is widened here only.
+  notify:
+    needs: [publish]
+    if: ${{ always() && github.event_name == 'schedule' && needs.publish.result == 'failure' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Open or update the failure issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          PUBLISH_ERROR: ${{ needs.publish.outputs.error }}
+        run: |
+          TITLE="Datasets publish failed"
+          BODY="The publish job failed: $RUN_URL"
+          [ -n "$PUBLISH_ERROR" ] && BODY="$BODY"$'\n\n```\n'"$PUBLISH_ERROR"$'\n```\n'
+          N="$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$TITLE\" in:title" --json number,title --jq '.[] | select(.title == "'"$TITLE"'") | .number' | head -n 1)"
+          if [ -z "$N" ]; then
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body "$BODY Steps: docs/DATA.md."
+          else
+            gh issue comment "$N" --repo "$GITHUB_REPOSITORY" --body "$BODY"
+          fi

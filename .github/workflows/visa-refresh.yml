@@ -259,6 +259,15 @@ jobs:
             exit 1
           fi
 
+      # The datasets manifest (datasets.json, datasets-publish.yml) and its files must ride along too, or this
+      # deploy deletes them. Verified against the signature and every sha256; exit 3 = not published yet (skip),
+      # anything else fails the job and the previous site stays up. The gate below checks they are present.
+      - name: Carry over the datasets
+        run: |
+          RC=0
+          python3 -I tools/datasets/carry_live.py datasets https://riedel-david.github.io/Beyond-Borders "$RUNNER_TEMP/site" || RC=$?
+          if [ "$RC" != 0 ] && [ "$RC" != 3 ]; then exit 1; fi
+
       # Sanity gate before anything goes live: the data PR has its own hold check, but this deploy
       # replaces the whole site. Compares against the live manifest; thresholds in the script.
       - name: Pre-deploy gate

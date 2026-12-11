@@ -1,12 +1,14 @@
 name: Vaccine advice refresh
 
-# Monthly rebuild of the bundled per-country vaccine advice (app/src/main/assets/vaccines.json,
+# Weekly (Tuesdays 08:30 UTC) rebuild of the bundled per-country vaccine advice (app/src/main/assets/vaccines.json,
 # tools/vaccines/build_vaccines.py): which vaccines UKHSA TravelHealthPro lists under its fixed tiers (Certificate
 # requirements, Most travellers, Some travellers) on each country page (OGL v3.0), as ids from a closed list, a
 # "regional" flag and the page URL. Ids and flags only, no site text. Sources and licence: tools/vaccines/ATTRIBUTION.txt.
 # The crawl is sequential with a one second delay and honours robots.txt (about 262 pages, roughly 10 minutes).
 #
-# Like vaccines-refresh.yml it opens one data/vaccines-YYYY-MM-DD pull request, only when the rebuilt file differs
+# Weekly because the app also receives this file over the air (datasets-publish.yml publishes main's copy, which
+# it picks up in its Tuesday 11:00 run once this PR has auto-merged; a held PR never reaches main, so is never
+# published). It opens one data/vaccines-YYYY-MM-DD pull request, only when the rebuilt file differs
 # from main in more than the dates that move on every build (tools/vaccines/data_pr.py; a file older than 90 days is
 # renewed regardless), closes an older open one, and arms auto-merge (tools/ci/enable_auto_merge.sh) unless the
 # PR looks unusual. Merging does NOT release anything.
@@ -21,7 +23,7 @@ name: Vaccine advice refresh
 # with GITHUB_TOKEN does not trigger pull_request workflows, so the checks are started with `gh workflow run`.
 on:
   schedule:
-    - cron: "30 8 4 * *"
+    - cron: "30 8 * * 2"
   workflow_dispatch:
 
 permissions:
@@ -102,7 +104,7 @@ jobs:
           OLD="$RUNNER_TEMP/main-vaccines.json"
           [ -f "$OLD" ] || OLD=/nonexistent
           {
-            echo "Monthly refresh of the bundled vaccine advice (UKHSA TravelHealthPro country pages, OGL v3.0; ids and flags only). Shipped as built; no app-side curation."
+            echo "Weekly refresh of the bundled vaccine advice (UKHSA TravelHealthPro country pages, OGL v3.0; ids and flags only). Shipped as built; no app-side curation."
             echo
             echo "Merging does not release anything. Rows that differ from main:"
             echo
@@ -125,8 +127,8 @@ jobs:
             gh pr close "$N" --delete-branch --comment "Superseded by $BRANCH."
           done
 
-          # Same hold check as the visa PR: it appends this month's warning set to the body (the baseline block
-          # next month reads) and holds on warnings absent from the last MERGED vaccines PR, or on more than 100
+          # Same hold check as the visa PR: it appends this week's warning set to the body (the baseline block
+          # next week reads) and holds on warnings absent from the last MERGED vaccines PR, or on more than 100
           # changed rows. A baseline that cannot be read holds on any warning.
           if ! gh pr list --state merged --base main --search 'head:data/vaccines-' --limit 10 --json body,mergedAt,headRefName --jq '[.[] | select(.headRefName | startswith("data/vaccines-"))]' > "$RUNNER_TEMP/prev-prs.json"; then
             echo "::notice::Could not read the previous merged vaccines data PR; any build warning will hold this PR."
