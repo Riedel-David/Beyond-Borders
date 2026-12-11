@@ -118,7 +118,13 @@ jobs:
           problem() {  # $1 = issue title, $2 = details; one open issue per title
             echo "::error::$2"
             echo "**Needs attention:** $2" >> "$GITHUB_STEP_SUMMARY"
-            if [ -z "$(gh issue list --state open --search "\"$1\" in:title" --json number,title --jq '.[] | select(.title == "'"$1"'") | .number')" ]; then
+            # A stale heartbeat is usually a symptom of advisory-refresh.yml failing, which already
+            # has its own open issue (title below, kept in step with that workflow). Comment there
+            # rather than open a twin (#98 and #105 were one outage).
+            FAILED="$(gh issue list --state open --search '"Advisory data refresh failed" in:title' --json number,title --jq '.[] | select(.title == "Advisory data refresh failed") | .number' | head -n 1)"
+            if [ -n "$FAILED" ]; then
+              gh issue comment "$FAILED" --body "Heartbeat check: $1. $2"
+            elif [ -z "$(gh issue list --state open --search "\"$1\" in:title" --json number,title --jq '.[] | select(.title == "'"$1"'") | .number')" ]; then
               gh issue create --title "$1" --body "$2 The refresh workflows still publish, so nothing else notices. Check the upstream; steps: docs/DATA.md."
             fi
           }
