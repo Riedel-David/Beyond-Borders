@@ -4,7 +4,11 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.defaultMinSize
@@ -12,8 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -27,6 +29,8 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -36,7 +40,7 @@ import com.riedel.beyondborders.data.place.PlaceStatus
 import com.riedel.beyondborders.settings.MapSlot
 import com.riedel.beyondborders.ui.theme.LocalMapPalette
 
-/** What a Passport row's status menu (and the row's TalkBack actions) offer: the three statuses. */
+/** The three statuses a Passport row's options offer. */
 internal enum class StatusAction { BEEN, LIVED, WANT }
 
 /** The status an entry sets. */
@@ -115,95 +119,73 @@ internal fun FlagThumb(code: String, modifier: Modifier = Modifier) {
 }
 
 /**
- * One status chip per row. Touch only: the row's own merged node carries the TalkBack
- * description, actions and "change status" click, so the chip adds no focus stop. The
- * menu is hosted here but its open state and the [menuStatus] it shows are the row's:
- * the highlight is frozen at open time so it does not jump
- * while the dropdown is animating away after a pick.
+ * The row's three status options, always visible: one tap on Been / Lived / Want sets it, and
+ * tapping the marked one clears it (see [statusTargetFor]), so no menu is needed. Each option is
+ * its own 48 dp radio-style target with a click label naming the row's place ("Mark X as been" /
+ * "Clear status of X"); the selected state is announced by the radio semantics.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun StatusChip(
+internal fun StatusChipGroup(
     status: PlaceStatus,
-    open: Boolean,
-    menuStatus: PlaceStatus,
-    onOpen: () -> Unit,
-    onDismiss: () -> Unit,
+    placeName: String,
     onAction: (StatusAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val palette = LocalMapPalette.current
-    val fillColor: Color? = when (statusSlot(status)) {
-        MapSlot.VISITED -> palette.visited
-        MapSlot.LIVED -> palette.lived
-        MapSlot.WISHLIST -> palette.wishlist
-        null -> null
-    }
-    val label = statusLabelRes(status)?.let { stringResource(it) }
-    Box(modifier) {
-        // The 48dp target is the outer box; the visible pill inside is smaller.
-        Box(
-            Modifier
-                .minimumInteractiveComponentSize()
-                .clickable(role = Role.Button, onClick = onOpen),
-            contentAlignment = Alignment.Center,
-        ) {
+    val clear = stringResource(R.string.passport_clear_status, placeName)
+    // A FlowRow, not a Row: at 1.3x font on a 360 dp phone the longer labels (de, ru, es) do not
+    // fit side by side, and wrapping to a second line keeps all three reachable.
+    FlowRow(modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        for (action in StatusAction.entries) {
+            val current = isCurrent(action, status)
+            val fill: Color? = if (current) when (statusSlot(action.status())) {
+                MapSlot.VISITED -> palette.visited
+                MapSlot.LIVED -> palette.lived
+                MapSlot.WISHLIST -> palette.wishlist
+                null -> null
+            } else null
+            val mark = stringResource(markLabelRes(action), placeName)
+            val named = stringResource(R.string.passport_status_chip_desc, placeName, stringResource(actionLabelRes(action)))
             val shape = RoundedCornerShape(16.dp)
-            // Pill and menu share this box so the menu anchors to the visible pill, not to
-            // the taller 48dp touch target around it.
-            Box {
+            Box(
+                Modifier
+                    .minimumInteractiveComponentSize()
+                    .clickable(
+                        role = Role.RadioButton,
+                        onClickLabel = if (current) clear else mark,
+                        onClick = { onAction(action) },
+                    )
+                    .semantics { selected = current; contentDescription = named },
+                contentAlignment = Alignment.Center,
+            ) {
                 Box(
                     Modifier
                         .defaultMinSize(minWidth = 44.dp, minHeight = 32.dp)
                         .clip(shape)
-                        .background(fillColor ?: Color.Transparent)
-                        .then(if (fillColor == null) Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape) else Modifier)
-                        .padding(PaddingValues(horizontal = 12.dp, vertical = 4.dp)),
+                        .background(fill ?: Color.Transparent)
+                        .then(if (fill == null) Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape) else Modifier)
+                        .padding(horizontal = 10.dp, vertical = 4.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    // Never ellipsized: the pill grows with the label and the name beside it yields.
                     Text(
-                        text = label ?: "+",
+                        stringResource(actionLabelRes(action)),
                         style = MaterialTheme.typography.labelLarge,
-                        color = if (fillColor != null) Color(textColorForFill(fillColor.toArgb()))
-                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontWeight = if (current) FontWeight.Bold else null,
+                        color = if (fill != null) Color(textColorForFill(fill.toArgb())) else MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         softWrap = false,
+                        modifier = Modifier.clearAndSetSemantics { },
                     )
-                }
-                DropdownMenu(expanded = open, onDismissRequest = onDismiss) {
-                    // Three entries: the selected one is filled with its hue and bold, the others carry a
-                    // dot in theirs; tapping the selected one again clears the status, so there is no
-                    // separate Clear entry.
-                    for (action in StatusAction.entries) {
-                        val current = isCurrent(action, menuStatus)
-                        val hue = when (statusSlot(action.status())) {
-                            MapSlot.VISITED -> palette.visited
-                            MapSlot.LIVED -> palette.lived
-                            MapSlot.WISHLIST -> palette.wishlist
-                            null -> Color.Transparent
-                        }
-                        DropdownMenuItem(
-                            text = {
-                                Text(
-                                    stringResource(actionLabelRes(action)),
-                                    fontWeight = if (current) FontWeight.Bold else null,
-                                    color = if (current) Color(textColorForFill(hue.toArgb())) else Color.Unspecified,
-                                )
-                            },
-                            modifier = Modifier
-                                .background(if (current) hue else Color.Transparent)
-                                .semantics {
-                                    selected = current
-                                    role = Role.RadioButton
-                                },
-                            leadingIcon = if (current) null else {
-                                { Box(Modifier.size(10.dp).background(hue, CircleShape)) }
-                            },
-                            onClick = { onAction(action) },
-                        )
-                    }
                 }
             }
         }
     }
+}
+
+@StringRes
+private fun markLabelRes(action: StatusAction): Int = when (action) {
+    StatusAction.BEEN -> R.string.passport_mark_been
+    StatusAction.LIVED -> R.string.passport_mark_lived
+    StatusAction.WANT -> R.string.passport_mark_want
 }

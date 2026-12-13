@@ -13,6 +13,7 @@ import gate  # noqa: E402
 import linkcheck  # noqa: E402
 import rules  # noqa: E402
 import sources  # noqa: E402
+import validity  # noqa: E402
 
 
 def L(src, url, text=""):
@@ -107,6 +108,53 @@ class LinkCheckTest(unittest.TestCase):
         self.assertEqual({}, self.run_apply("gone", None))
 
 
+def H(text):
+    return f'<h2 id="entry-requirements">Entry requirements</h2><p>x</p><h2 id="passport-validity-requirements">Passport validity requirements</h2>{text}<h2 id="dual-nationals">Dual nationals</h2><p>Carry a valid British passport for 6 months.</p>'
+
+
+THAILAND = H("<p>To enter Thailand, your passport must have an \u2018expiry date\u2019 at least 6 months after the date you arrive and have at least 1 blank page.</p>")
+SOUTH_AFRICA = H("<p>Your passport must have an \u2018expiry date\u2019 at least 30 days after the date you leave South Africa and have at least 2 blank pages.\xa0</p>")
+FRANCE = H('<p>France follows <a href="https://europa.eu/x">Schengen area rules</a>. Your passport must:</p><ul><li><p>have a \u2018date of issue\u2019 less than 10 years before the date you arrive \u2013 if you renewed your passport before 1 October 2018, it might be invalid</p></li>'
+           '<li><p>have an \u2018expiry date\u2019 at least 3 months after the date you plan to leave the Schengen area (the expiry date does not need to be within 10 years of the date of issue)</p></li></ul>')
+
+
+class ValidityTest(unittest.TestCase):
+    def test_the_real_fcdo_sentences_read_as_amount_unit_and_anchor(self):
+        self.assertEqual({"n": 6, "u": "m", "f": "a"}, validity.extract(THAILAND))
+        self.assertEqual({"n": 30, "u": "d", "f": "l"}, validity.extract(SOUTH_AFRICA))
+        self.assertEqual({"n": 3, "u": "m", "f": "l"}, validity.extract(FRANCE), "the 10-year issue-date rule is not modelled")
+
+    def test_variants_day_enter_depart_and_number_words(self):
+        self.assertEqual({"n": 3, "u": "m", "f": "l"}, validity.extract(H("<p>Your passport must have an 'expiry date' at least three months after the day you plan to leave Albania.</p>")))
+        self.assertEqual({"n": 1, "u": "d", "f": "l"}, validity.extract(H("<p>Your passport must have an 'expiry date' at least 1 day after the day you plan to leave Costa Rica.</p>")))
+        self.assertEqual({"n": 6, "u": "m", "f": "a"}, validity.extract(H("<p>Your passport must be valid for at least 6 months from the date you enter Cambodia.</p>")))
+        self.assertEqual({"n": 6, "u": "m", "f": "a"}, validity.extract(H("<p>Your passport must have an \u2018expiry date\u2019 6 months after the date you arrive.</p>")))
+        self.assertEqual({"n": 90, "u": "d", "f": "l"}, validity.extract(H("<p>Your passport must have an 'expiry date' at least 90 days after the date you depart.</p>")))
+
+    def test_no_heading_means_no_answer_even_if_the_sentence_is_elsewhere(self):
+        self.assertIsNone(validity.extract("<h2>Visas</h2><p>Your passport must have an 'expiry date' at least 6 months after the date you arrive.</p>"))
+        self.assertIsNone(validity.extract(""))
+        self.assertIsNone(validity.extract(None))
+
+    def test_two_different_figures_are_ambiguous(self):
+        self.assertIsNone(validity.extract(H("<p>Your passport must have an 'expiry date' at least 6 months after the date you arrive and 3 months after your planned departure date.</p>")))
+        self.assertIsNone(validity.extract(H("<p>Visitors need at least 3 months after the date you plan to leave. If you live in Togo, your passport must be valid for 6 months from the date you arrive.</p>")))
+        self.assertIsNone(validity.extract(H("<p>Your passport must have an 'expiry date' at least 3 months after the date you plan to leave. Many countries require at least 6 months validity.</p>")))
+
+    def test_valid_for_the_stay_and_unanchored_wording_give_nothing(self):
+        for t in ("Your passport must be valid for the whole stay.", "Your passport must be valid for the duration of your stay. No additional period of validity is needed.",
+                  "Your passport must have an 'expiry date' more than 3 months after the date you arrive.",
+                  "Your passport must have an 'expiry date' at least 6 months after the date of your visa application.",
+                  "Your passport must have an 'expiry date' at least 6 months after the date you arrive, and you may stay 2 days."):
+            self.assertIsNone(validity.extract(H(f"<p>{t}</p>")), t)
+
+    def test_the_text_after_the_next_heading_is_ignored(self):
+        self.assertIsNone(validity.extract(H("<p>Your passport must be valid for your stay.</p>")), "the 6 months in the next section")
+
+    def test_absurd_amounts_are_refused(self):
+        self.assertIsNone(validity.extract(H("<p>Your passport must have an 'expiry date' at least 40 months after the date you arrive.</p>")))
+
+
 class GateTest(unittest.TestCase):
     @staticmethod
     def doc(**kw):
@@ -128,6 +176,23 @@ class GateTest(unittest.TestCase):
         self.assertEqual([], gate.check(prev, self.doc(AA="https://evisa.gov.aa/x")))
         self.assertTrue(any("another host" in w for w in gate.check(prev, self.doc(AA="https://eta.gov.aa/"))))
 
+    @staticmethod
+    def vdoc(n, **special):
+        return {"places": {f"V{i:02d}": {"validity": {"n": 6, "u": "m", "f": "a"}} for i in range(n)} | {k: {"validity": v} for k, v in special.items()}}
+
+    def test_a_drop_in_matched_validity_holds_but_a_small_one_does_not(self):
+        self.assertEqual([], gate.check(self.vdoc(100), self.vdoc(92)))
+        self.assertTrue(any("matched 70" in w for w in gate.check(self.vdoc(100), self.vdoc(70))))
+
+    def test_validity_is_not_judged_before_there_is_a_base(self):
+        self.assertEqual([], gate.check(self.doc(), self.vdoc(150)))
+        self.assertEqual([], gate.check(self.vdoc(5), self.vdoc(0)))
+
+    def test_many_changed_validity_figures_hold(self):
+        new = self.vdoc(0)
+        new["places"] = {cc: {"validity": {"n": 3, "u": "m", "f": "l"}} for cc in self.vdoc(30)["places"]}
+        self.assertTrue(any("30 destinations changed their passport validity" in w for w in gate.check(self.vdoc(30), new)))
+
 
 class DataPrTest(unittest.TestCase):
     def test_check_dates_are_not_a_change_but_a_stale_file_is(self):
@@ -141,6 +206,11 @@ class DataPrTest(unittest.TestCase):
         old = {"places": {"AA": {"url": "u1"}}}
         new = {"places": {"AA": {"url": "u2"}, "BB": {"url": "u3"}}}
         self.assertEqual("AA: u1 -> u2\nBB: (none) -> u3\n2 changed row(s).", data_pr.body(old, new))
+
+    def test_body_shows_validity_and_rows_without_a_portal(self):
+        old = {"places": {"AA": {"url": "u1"}}}
+        new = {"places": {"AA": {"url": "u1", "validity": {"n": 6, "u": "m", "f": "a"}}, "BB": {"validity": {"n": 30, "u": "d", "f": "l"}}}}
+        self.assertEqual("AA: u1 -> u1 [validity 6m/a]\nBB: (none) -> (no portal) [validity 30d/l]\n2 changed row(s).", data_pr.body(old, new))
 
 
 class FakeFetcher:
@@ -182,6 +252,34 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(160, len(doc["places"]))
         self.assertEqual(("https://evisa.gov.a05/", ["fcdo", "wikipedia"], "2026-10-12", "2026-12-11"),
                          (e["url"], e["sources"], e["asOf"], e["checkedAt"]))
+
+    def test_validity_is_published_per_destination_even_without_a_portal_and_kept_when_a_page_is_unreadable(self):
+        self.fcdo[3] = (self.fcdo[3][0], self.fcdo[3][1], self.fcdo[3][2] + THAILAND)
+        self.fcdo[4] = (self.fcdo[4][0], self.fcdo[4][1], "<p>no portal here</p>" + SOUTH_AFRICA)
+        self.wiki["Visa policy of Land004"] = []
+        doc, _ = build_entry.build(self.places, self.fetcher(), None, "2026-12-11", check=lambda u: "ok", log=lambda *_: None)
+        self.assertEqual({"n": 6, "u": "m", "f": "a"}, doc["places"]["A03"]["validity"])
+        self.assertEqual({"validity": {"n": 30, "u": "d", "f": "l"}}, doc["places"]["A04"])
+        self.assertNotIn("validity", doc["places"]["A05"])
+        self.assertEqual([], build_entry.sanity(doc, None))
+        # next run: A03's page no longer matches (dropped), A04's page is unreadable (kept)
+        self.fcdo[3] = (self.fcdo[3][0], self.fcdo[3][1], self.fcdo[3][2].replace("6 months", "valid"))
+        real = sources.fcdo_entry_body
+
+        def flaky(fetcher, slug):
+            if slug == "land004":
+                raise sources.FetchError("boom")
+            return real(fetcher, slug)
+        sources.fcdo_entry_body = flaky
+        try:
+            doc2, _ = build_entry.build(self.places, self.fetcher(), doc, "2026-12-12", check=lambda u: "ok", log=lambda *_: None)
+        finally:
+            sources.fcdo_entry_body = real
+        self.assertNotIn("validity", doc2["places"]["A03"])
+        self.assertEqual({"validity": {"n": 30, "u": "d", "f": "l"}}, doc2["places"]["A04"])
+
+    def test_malformed_validity_without_a_portal_fails_sanity(self):
+        self.assertTrue(build_entry.sanity({"places": {"AA": {"validity": {"n": "6", "u": "m", "f": "a"}}}}, None))
 
     def test_an_unreadable_fcdo_source_fails_closed(self):
         self.fcdo = self.fcdo[:20]

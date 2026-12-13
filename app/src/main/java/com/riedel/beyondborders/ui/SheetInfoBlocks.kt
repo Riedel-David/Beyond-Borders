@@ -56,8 +56,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.riedel.beyondborders.R
+import com.riedel.beyondborders.data.info.BestMonths
+import com.riedel.beyondborders.data.info.COMFORT_MAX_C
+import com.riedel.beyondborders.data.info.COMFORT_MIN_C
 import com.riedel.beyondborders.data.info.EmergencyRole
-import com.riedel.beyondborders.data.info.regionLabel
+import com.riedel.beyondborders.data.info.NoComfortReason
+import com.riedel.beyondborders.data.info.bestMonths
+import com.riedel.beyondborders.data.info.formatMonthRuns
+import com.riedel.beyondborders.data.info.monthRuns
+import com.riedel.beyondborders.data.info.zoneLabel
 import com.riedel.beyondborders.data.info.regionSelectionKey
 import com.riedel.beyondborders.data.info.selectedRegion
 import com.riedel.beyondborders.data.info.EntryLink
@@ -112,7 +119,7 @@ internal fun WeatherBlock(country: WeatherInfo, code: String, unit: UnitSystem, 
     // and never persisted. Choosing the region that is already chosen writes an equal value, which is
     // the intended no-op; a place change is a new key, not a new value, so it cannot be swallowed.
     var regionKey by rememberSaveable(code) { mutableStateOf<String?>(null) }
-    val region = selectedRegion(code, regionKey, country.regions)
+    val region = selectedRegion(code, regionKey, country.zones?.zones.orEmpty())
     // The footer credits CRU TS, not the country file, once a region's numbers are on screen; it
     // lives outside this block, so the choice is reported up and cleared when the block leaves.
     val picked = region != null
@@ -137,15 +144,8 @@ internal fun WeatherBlock(country: WeatherInfo, code: String, unit: UnitSystem, 
         // and colour is never the only carrier: the exact values are in the readout and in this text.
         val desc = (stringResource(R.string.sheet_weather_temp_range, temp(coldest), temp(warmest)) + ". ") +
             (0 until 12).joinToString("; ") { i -> "${full[i]}: ${temp(i)}, ${rain(i)}" }
-        if (country.regions.isNotEmpty()) {
-            RegionPicker(country.regions, region) { id -> regionKey = id?.let { regionSelectionKey(code, it) } }
-            if (region?.nearest == true) {
-                Text(
-                    stringResource(R.string.sheet_region_nearest),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+        country.zones?.let { zones ->
+            ZonePicker(zones, region) { id -> regionKey = id?.let { regionSelectionKey(code, it) } }
         }
         Column(Modifier.clearAndSetSemantics { contentDescription = desc }, verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
@@ -169,9 +169,10 @@ internal fun WeatherBlock(country: WeatherInfo, code: String, unit: UnitSystem, 
             )
             Bars(barFractions(info.precipMm.map { it.toDouble() }), months, rainColors, selected) { selected = it }
         }
+        BestMonthsStrip(info, months, locale, unit)
         val note = when {
-            region != null -> regionLabel(region, locale)
-            country.regions.isNotEmpty() -> stringResource(R.string.sheet_region_pick_note)
+            region != null -> zoneLabel(region, locale)
+            country.zones != null -> stringResource(R.string.sheet_region_pick_note)
             info.regionVaries -> stringResource(R.string.sheet_weather_varies)
             else -> null
         }
@@ -182,6 +183,69 @@ internal fun WeatherBlock(country: WeatherInfo, code: String, unit: UnitSystem, 
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+    }
+}
+
+/**
+ * The comfortable months as one line plus a 12-cell strip, from the numbers on screen, so it follows
+ * the chosen zone. Nothing is shown for malformed data; a place with no good month says so and why.
+ */
+@Composable
+private fun BestMonthsStrip(info: WeatherInfo, narrow: List<String>, locale: java.util.Locale, unit: UnitSystem) {
+    val result = remember(info) { bestMonths(info.tempC, info.precipMm) }
+    if (result == BestMonths.Unknown) return
+    val short = remember(locale) { (1..12).map { Month.of(it).getDisplayName(TextStyle.SHORT, locale) } }
+    val good = when (result) {
+        is BestMonths.Some -> result.months
+        BestMonths.AllYear -> (0 until 12).toSet()
+        else -> emptySet()
+    }
+    val line = when (result) {
+        is BestMonths.Some -> stringResource(R.string.sheet_best_months, formatMonthRuns(monthRuns(good), short))
+        BestMonths.AllYear -> stringResource(R.string.sheet_best_months_all)
+        is BestMonths.None -> stringResource(
+            when (result.reason) {
+                NoComfortReason.TOO_HOT -> R.string.sheet_best_months_hot
+                NoComfortReason.TOO_COLD -> R.string.sheet_best_months_cold
+                NoComfortReason.TOO_WET -> R.string.sheet_best_months_wet
+                NoComfortReason.MIXED -> R.string.sheet_best_months_mixed
+            },
+        )
+        BestMonths.Unknown -> return
+    }
+    val note = stringResource(
+        R.string.sheet_best_months_note,
+        formatTemperature(COMFORT_MIN_C.toInt() * 10, unit),
+        formatTemperature(COMFORT_MAX_C.toInt() * 10, unit),
+    )
+    val cellDesc = stringResource(R.string.sheet_best_months_cell, formatMonthRuns(monthRuns(good), short))
+    val strip = good.isNotEmpty() && result != BestMonths.AllYear
+    Column(
+        Modifier.clearAndSetSemantics { contentDescription = "$line. ${if (strip) "$cellDesc. " else ""}$note" },
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(line, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+        if (strip) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                for (i in 0 until 12) {
+                    val on = i in good
+                    Box(
+                        Modifier.weight(1f).height(22.dp).clip(RoundedCornerShape(4.dp))
+                            .background(if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            narrow[i],
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = if (on) FontWeight.Bold else FontWeight.Normal,
+                            color = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
+        }
+        Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -289,6 +353,8 @@ private fun plugIcon(letter: String): Int? = when (letter) {
     "J" -> R.drawable.ic_plug_j
     "K" -> R.drawable.ic_plug_k
     "L" -> R.drawable.ic_plug_l
+    "M" -> R.drawable.ic_plug_m
+    "N" -> R.drawable.ic_plug_n
     else -> null
 }
 

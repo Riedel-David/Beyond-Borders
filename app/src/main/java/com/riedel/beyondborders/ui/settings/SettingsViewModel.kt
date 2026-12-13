@@ -38,6 +38,7 @@ import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.time.Instant
 import java.time.LocalDate
+import com.riedel.beyondborders.data.info.PassportValidity
 import java.time.ZoneOffset
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -693,6 +694,18 @@ internal fun expiryStatus(expiry: LocalDate, today: LocalDate): ExpiryStatus = w
     else -> ExpiryStatus.RENEW
 }
 
+/**
+ * Whether a passport expiring on [expiry] covers the destination's own [rule] for a trip starting
+ * [today], taking today as the arrival day (a conservative stand-in: a later trip needs more). Months go
+ * through [LocalDate.plusMonths], days through [LocalDate.plusDays]; the passport must be valid up to
+ * and including the last required day. The rule's arrival or departure basis does not change the
+ * answer here, since no trip length is known.
+ */
+internal fun expiryCoversRule(expiry: LocalDate, rule: PassportValidity, today: LocalDate): Boolean {
+    val needed = if (rule.inDays) today.plusDays(rule.n.toLong()) else today.plusMonths(rule.n.toLong())
+    return !expiry.isBefore(needed)
+}
+
 /** [items] with the most urgent first; equal statuses keep their given order. */
 internal fun <T> worstFirst(items: List<T>, status: (T) -> ExpiryStatus): List<T> =
     items.sortedByDescending { status(it) }
@@ -706,3 +719,33 @@ internal fun toPickerMillis(date: LocalDate): Long = date.atStartOfDay(ZoneOffse
 
 /** The date the user tapped, from the picker's UTC-midnight timestamp. */
 internal fun fromPickerMillis(millis: Long): LocalDate = Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()
+
+/**
+ * How many of the niche passport options (second passport, travel partner, expiry dates) are set,
+ * for the collapsed "More passport options" header: a closed expander must not hide that something
+ * inside it is in effect. An expiry counts only while its passport is still set, as the rows do.
+ */
+internal fun passportExtrasCount(
+    primary: String?,
+    second: String?,
+    partner: String?,
+    primaryExpiry: LocalDate?,
+    secondExpiry: LocalDate?,
+): Int = listOf(
+    second,
+    partner,
+    primaryExpiry.takeIf { primary != null },
+    secondExpiry.takeIf { second != null && second != primary },
+).count { it != null }
+
+/**
+ * How many of the Advanced settings differ from their default, for the collapsed header: a closed
+ * expander must not hide that haptics are off, the theme is pure black, units are forced or the map
+ * background is not the default. Pure black counts only while it is set, whatever the current theme.
+ */
+internal fun advancedChangedCount(
+    haptics: Boolean,
+    pureBlack: Boolean,
+    units: UnitPreference,
+    base: MapBase,
+): Int = listOf(!haptics, pureBlack, units != UnitPreference.AUTOMATIC, base != MapBase.DEFAULT).count { it }

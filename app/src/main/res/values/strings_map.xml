@@ -6,7 +6,6 @@
     <string name="map_not_ready">Map isn\'t ready yet</string>
     <string name="map_share_action">Share</string>
     <string name="map_share_style_title">Share style</string>
-    <string name="map_share_cancel">Cancel</string>
     <string name="map_description">World map. Tap a place to select it.</string>
     <string name="map_a11y_alternative">Also available in the Passport tab and Search.</string>
 
@@ -62,14 +61,21 @@
 
     <!-- Share cards (drawn onto a canvas) -->
     <string name="share_style_bar_label">Caption bar</string>
-    <string name="share_style_bar_blurb">Logo and stats at the bottom</string>
     <string name="share_style_stamp_label">Corner badge</string>
-    <string name="share_style_stamp_blurb">Small corner badge</string>
     <string name="share_style_stats_label">Statistics card</string>
-    <string name="share_style_stats_blurb">Just the numbers, no map</string>
+    <string name="share_stat_of">%1$d of %2$d</string>
+    <string name="share_style_visa_label">Visa Lens</string>
+    <string name="share_style_visa_off">Turn on the Visa lens on the map to share this style</string>
+    <string name="share_toggle_want">Show wishlist countries</string>
+    <string name="share_toggle_legend">Show legend</string>
+    <string name="share_preview_description">Preview of the share image</string>
+    <plurals name="share_visa_free">
+        <item quantity="one">%1$d visa-free destination</item>
+        <item quantity="other">%1$d visa-free destinations</item>
+    </plurals>
     <string name="share_of_the_world_caps">OF THE WORLD</string>
     <string name="share_of_the_world">of the world</string>
-    <string name="share_stamp">%1$d%% · %2$d/%3$d</string>
+    <string name="share_stamp">%1$d%% · %2$d of %3$d</string>
     <plurals name="share_detail">
         <item quantity="one">%1$d of %2$d · %3$d continent</item>
         <item quantity="other">%1$d of %2$d · %3$d continents</item>

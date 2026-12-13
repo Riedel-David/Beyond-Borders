@@ -69,7 +69,7 @@
     <string name="settings_hue_violet">Violeta</string>
     <string name="settings_hue_amber">Âmbar</string>
 
-    <string name="settings_counting_title">Contagem de lugares</string>
+    <string name="settings_counting_title">O que conta como 100%</string>
     <string name="settings_counting_detail">A base de contagem usada na aba Passaporte.</string>
     <string name="settings_denominator_all">Todos os %1$d</string>
     <string name="settings_denominator_un">%1$d da ONU</string>
@@ -83,7 +83,7 @@
     <string name="settings_base_slate">Ardósia</string>
     <string name="settings_base_sand">Areia</string>
 
-    <string name="settings_data_title">Seus dados de viagem</string>
+    <string name="settings_data_title">Backup</string>
     <string name="settings_export">Exportar</string>
     <string name="settings_import">Importar</string>
     <string name="settings_data_detail">Exporta um arquivo JSON. Ao importar, vale a entrada mais recente de cada lugar.</string>
@@ -91,7 +91,7 @@
     <string name="settings_last_backup_never">Último backup: nunca</string>
     <string name="settings_restore_button">Restaurar do backup do Android</string>
     <string name="settings_restore_detail">Uma cópia dos seus lugares do backup do Android. Restaurar mescla os dados, como importar.</string>
-    <string name="settings_visa_title">Atualizações de dados</string>
+    <string name="settings_visa_title">Vistos e avisos</string>
     <string name="settings_visa_detail">Baixa pequenos arquivos públicos do GitHub; nada sobre você é enviado. O interruptor define a verificação automática semanal (só em rede sem limite de dados). Verificar agora sempre atualiza tudo, em qualquer conexão.</string>
     <string name="settings_visa_checking">A verificar…</string>
     <string name="settings_visa_result_current">Tudo já está atualizado.</string>
@@ -134,7 +134,7 @@
         <item quantity="other">%d linhas não puderam ser lidas</item>
     </plurals>
 
-    <string name="settings_danger_title">Zona de perigo</string>
+    <string name="settings_danger_title">Apagar dados</string>
     <string name="settings_danger_detail">Não dá para desfazer. Exporte um backup antes.</string>
     <string name="settings_delete_everything">Apagar tudo</string>
     <string name="settings_delete_confirm_title">Apagar tudo?</string>
@@ -263,10 +263,21 @@
     <string name="settings_remove_partner_passport">Remover passaporte do acompanhante</string>
     <string name="settings_partner_hint">Assim o mapa e a lista de vistos mostram para onde vocês dois podem viajar com facilidade. Escolha o passaporte de acompanhante menos restritivo para a viagem; os passaportes não são combinados. Autorizações de residência e regras da UE/Schengen para familiares não são consideradas.</string>
     <string name="settings_expiry_hint">Fica neste celular, não nos backups. Muitos países exigem 6 meses ou mais de validade. Confira a regra de cada destino.</string>
+    <string name="settings_expiry_hint_sheet">A regra de cada país aparece na ficha dele quando o app a conhece.</string>
     <string name="settings_expiry_unset">Não definida</string>
     <string name="settings_expiry_good">Tudo certo</string>
     <string name="settings_expiry_watch">Atenção</string>
     <string name="settings_expiry_renew">Renovar</string>
     <string name="settings_expiry_clear">Remover data</string>
     <string name="settings_expiry_title">Validade do passaporte</string>
+    <string name="settings_group_me">Eu</string>
+    <string name="settings_group_look">Aparência</string>
+    <string name="settings_group_data">Dados</string>
+    <string name="settings_advanced_title">Avançado</string>
+    <string name="settings_passport_more">Mais opções de passaporte</string>
+    <plurals name="settings_extras_set">
+        <item quantity="one">%1$d definido</item>
+        <item quantity="many">%1$d definidos</item>
+        <item quantity="other">%1$d definidos</item>
+    </plurals>
 </resources>

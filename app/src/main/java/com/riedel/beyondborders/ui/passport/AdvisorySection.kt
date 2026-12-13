@@ -6,9 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -28,7 +26,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
@@ -37,7 +35,6 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.riedel.beyondborders.BeyondBordersApp
 import com.riedel.beyondborders.R
@@ -134,31 +131,57 @@ internal fun rememberAdvisoryAsOfDay(enabled: Boolean): LocalDate? {
     return data?.let(::asOfDate)
 }
 
-/** Roughly three source rows, held while the data is read so a late arrival eases the sheet instead of jumping it. */
-private val ADVISORY_RESERVED_HEIGHT = 240.dp
+/**
+ * Three source rows of about 64 dp (name 16, badge 24, date 16, gap above 8), 192 dp, plus about 24 dp for the section
+ * title, held while the data is read so a late arrival eases the sheet instead of jumping it.
+ */
+private val ADVISORY_RESERVED_HEIGHT = 216.dp
 
 @Composable
 private fun AdvisoryRow(key: String, source: String, entry: AdvisoryEntry?, locale: Locale) {
-    // One TalkBack stop per source (name, stance, notes, date), double-tap opens its link.
-    Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}) {
-        Text(source, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    val uriHandler = LocalUriHandler.current
+    val openLabel = stringResource(R.string.advisory_open_source_for, source)
+    // One TalkBack stop per source (name, stance, notes, date). With an entry the whole block is the
+    // button that opens the source, so the touch target is the block and no link row adds height.
+    // Guarded: a device with no browser must not crash on tap.
+    val tap = if (entry == null) Modifier else Modifier.clickable(onClickLabel = openLabel, role = Role.Button) {
+        runCatching { uriHandler.openUri(entry.url) }
+    }
+    Column(Modifier.fillMaxWidth().padding(top = 8.dp).then(tap).semantics(mergeDescendants = true) {}) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                source,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f).padding(end = 8.dp),
+            )
+            // Decorative: the click label already says what a tap does.
+            if (entry != null) {
+                Text("\u2197", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.clearAndSetSemantics {})
+            }
+        }
         if (entry == null) {
             // Absent is not "no warning": the source simply has nothing for this place.
             Text(stringResource(R.string.advisory_no_data), style = MaterialTheme.typography.bodyMedium)
             return@Column
         }
+        val updatedText = stringResource(R.string.advisory_updated, formatAdvisoryDate(entry.updated, locale))
         val (container, content) = advisoryColors(advisoryTone(entry.stance))
         val translated = advisoryLabelRes(entry.labelKey, entry.notes.isNotEmpty())?.let { stringResource(it) }
-        Text(
-            // The feed's own wording (US always; UK/DE only when no label key is known) is in the
-            // source's language, whatever the app's, so it is tagged for TalkBack's pronunciation.
-            if (translated != null) AnnotatedString(translated) else sourceLanguageText(key, entry.label),
-            style = MaterialTheme.typography.bodyMedium,
-            color = content,
-            modifier = Modifier
-                .background(container, RoundedCornerShape(8.dp))
-                .padding(horizontal = 8.dp, vertical = 2.dp),
-        )
+        Column(Modifier.semantics(mergeDescendants = true) {}) {
+            Text(
+                // The feed's own wording (US always; UK/DE only when no label key is known) is in the
+                // source's language, whatever the app's, so it is tagged for TalkBack's pronunciation.
+                if (translated != null) AnnotatedString(translated) else sourceLanguageText(key, entry.label),
+                style = MaterialTheme.typography.bodyMedium,
+                color = content,
+                modifier = Modifier
+                    .background(container, RoundedCornerShape(8.dp))
+                    .padding(horizontal = 8.dp, vertical = 2.dp),
+            )
+            // The entry's own day sits right under its label, so a calm label is never read without its age.
+            Text(updatedText, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         // A source's own sentences, quoted as published. The Auswärtiges Amt's are German in every
         // app locale and the US and UK ones English, so each is tagged with its own language for
         // TalkBack's pronunciation. Never truncated (the app drops a note over its length cap rather than cut it): the AA's terms forbid showing its text incomplete, so a sentence
@@ -182,36 +205,6 @@ private fun AdvisoryRow(key: String, source: String, entry: AdvisoryEntry?, loca
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        Row(
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            // The date takes the leftover width and wraps; the link keeps its own, so
-            // neither a large font scale nor a long translation can push one off the row.
-            Text(
-                stringResource(R.string.advisory_updated, formatAdvisoryDate(entry.updated, locale)),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.weight(1f).padding(end = 8.dp),
-            )
-            val uriHandler = LocalUriHandler.current
-            val description = stringResource(R.string.advisory_open_source_for, source)
-            // Plain text rather than a TextButton, whose 40dp minimum height inflated the
-            // row. Guarded like the other links: a device with no browser must not crash on tap.
-            Text(
-                stringResource(R.string.advisory_open_source),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary,
-                textAlign = TextAlign.End,
-                modifier = Modifier
-                    .clickable(role = Role.Button) { runCatching { uriHandler.openUri(entry.url) } }
-                    .semantics { contentDescription = description }
-                    // 48dp touch target; the Row centres both texts, so the date stays level with the link.
-                    .heightIn(min = 48.dp)
-                    .wrapContentHeight(Alignment.CenterVertically),
             )
         }
     }
@@ -319,5 +312,5 @@ internal fun formatAdvisoryDate(iso: String, locale: Locale): String = try {
 
 internal fun formatAdvisoryDate(day: LocalDate, locale: Locale): String = formatAdvisoryDate(day.toString(), locale)
 
-private fun asOfDate(data: AdvisoryData): LocalDate =
+internal fun asOfDate(data: AdvisoryData): LocalDate =
     data.generatedAt.atZone(ZoneId.systemDefault()).toLocalDate()

@@ -4,7 +4,8 @@ name: Entry portal refresh
 # per destination, the official e-visa / ETA / arrival-card portal, pooled from the UK FCDO entry-requirements
 # pages (OGL), the external links of Wikipedia's "Visa policy of <country>" (CC BY-SA) and Wikidata P856 of the
 # electronic-visa scheme items (CC0), kept only on the destination's own government domain, and link-checked.
-# Only addresses are taken: no fees, steps or processing times. Sources and licences: tools/entry/ATTRIBUTION.txt.
+# Only addresses are taken (plus, from the FCDO text, one number per destination: the minimum passport validity,
+# tools/entry/validity.py): no fees, steps or processing times. Sources and licences: tools/entry/ATTRIBUTION.txt.
 #
 # Like facts-refresh.yml it opens one data/entry-YYYY-MM-DD pull request, only when the rebuilt file differs
 # from main in more than the dates that move on every build (tools/entry/data_pr.py; a file older than 90 days is
@@ -12,7 +13,8 @@ name: Entry portal refresh
 # PR looks unusual. Merging does NOT release anything.
 #
 # The review gate (tools/entry/gate.py): more than ten destinations whose URL was added, removed or replaced, a
-# published URL replaced by one on another host, or no previous file at all makes the build exit 3: the file is
+# published URL replaced by one on another host, a drop of more than a fifth in the destinations whose passport
+# validity was read, more than ten changed validity figures, or no previous file at all makes the build exit 3: the file is
 # written and the PR opens, but it is held for a human. A source that is unreachable or implausible, a
 # coverage collapse against main's file or an output failing the sanity checks exits 1: nothing is written, the
 # job goes red and the failure issue opens.

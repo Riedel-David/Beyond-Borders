@@ -61,6 +61,13 @@ WD_QUERIES = {
 INHERIT = {"emergency": {"BL": "FR", "MF": "FR", "GF": "FR", "WF": "FR"},
            "callingCodes": {"AX": "FI", "SJ": "NO", "CX": "AU"}}
 
+# Plug types Wikidata cannot give: BR and ZA use items it lacks or maps to several letters (IEC 60906-1,
+# Q1653438), so the builder drops their whole plug field. Fixed by owner decision from the IEC World Plugs list
+# (https://www.iec.ch/world-plugs): Brazil C and N (ABNT NBR 14136, the 2-pin and 3-pin round-pin standard),
+# South Africa C, M and N (SANS 164-1 15 A type M, SANS 164-2 type N). Applied ONLY when Wikidata gave the
+# country no plugs, so a mapped Wikidata value wins later and the override is never stacked on it. Tagged "std".
+PLUG_OVERRIDES = {"BR": ["C", "N"], "ZA": ["C", "M", "N"]}
+
 # Below these a source has clearly broken (r4 measured 226, 222, 247, 243, 247, 250, 246, 250 of 252).
 # Hard floors, not the gate: they fail the run and write nothing.
 FLOORS = {"timezones": 200, "currencies": 220, "languages": 200, "emergency": 150, "plugs": 150,
@@ -173,6 +180,9 @@ def build(places, raw, today, previous, holidays_lib, floors=None):
         for terr, parent in INHERIT.get(name, {}).items():
             if terr not in vals and parent in vals:
                 put(terr, name, field(vals[parent], "wd", today, parent, r.get(parent)))
+    for cc, v in PLUG_OVERRIDES.items():
+        if cc in codes and cc not in wd["plugs"]:
+            put(cc, "plugs", field(list(v), "std", today))
     for cc, v in hol.items():
         put(cc, "holidays", field(v, "hol", lib_v))
 
@@ -190,6 +200,8 @@ def build(places, raw, today, previous, holidays_lib, floors=None):
                         "url": "https://github.com/unicode-org/cldr-json", "version": cldr_v},
                "wd": {"name": "Wikidata (P2852 with P366, P2853, P1622, P474)", "license": "CC0 1.0",
                       "url": "https://www.wikidata.org", "retrieved": today},
+               "std": {"name": "IEC World Plugs list and national plug standards (fixed override for BR and ZA)",
+                       "license": "Facts, entered by hand", "url": "https://www.iec.ch/world-plugs"},
                "hol": {"name": "python-holidays", "license": "MIT", "url": "https://github.com/vacanza/holidays",
                        "version": lib_v}},
            "places": {cc: out[cc] for cc in sorted(out)}}

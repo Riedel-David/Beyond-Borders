@@ -7,7 +7,6 @@
     <string name="map_not_ready">Karte noch nicht bereit</string>
     <string name="map_share_action">Teilen</string>
     <string name="map_share_style_title">Darstellung</string>
-    <string name="map_share_cancel">Abbrechen</string>
     <string name="map_description">Weltkarte. Ort antippen zum Auswählen.</string>
     <string name="map_a11y_alternative">Auch im Reisepass-Tab und in der Suche möglich.</string>
 
@@ -63,14 +62,21 @@
 
     <!-- Share cards (drawn onto a canvas) -->
     <string name="share_style_bar_label">Beschriftungsleiste</string>
-    <string name="share_style_bar_blurb">Logo und Zahlen unten</string>
     <string name="share_style_stamp_label">Eckabzeichen</string>
-    <string name="share_style_stamp_blurb">Kleines Eckabzeichen</string>
     <string name="share_style_stats_label">Statistikkarte</string>
-    <string name="share_style_stats_blurb">Nur die Zahlen, ohne Karte</string>
+    <string name="share_stat_of">%1$d von %2$d</string>
+    <string name="share_style_visa_label">Visum-Karte</string>
+    <string name="share_style_visa_off">Visum-Ansicht auf der Karte einschalten, um diesen Stil zu teilen</string>
+    <string name="share_toggle_want">Wunschländer anzeigen</string>
+    <string name="share_toggle_legend">Legende zeigen</string>
+    <string name="share_preview_description">Vorschau des Bildes</string>
+    <plurals name="share_visa_free">
+        <item quantity="one">%1$d visumfreies Reiseziel</item>
+        <item quantity="other">%1$d visumfreie Reiseziele</item>
+    </plurals>
     <string name="share_of_the_world_caps">DER WELT</string>
     <string name="share_of_the_world">der Welt</string>
-    <string name="share_stamp">%1$d%% · %2$d/%3$d</string>
+    <string name="share_stamp">%1$d%% · %2$d von %3$d</string>
     <plurals name="share_detail">
         <item quantity="one">%1$d von %2$d · %3$d Kontinent</item>
         <item quantity="other">%1$d von %2$d · %3$d Kontinente</item>

@@ -27,9 +27,11 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -57,6 +59,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.riedel.beyondborders.R
+import com.riedel.beyondborders.data.visa.VisaRegistry
 import com.riedel.beyondborders.ui.ExpandableHeader
 import com.riedel.beyondborders.ui.ExpandableSection
 import com.riedel.beyondborders.ui.map.flagAssetPath
@@ -89,8 +92,13 @@ fun StatsScreen(
     seenAchievements: Set<String>?,
     onSeenAchievements: (Set<String>) -> Unit,
     onBack: () -> Unit,
+    ownVisa: VisaRegistry? = null,
+    ownSecondVisa: VisaRegistry? = null,
+    passportNames: Map<String, String> = emptyMap(),
     modifier: Modifier = Modifier,
 ) {
+    // Overview or passport strength; saved so a rotation keeps the view.
+    var statsView by rememberSaveable { mutableStateOf(StatsView.OVERVIEW) }
     // Which bar is long-pressed, if any. Plain remember rather than rememberSaveable:
     // a Set<String> is not Parcelable-friendly, and a popup that closes on rotation
     // is not a loss worth designing around.
@@ -162,10 +170,27 @@ fun StatsScreen(
             )
         },
     ) { padding ->
+        Column(Modifier.fillMaxSize().padding(padding)) {
+        // Same pattern as the Passport tab's own top selector (PassportScreen "mode"). Offered
+        // only with a visa registry, since the second view has nothing to rank without one.
+        if (ownVisa != null) {
+            PrimaryTabRow(selectedTabIndex = StatsView.entries.indexOf(statsView)) {
+                StatsView.entries.forEach { option ->
+                    Tab(
+                        selected = option == statsView,
+                        onClick = { statsView = option },
+                        text = { Text(stringResource(option.labelRes)) },
+                    )
+                }
+            }
+        }
+        if (statsView == StatsView.STRENGTH && ownVisa != null) {
+            PassportStrengthView(ownVisa, ownSecondVisa, passportNames, places, Modifier.weight(1f).fillMaxWidth())
+        } else
         Column(
             Modifier
-                .fillMaxSize()
-                .padding(padding)
+                .weight(1f)
+                .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 8.dp),
         ) {
@@ -243,6 +268,7 @@ fun StatsScreen(
                     expandedBadgeGroups = if (g in expandedBadgeGroups) expandedBadgeGroups - g else expandedBadgeGroups + g
                 },
             )
+        }
         }
     }
 

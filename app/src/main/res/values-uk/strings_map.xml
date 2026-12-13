@@ -7,7 +7,6 @@
     <string name="map_not_ready">Карта ще не готова</string>
     <string name="map_share_action">Поділитися</string>
     <string name="map_share_style_title">Стиль зображення</string>
-    <string name="map_share_cancel">Скасувати</string>
     <string name="map_description">Карта світу. Торкнись місця, щоб його вибрати.</string>
     <string name="map_a11y_alternative">Також доступно на вкладці «Паспорт» і в пошуку.</string>
 
@@ -65,14 +64,23 @@
 
     <!-- Share cards (drawn onto a canvas) -->
     <string name="share_style_bar_label">Смуга з підписом</string>
-    <string name="share_style_bar_blurb">Логотип і статистика внизу</string>
     <string name="share_style_stamp_label">Значок у куті</string>
-    <string name="share_style_stamp_blurb">Маленький значок у кутку</string>
     <string name="share_style_stats_label">Картка статистики</string>
-    <string name="share_style_stats_blurb">Лише цифри, без карти</string>
+    <string name="share_stat_of">%1$d із %2$d</string>
+    <string name="share_style_visa_label">Мапа віз</string>
+    <string name="share_style_visa_off">Увімкніть мапу віз, щоб використати цей стиль</string>
+    <string name="share_toggle_want">Показувати країни зі списку бажань</string>
+    <string name="share_toggle_legend">Показувати легенду</string>
+    <string name="share_preview_description">Попередній перегляд зображення</string>
+    <plurals name="share_visa_free">
+        <item quantity="one">%1$d безвізовий напрямок</item>
+        <item quantity="few">%1$d безвізові напрямки</item>
+        <item quantity="many">%1$d безвізових напрямків</item>
+        <item quantity="other">%1$d безвізового напрямку</item>
+    </plurals>
     <string name="share_of_the_world_caps">СВІТУ</string>
     <string name="share_of_the_world">світу</string>
-    <string name="share_stamp">%1$d%% · %2$d/%3$d</string>
+    <string name="share_stamp">%1$d%% · %2$d із %3$d</string>
     <plurals name="share_detail">
         <item quantity="one">%1$d із %2$d · %3$d континент</item>
         <item quantity="few">%1$d із %2$d · %3$d континенти</item>

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="next_trip_chip">Next trip</string>
+    <string name="next_trip_title">Next trip</string>
+    <string name="next_trip_intro">Your wishlist, ordered by how easy the visa is, what governments advise and the weather in the chosen month.</string>
+    <string name="next_trip_note">A rough order from visa answers, government advisories and average climate. Not a safety rating.</string>
+    <string name="next_trip_empty">Add places to your wishlist to see them ordered here.</string>
+    <string name="next_trip_prev_month">Earlier month</string>
+    <string name="next_trip_next_month">Later month</string>
+    <string name="next_trip_close">Close</string>
+    <string name="next_trip_adv_0">Normal precautions</string>
+    <string name="next_trip_adv_1">Increased caution</string>
+    <string name="next_trip_adv_2">Reconsider travel or avoid parts</string>
+    <string name="next_trip_adv_3">Advised against travel</string>
+    <string name="next_trip_adv_none">No advisory data</string>
+    <string name="next_trip_fit_comfortable">Comfortable (%1$s)</string>
+    <string name="next_trip_fit_shoulder">Borderline (%1$s)</string>
+    <string name="next_trip_fit_poor">Not comfortable (%1$s)</string>
+    <string name="next_trip_fit_none">No climate data</string>
+</resources>

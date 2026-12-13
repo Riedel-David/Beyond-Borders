@@ -1,6 +1,8 @@
 package com.riedel.beyondborders.data.info.update
 
 import com.riedel.beyondborders.BuildConfig
+import com.riedel.beyondborders.data.advisory.ADVISORY_DATASET_ID
+import com.riedel.beyondborders.data.advisory.SUPPORTED_ADVISORY_FORMAT
 import com.riedel.beyondborders.data.info.parseClimate
 import com.riedel.beyondborders.data.info.parseEntry
 import com.riedel.beyondborders.data.info.parseFacts
@@ -58,7 +60,7 @@ internal class DatasetSpec(
 
 internal val DATASET_SPECS: List<DatasetSpec> = listOf(
     DatasetSpec("climate", "climate.json", "datasets/climate.json", 1) { parseClimate(it)?.places?.isNotEmpty() == true },
-    DatasetSpec("climate_regions", "climate_regions.json", "datasets/climate_regions.json", 1) { parseRegions(it)?.isNotEmpty() == true },
+    DatasetSpec("climate_regions", "climate_regions.json", "datasets/climate_regions.json", 2) { parseRegions(it)?.isNotEmpty() == true },
     DatasetSpec("facts", "facts.json", "datasets/facts.json", 1) { parseFacts(it)?.places?.isNotEmpty() == true },
     DatasetSpec("entry", "entry.json", "datasets/entry.json", 1) { parseEntry(it)?.isNotEmpty() == true },
     DatasetSpec("vaccines", "vaccines.json", "datasets/vaccines.json", 1) { parseVaccineAdvice(it)?.places?.isNotEmpty() == true },
@@ -66,8 +68,13 @@ internal val DATASET_SPECS: List<DatasetSpec> = listOf(
 
 internal fun datasetSpec(id: String): DatasetSpec? = DATASET_SPECS.firstOrNull { it.id == id }
 
-/** The format each dataset's parser supports; tools/datasets/formats.json must agree (see the cross-check test). */
-internal val SUPPORTED_DATASET_FORMATS: Map<String, Int> = DATASET_SPECS.associate { it.id to it.supportedFormat }
+/**
+ * The format each dataset's parser supports; tools/datasets/formats.json must agree (see the cross-check test).
+ * The manifest's sixth entry, "advisory", is not a [DatasetSpec] (the advisory has its own store, worker and
+ * rules, data/advisory/AdvisoryUpdate.kt) but is listed here so the cross-check covers it too.
+ */
+internal val SUPPORTED_DATASET_FORMATS: Map<String, Int> =
+    DATASET_SPECS.associate { it.id to it.supportedFormat } + (ADVISORY_DATASET_ID to SUPPORTED_ADVISORY_FORMAT)
 
 /** One file as the manifest describes it. [revision] is when its content last changed. */
 internal data class DatasetEntry(

@@ -9,6 +9,8 @@ UK Foreign, Commonwealth & Development Office, travel advice "Entry requirements
   (https://www.gov.uk/help/reuse-govuk-content) says reuse needs the Open Government Licence, and its footer names
   version 3.0 (re-read 2026-12-11).
   The page's public_updated_at is the row's asOf when FCDO is one of its sources.
+  From the same page one figure is read per destination: the minimum passport validity (a number of months or days
+  and whether it counts from arrival or departure), by a strict pattern in tools/entry/validity.py; no text is copied.
 
 Wikipedia, "Visa policy of <country>" articles, external links (https://en.wikipedia.org)
   Text under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Only the external link targets of

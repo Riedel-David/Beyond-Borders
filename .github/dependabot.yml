@@ -18,6 +18,10 @@ updates:
       - dependency-name: "com.google.devtools.ksp"
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
       - dependency-name: "com.android.application"
+      # Forced in app/build.gradle.kts for the androidTest classpath only; 1.13.0 ships Kotlin 2.4
+      # metadata the compiler built into AGP cannot read, and the bump broke the instrumented tests.
+      # Move it by hand with the Kotlin version.
+      - dependency-name: "org.jetbrains.kotlinx:kotlinx-serialization-core*"
       - dependency-name: "gradle"
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
   - package-ecosystem: github-actions

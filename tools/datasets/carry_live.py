@@ -5,7 +5,8 @@ Usage: python3 -I tools/datasets/carry_live.py fetch-manifest <base-url> <dest>
        python3 -I tools/datasets/carry_live.py site <base-url> <site-dir> <fallback-advisory.json> [--require-signature]
 
   fetch-manifest  copies the live datasets.json to <dest> (input for make_datasets.py --live); no verification.
-  datasets        writes the live datasets.json, datasets.sig and every file it lists into <site-dir>, after
+  datasets        writes the live datasets.json, datasets.sig and every file it lists (the advisory entry lists the
+                  root advisory.json) into <site-dir>, after
                   checking the signature against the keys the app trusts and every sha256/size. Used by the
                   visa and advisory publishers, whose deploy would otherwise delete them.
   site            writes the live visa files (manifest.json, manifest.sig, visa_*.json, verified against the live
@@ -83,7 +84,7 @@ def carry_datasets(base: str, keys: list, fetch=fetch_live.get, sleep=time.sleep
         raise CarryError("the live datasets.json lists no datasets")
     files = {"datasets.json": raw, "datasets.sig": sig}
     for ds_id, e in sorted(entries.items()):
-        if ds_id not in mk.IDS or not isinstance(e, dict) or e.get("file") != f"datasets/{ds_id}.json":
+        if ds_id not in mk.IDS or not isinstance(e, dict) or e.get("file") != mk.entry_file(ds_id):
             raise CarryError(f"the live datasets.json lists an unexpected entry {ds_id!r}")
         code, body = live_get(base, e["file"], fetch, sleep)
         if code == ABSENT:
@@ -125,6 +126,14 @@ def carry_site(base: str, fallback_advisory: bytes, require_signature: bool, key
     return files
 
 
+def without_existing_roots(files: dict, out: Path) -> dict:
+    """Drops the root-level files a dataset entry lists (advisory.json) when <out> already has one. The caller
+    put it there on purpose: advisory-refresh.yml has just built a NEW advisory.json and re-lists it itself
+    (with_advisory.py), so carrying the live bytes over it would sign last week's data."""
+    roots = set(mk.ENTRY_FILES.values())
+    return {k: v for k, v in files.items() if not (k in roots and (out / k).exists())}
+
+
 def write_all(out: Path, files: dict) -> None:
     for name, raw in sorted(files.items(), key=lambda kv: kv[0] in ("datasets.json", "manifest.json")):
         mk.write_atomic(out / name, raw)  # the manifests last
@@ -152,6 +161,7 @@ def main(argv) -> int:
             if code == ABSENT:
                 print("no live datasets.json yet; nothing to carry")
                 return ABSENT
+            files = without_existing_roots(files, out)
         else:
             if len(argv) != 4:
                 print(__doc__, file=sys.stderr)

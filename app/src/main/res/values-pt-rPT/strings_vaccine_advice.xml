@@ -3,8 +3,7 @@
     <string name="vaccine_dengue">Dengue</string>
     <string name="vaccine_chikungunya">Chikungunya</string>
     <string name="vaccine_tuberculosis">Tuberculose (TB)</string>
-    <string name="vaccine_adv_summary_all">Todas as vacinas recomendadas assinaladas</string>
-    <string name="vaccine_adv_summary_missing">Vacinas recomendadas por assinalar: %1$d</string>
+    <string name="vaccine_adv_summary_count">Vacinas recomendadas assinaladas: %1$d de %2$d</string>
     <string name="vaccine_adv_tier_required">Pode ser exigido um certificado</string>
     <string name="vaccine_adv_tier_most">Recomendada para a maioria dos viajantes</string>
     <string name="vaccine_adv_tier_some">A ponderar, depende da viagem</string>

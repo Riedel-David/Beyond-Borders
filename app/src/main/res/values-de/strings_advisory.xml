@@ -6,8 +6,7 @@
     <string name="advisory_none">Keine Reisehinweise für diesen Ort.</string>
     <string name="advisory_no_data">Keine Daten</string>
     <string name="advisory_tags">Risikohinweise: %1$s</string>
-    <string name="advisory_updated">Stand: %1$s</string>
-    <string name="advisory_open_source">Quelle öffnen</string>
+    <string name="advisory_updated">Quelle aktualisiert: %1$s</string>
     <string name="advisory_open_source_for">Quelle öffnen, %1$s</string>
     <string name="advisory_as_of">Daten vom %1$s</string>
     <string name="advisory_check_official">Prüfe vor der Reise die offizielle Quelle.</string>

@@ -67,7 +67,7 @@
     <string name="settings_hue_violet">Violet</string>
     <string name="settings_hue_amber">Amber</string>
 
-    <string name="settings_counting_title">Counting places</string>
+    <string name="settings_counting_title">What counts as 100%</string>
     <string name="settings_counting_detail">What the passport tab counts against.</string>
     <string name="settings_denominator_all">All %1$d</string>
     <string name="settings_denominator_un">%1$d UN</string>
@@ -81,7 +81,7 @@
     <string name="settings_base_slate">Slate</string>
     <string name="settings_base_sand">Sand</string>
 
-    <string name="settings_data_title">Your travel data</string>
+    <string name="settings_data_title">Backup &amp; restore</string>
     <string name="settings_export">Export</string>
     <string name="settings_import">Import</string>
     <string name="settings_data_detail">Exports a JSON file. Importing keeps the newer entry of each place.</string>
@@ -89,7 +89,7 @@
     <string name="settings_last_backup_never">Last backup: never</string>
     <string name="settings_restore_button">Restore from Android\'s backup</string>
     <string name="settings_restore_detail">A snapshot of your places from Android\'s backup. Restoring merges it in, like an import.</string>
-    <string name="settings_visa_title">Data updates</string>
+    <string name="settings_visa_title">Visa &amp; travel advice</string>
     <string name="settings_visa_detail">Downloads small public files from GitHub; nothing about you is sent. The switch sets the weekly automatic check (unmetered network only). Check now always updates everything, on any connection.</string>
     <string name="settings_visa_checking">Checking…</string>
     <string name="settings_visa_result_current">Everything is already up to date.</string>
@@ -129,7 +129,7 @@
         <item quantity="other">%d rows could not be read</item>
     </plurals>
 
-    <string name="settings_danger_title">Danger zone</string>
+    <string name="settings_danger_title">Delete data</string>
     <string name="settings_danger_detail">Cannot be undone. Export a backup first.</string>
     <string name="settings_delete_everything">Delete everything</string>
     <string name="settings_delete_confirm_title">Delete everything?</string>
@@ -250,10 +250,20 @@
     <string name="settings_remove_partner_passport">Remove partner passport</string>
     <string name="settings_partner_hint">Lets the map and Visa list show where you both can travel easily. Pick the partner passport that is least restrictive for the trip; passports are not combined. Residence permits and EU/Schengen family rules are not covered.</string>
     <string name="settings_expiry_hint">Stays on this phone, not in backups. Many countries want 6+ months of validity. Check the rule for each destination.</string>
+    <string name="settings_expiry_hint_sheet">Each country\'s own rule shows in its sheet where the app knows it.</string>
     <string name="settings_expiry_unset">Not set</string>
     <string name="settings_expiry_good">All good</string>
     <string name="settings_expiry_watch">Watch out</string>
     <string name="settings_expiry_renew">Renew</string>
     <string name="settings_expiry_clear">Remove date</string>
     <string name="settings_expiry_title">Passport expiry</string>
+    <string name="settings_group_me">Me</string>
+    <string name="settings_group_look">Look</string>
+    <string name="settings_group_data">Data</string>
+    <string name="settings_advanced_title">Advanced</string>
+    <string name="settings_passport_more">More passport options</string>
+    <plurals name="settings_extras_set">
+        <item quantity="one">%1$d set</item>
+        <item quantity="other">%1$d set</item>
+    </plurals>
 </resources>

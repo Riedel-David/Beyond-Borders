@@ -6,8 +6,7 @@
     <string name="advisory_none">Для этого места нет рекомендаций.</string>
     <string name="advisory_no_data">Нет данных</string>
     <string name="advisory_tags">Теги риска: %1$s</string>
-    <string name="advisory_updated">Обновлено: %1$s</string>
-    <string name="advisory_open_source">Открыть источник</string>
+    <string name="advisory_updated">Источник обновлён: %1$s</string>
     <string name="advisory_open_source_for">Открыть источник, %1$s</string>
     <string name="advisory_as_of">Данные на %1$s</string>
     <string name="advisory_check_official">Перед поездкой проверьте официальный источник.</string>

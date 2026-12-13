@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="passport_strength_title">Сила паспорта</string>
+    <string name="passport_strength_rank">Место %1$d из %2$d</string>
+    <string name="passport_strength_score">%1$d мест без визового приёма (без визы, eTA или по прибытии)</string>
+    <string name="passport_strength_footer">По данным о визах на этом устройстве на %1$s. Рейтинг по этому набору данных, а не официальный индекс.</string>
+    <string name="passport_strength_footer_undated">По данным о визах на этом устройстве. Рейтинг по этому набору данных, а не официальный индекс.</string>
+    <string name="passport_strength_tab_overview">Обзор</string>
+    <string name="passport_strength_view_ranking">Рейтинг</string>
+    <string name="passport_strength_view_add">Добавить паспорт</string>
+    <string name="passport_strength_row_cd">%1$s, место %2$d, %3$d мест</string>
+    <string name="passport_strength_row_cd_you">%1$s, твой паспорт, место %2$d, %3$d мест</string>
+    <string name="passport_strength_gain_cd">%1$s добавил бы %2$d мест без визы</string>
+    <string name="passport_strength_with_second">Сверх твоего второго паспорта, %1$s</string>
+    <string name="passport_strength_no_gains">Ни один другой паспорт не добавит мест без визы.</string>
+    <string name="passport_strength_unavailable">Сила паспорта сейчас недоступна.</string>
+    <string name="passport_strength_adding">Добавляем %1$s: +%2$d мест</string>
+    <string name="passport_strength_close">Закрыть</string>
+</resources>

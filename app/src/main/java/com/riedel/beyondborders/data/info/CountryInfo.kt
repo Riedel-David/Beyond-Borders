@@ -55,15 +55,27 @@ data class PlaceFacts(
 data class FactsData(val generatedAt: String, val holidayYears: List<Int>, val places: Map<String, PlaceFacts>)
 
 /** One place's official application link: [url] is https, [host] is read from it, [checkedAt] is the day the build last saw it answer. */
-data class EntryLink(val url: String, val host: String, val checkedAt: java.time.LocalDate)
+data class EntryLink(
+    val url: String,
+    val host: String,
+    val checkedAt: java.time.LocalDate,
+)
+
+/** How a destination counts its passport-validity rule: from the day of arrival or of departure. */
+enum class ValidityFrom { ARRIVAL, DEPARTURE }
+
+/** The destination's own passport-validity rule: [n] months or days, counted [from] arrival or departure. */
+data class PassportValidity(val n: Int, val inDays: Boolean, val from: ValidityFrom)
 
 /** What the bundled files held; each part is null when its file is missing or unreadable. */
 data class CountryInfoData(
     val climate: ClimateData?,
     val facts: FactsData?,
     val entry: Map<String, EntryLink>? = null,
+    /** Per-place passport-validity rules from entry.json; most places have one without having a portal link. */
+    val entryValidity: Map<String, PassportValidity>? = null,
     val vaccines: VaccineData? = null,
-    val regions: Map<String, List<ClimateRegion>>? = null,
+    val regions: Map<String, ZoneSet>? = null,
 )
 
 private fun JSONArray.strings(): List<String>? {
@@ -172,6 +184,19 @@ fun parseFacts(text: String): FactsData? = runCatching {
 }.getOrNull()
 
 /**
+ * One place's `validity` object: `n` (a positive count), `u` ("m" months, "d" days) and `f` ("a" from
+ * arrival, "l" from departure). Anything missing or unknown is null rather than a guess, and extra
+ * keys are ignored, so a newer file never breaks an older app.
+ */
+internal fun readValidity(o: JSONObject?): PassportValidity? {
+    o ?: return null
+    val n = (o.opt("n") as? Number)?.toInt()?.takeIf { it in 1..1200 } ?: return null
+    val inDays = when (o.optString("u")) { "m" -> false; "d" -> true; else -> return null }
+    val from = when (o.optString("f")) { "a" -> ValidityFrom.ARRIVAL; "l" -> ValidityFrom.DEPARTURE; else -> return null }
+    return PassportValidity(n, inDays, from)
+}
+
+/**
  * Parses entry.json. A malformed file is null, and a malformed place (no https url, no host in it,
  * an unreadable checkedAt) is dropped on its own. The host shown is read from the url itself, never
  * from the file's own host field, so what people see is where the link really goes.
@@ -186,8 +211,25 @@ fun parseEntry(text: String): Map<String, EntryLink>? = runCatching {
             val uri = java.net.URI(url)
             val host = uri.host?.takeIf { it.isNotBlank() } ?: return@runCatching
             if (uri.scheme != "https") return@runCatching
-            out[code.uppercase()] = EntryLink(url, host, java.time.LocalDate.parse(row.getString("checkedAt").take(10)))
+            out[code.uppercase()] = EntryLink(
+                url, host, java.time.LocalDate.parse(row.getString("checkedAt").take(10)),
+            )
         }
+    }
+    out
+}.getOrNull()
+
+/**
+ * The validity rules in entry.json, read independently of the portal link: a place can carry a rule
+ * without a url (the file has far more of those), so [parseEntry], which drops a row with no https
+ * url, cannot be the reader. A malformed file is null; a malformed rule drops only its own place.
+ */
+fun parseEntryValidity(text: String): Map<String, PassportValidity>? = runCatching {
+    val places = JSONObject(text).getJSONObject("places")
+    val out = LinkedHashMap<String, PassportValidity>()
+    for (code in places.keys()) {
+        val rule = runCatching { readValidity(places.getJSONObject(code).optJSONObject("validity")) }.getOrNull()
+        if (rule != null) out[code.uppercase()] = rule
     }
     out
 }.getOrNull()
@@ -228,6 +270,7 @@ class CountryInfoRepository internal constructor(
             climate = load("climate", CLIMATE_FILE, ::parseClimate),
             facts = load("facts", FACTS_FILE, ::parseFacts),
             entry = load("entry", ENTRY_FILE, ::parseEntry),
+            entryValidity = load("entry", ENTRY_FILE, ::parseEntryValidity),
             vaccines = load("vaccines", VACCINES_FILE, ::parseVaccineAdvice),
             regions = load("climate_regions", CLIMATE_REGIONS_FILE, ::parseRegions),
         )

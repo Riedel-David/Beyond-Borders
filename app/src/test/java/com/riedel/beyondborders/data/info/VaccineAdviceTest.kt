@@ -98,12 +98,18 @@ class VaccineAdviceTest {
     @Test
     fun `the summary counts certificate and most travellers only and never the grey tier`() {
         val a = advice()!!
-        assertEquals(VaccineSummary.NotTicked(3), vaccineSummary(a, emptySet()))
-        assertEquals(VaccineSummary.NotTicked(2), vaccineSummary(a, setOf(VaccineId.HEPATITIS_A, VaccineId.RABIES)))
+        assertEquals(VaccineSummary(0, 3), vaccineSummary(a, emptySet()))
+        assertEquals(VaccineSummary(1, 3), vaccineSummary(a, setOf(VaccineId.HEPATITIS_A, VaccineId.RABIES)))
         assertEquals(
-            VaccineSummary.AllTicked,
+            VaccineSummary(3, 3),
             vaccineSummary(a, setOf(VaccineId.YELLOW_FEVER, VaccineId.HEPATITIS_A, VaccineId.TETANUS_DIPHTHERIA_PERTUSSIS)),
         )
+    }
+
+    @Test
+    fun `a place whose advice varies by region has no summary even when every listed vaccine is ticked`() {
+        val a = advice(file(""""BR":{"req":[],"most":["HEPATITIS_A"],"regional":true,"url":"https://a.example/br"}"""), "BR")!!
+        assertNull(vaccineSummary(a, setOf(VaccineId.HEPATITIS_A)))
     }
 
     @Test

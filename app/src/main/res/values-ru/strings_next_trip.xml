@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="next_trip_chip">Следующая поездка</string>
+    <string name="next_trip_title">Следующая поездка</string>
+    <string name="next_trip_intro">Ваш список желаний: по простоте визы, рекомендациям правительств и погоде в выбранном месяце.</string>
+    <string name="next_trip_note">Приблизительный порядок по данным о визах, предупреждениям для путешественников и среднему климату. Это не оценка безопасности.</string>
+    <string name="next_trip_empty">Добавьте места в список желаний, чтобы увидеть их здесь по порядку.</string>
+    <string name="next_trip_prev_month">Предыдущий месяц</string>
+    <string name="next_trip_next_month">Следующий месяц</string>
+    <string name="next_trip_close">Закрыть</string>
+    <string name="next_trip_adv_0">Обычные меры предосторожности</string>
+    <string name="next_trip_adv_1">Повышенная осторожность</string>
+    <string name="next_trip_adv_2">Пересмотрите поездку или избегайте районов</string>
+    <string name="next_trip_adv_3">Поездки не рекомендуются</string>
+    <string name="next_trip_adv_none">Нет данных о предупреждениях</string>
+    <string name="next_trip_fit_comfortable">Комфортно (%1$s)</string>
+    <string name="next_trip_fit_shoulder">На грани (%1$s)</string>
+    <string name="next_trip_fit_poor">Некомфортно (%1$s)</string>
+    <string name="next_trip_fit_none">Нет климатических данных</string>
+</resources>

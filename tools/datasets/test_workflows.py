@@ -29,13 +29,34 @@ class PublishWorkflows(unittest.TestCase):
 
     def test_the_datasets_publisher_builds_signs_gates_then_deploys_in_the_shared_group(self):
         t = text("datasets-publish.yml")
-        order = ["make_datasets.py app/src", "carry_live.py site https", 'sign_manifest.sh "$RUNNER', 'predeploy_gate.py "$RUNNER',
+        order = ["carry_live.py site https", "make_datasets.py app/src", 'sign_manifest.sh "$RUNNER', 'predeploy_gate.py "$RUNNER',
                  "uses: actions/upload-pages-artifact", "uses: actions/deploy-pages"]
         idx = [t.index(s) for s in order]
         self.assertEqual(idx, sorted(idx))
         self.assertIn("--build-datasets", t)
         self.assertRegex(t, r"concurrency:\s*\n\s*group: pages-publish\s*\n\s*cancel-in-progress: false")
         self.assertIn("github.ref == 'refs/heads/main'", t)
+
+    def test_the_datasets_publisher_signs_the_advisory_file_it_carries(self):
+        t = text("datasets-publish.yml")
+        self.assertIn('--advisory "$RUNNER_TEMP/site/advisory.json"', t)
+
+    def test_advisory_refresh_lists_and_signs_the_new_advisory_before_the_gate_and_the_deploy(self):
+        t = text("advisory-refresh.yml")
+        order = ["python3 -I tools/datasets/carry_live.py datasets", "python3 -I tools/datasets/with_advisory.py",
+                 "bash tools/visa/sign_manifest.sh", "python3 -I tools/ci/predeploy_gate.py", "uses: actions/upload-pages-artifact"]
+        idx = [t.index(s) for s in order]
+        self.assertEqual(idx, sorted(idx))
+        self.assertIn("MANIFEST_SIGNING_KEY: ${{ secrets.MANIFEST_SIGNING_KEY }}", t)
+
+    def test_both_content_gates_run_before_anything_is_assembled_and_deployed(self):
+        v, a = text("visa-refresh.yml"), text("advisory-refresh.yml")
+        self.assertLess(v.index("python3 -I tools/ci/content_gate.py visa"), v.index("bash tools/visa/sign_manifest.sh"))
+        self.assertLess(v.index("python3 -I tools/ci/content_gate.py visa"), v.index("python3 -I tools/datasets/carry_live.py datasets"))
+        self.assertLess(a.index("python3 -I tools/ci/content_gate.py advisory"), a.index("python3 -I tools/advisory/make_site.py"))
+        for t in (v, a):
+            self.assertIn("allow_big_change", t)
+            self.assertIn("needs.publish.outputs.held == 'true'", t)
 
     def test_all_three_publishers_share_the_pages_concurrency_group(self):
         for name in ("visa-refresh.yml", "advisory-refresh.yml", "datasets-publish.yml"):

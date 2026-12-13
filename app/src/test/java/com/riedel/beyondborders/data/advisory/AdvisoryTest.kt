@@ -6,7 +6,13 @@ import com.riedel.beyondborders.data.visa.update.failureForStatus
 import com.riedel.beyondborders.data.visa.update.VisaFetcher
 import java.io.File
 import java.io.IOException
+import java.security.KeyPair
+import java.security.KeyPairGenerator
+import java.security.MessageDigest
+import java.security.Signature
+import java.security.spec.ECGenParameterSpec
 import java.time.Instant
+import java.util.Base64
 import kotlinx.coroutines.runBlocking
 import org.junit.Assume
 import org.junit.Assert.assertArrayEquals
@@ -27,14 +33,45 @@ class AdvisoryTest {
     private fun withGenerated(at: String, countries: String = """{"FR": {"US": {"stance": 1, "label": "L", "updated": "2026-01-01", "url": "https://travel.state.gov/"}}}"""): ByteArray =
         """{"dataFormat": 1, "generatedAt": "$at", "sources": {}, "countries": $countries}""".toByteArray()
 
-    private class FakeFetcher(var body: ByteArray? = null, var fail: Exception? = null) : VisaFetcher {
+    private val keyPair = KeyPairGenerator.getInstance("EC").apply { initialize(ECGenParameterSpec("secp256r1")) }.generateKeyPair()
+    private val pubKey = Base64.getEncoder().encodeToString(keyPair.public.encoded)
+
+    private fun sign(k: KeyPair, bytes: ByteArray) = Base64.getEncoder().encodeToString(
+        Signature.getInstance("SHA256withECDSA").run { initSign(k.private); update(bytes); sign() },
+    )
+
+    private fun sha(b: ByteArray) = MessageDigest.getInstance("SHA-256").digest(b).joinToString("") { "%02x".format(it) }
+
+    private fun manifestFor(b: ByteArray, generatedAt: String = "2026-11-25T00:00:00Z", format: Int = 1, min: Int = 35, file: String = "advisory.json") =
+        """{"manifestVersion":1,"generatedAt":"$generatedAt","datasets":{"advisory":{"file":"$file","sha256":"${sha(b)}","bytes":${b.size},""" +
+            """"revision":"$generatedAt","format":$format,"minAppVersionCode":$min,"large":true}}}"""
+
+    private fun update(
+        fetcher: VisaFetcher, store: AdvisoryStore, bundled: () -> AdvisoryData?, now: () -> Instant, minCountries: Int = MIN_ADVISORY_COUNTRIES,
+    ) = runAdvisoryUpdate(fetcher, store, bundled, now, minCountries, publicKeys = listOf(pubKey), appVersionCode = 40)
+
+    /**
+     * Serves advisory.json (the body) together with a datasets.json that lists exactly those bytes and a valid
+     * signature, the way the publisher does. [served] replaces the file alone (tampering or a cache that is a
+     * deploy behind), [manifest] the manifest alone, [signer] the key that signs it.
+     */
+    private inner class FakeFetcher(var body: ByteArray? = null, var fail: Exception? = null) : VisaFetcher {
         var calls = 0
         var lastFile: String? = null
+        var served: ByteArray? = null
+        var manifest: String? = null
+        var signer: KeyPair = keyPair
         override fun fetch(file: String, maxBytes: Int): ByteArray {
             calls++
             lastFile = file
             fail?.let { throw it }
-            return body!!
+            val m = (manifest ?: manifestFor(body!!)).toByteArray()
+            return when (file) {
+                "datasets.json" -> m
+                "datasets.sig" -> sign(signer, m).toByteArray()
+                "advisory.json" -> served ?: body!!
+                else -> throw VisaFetchNotFound("HTTP 404")
+            }
         }
     }
 
@@ -247,7 +284,7 @@ class AdvisoryTest {
     fun `a newer download is written to the store`() {
         val store = FakeStore()
         val fetcher = FakeFetcher(body = fixtureBytes)
-        assertEquals(AdvisoryOutcome.UPDATED, runAdvisoryUpdate(fetcher, store, { null }, { now }, minCountries = 1))
+        assertEquals(AdvisoryOutcome.UPDATED, update(fetcher, store, { null }, { now }, minCountries = 1))
         assertArrayEquals(fixtureBytes, store.bytes)
         assertEquals("advisory.json", fetcher.lastFile)
     }
@@ -255,28 +292,28 @@ class AdvisoryTest {
     @Test
     fun `an offline run leaves the stored copy alone`() {
         val store = FakeStore(bytes = fixtureBytes)
-        assertEquals(AdvisoryOutcome.OFFLINE, runAdvisoryUpdate(FakeFetcher(fail = IOException("down")), store, { null }, { now }, minCountries = 1))
+        assertEquals(AdvisoryOutcome.OFFLINE, update(FakeFetcher(fail = IOException("down")), store, { null }, { now }, minCountries = 1))
         assertArrayEquals(fixtureBytes, store.bytes)
     }
 
     @Test
     fun `a rejected fetch or a garbage body changes nothing and does not throw`() {
         val store = FakeStore(bytes = fixtureBytes)
-        assertEquals(AdvisoryOutcome.REJECTED, runAdvisoryUpdate(FakeFetcher(fail = VisaFetchRejected("x")), store, { null }, { now }, minCountries = 1))
-        assertEquals(AdvisoryOutcome.REJECTED, runAdvisoryUpdate(FakeFetcher(body = "<html>".toByteArray()), store, { null }, { now }, minCountries = 1))
+        assertEquals(AdvisoryOutcome.REJECTED, update(FakeFetcher(fail = VisaFetchRejected("x")), store, { null }, { now }, minCountries = 1))
+        assertEquals(AdvisoryOutcome.REJECTED, update(FakeFetcher(body = "<html>".toByteArray()), store, { null }, { now }, minCountries = 1))
         assertArrayEquals(fixtureBytes, store.bytes)
     }
 
     @Test
     fun `an identical download is up to date and writes nothing`() {
         val store = FakeStore()
-        assertEquals(AdvisoryOutcome.UP_TO_DATE, runAdvisoryUpdate(FakeFetcher(body = fixtureBytes), store, { data }, { now }, minCountries = 1))
+        assertEquals(AdvisoryOutcome.UP_TO_DATE, update(FakeFetcher(body = fixtureBytes), store, { data }, { now }, minCountries = 1))
         assertNull(store.bytes)
     }
 
     @Test
     fun `a disk failure is a rejection and not a throw`() {
-        assertEquals(AdvisoryOutcome.REJECTED, runAdvisoryUpdate(FakeFetcher(body = fixtureBytes), FakeStore(failWrite = true), { null }, { now }, minCountries = 1))
+        assertEquals(AdvisoryOutcome.REJECTED, update(FakeFetcher(body = fixtureBytes), FakeStore(failWrite = true), { null }, { now }, minCountries = 1))
     }
 
     @Test
@@ -284,8 +321,96 @@ class AdvisoryTest {
         // Independence is structural: runAdvisoryUpdate takes only an AdvisoryStore and a fetcher,
         // so a visa failure cannot reach it and its failures cannot reach a visa run.
         val fetcher = FakeFetcher(fail = IOException("down"))
-        runAdvisoryUpdate(fetcher, FakeStore(), { null }, { now }, minCountries = 1)
+        update(fetcher, FakeStore(), { null }, { now }, minCountries = 1)
         assertEquals(1, fetcher.calls)
+    }
+
+    // --- the signed manifest ------------------------------------------------------------------
+
+    private fun staysUntouched(f: FakeFetcher, expected: AdvisoryOutcome) {
+        val store = FakeStore(bytes = fixtureBytes)
+        assertEquals(expected, update(f, store, { null }, { now }, minCountries = 1))
+        assertArrayEquals(fixtureBytes, store.bytes)
+    }
+
+    @Test
+    fun `a file the manifest does not vouch for is never written`() {
+        val newer = withGenerated("2026-11-24T08:00:00Z")
+        // The manifest lists fixtureBytes' hash but the host serves other bytes: exactly the hijack the signature is for.
+        staysUntouched(FakeFetcher(body = fixtureBytes).apply { served = newer }, AdvisoryOutcome.OFFLINE)
+    }
+
+    @Test
+    fun `a signature or hash failure that outlives the retries is rejected and no longer retried`() {
+        for (attempt in listOf(MAX_INTEGRITY_ATTEMPTS - 1, MAX_INTEGRITY_ATTEMPTS)) {
+            val bad = FakeFetcher(body = fixtureBytes).apply { served = withGenerated("2026-11-24T08:00:00Z") }
+            val outcome = runAdvisoryUpdate(bad, FakeStore(), { null }, { now }, 1, listOf(pubKey), 40, attempt)
+            assertEquals(if (attempt < MAX_INTEGRITY_ATTEMPTS) AdvisoryOutcome.OFFLINE else AdvisoryOutcome.REJECTED, outcome)
+            assertEquals(attempt < MAX_INTEGRITY_ATTEMPTS, shouldRetryAdvisory(outcome))
+        }
+    }
+
+    @Test
+    fun `a manifest signed with a key the app does not trust is not believed`() {
+        val other = KeyPairGenerator.getInstance("EC").apply { initialize(ECGenParameterSpec("secp256r1")) }.generateKeyPair()
+        staysUntouched(FakeFetcher(body = withGenerated("2026-11-24T08:00:00Z")).apply { signer = other }, AdvisoryOutcome.OFFLINE)
+    }
+
+    @Test
+    fun `an unsigned or missing signature is not believed either`() {
+        val f = FakeFetcher(body = withGenerated("2026-11-24T08:00:00Z"))
+        val noSig = object : VisaFetcher {
+            override fun fetch(file: String, maxBytes: Int) = if (file == "datasets.sig") throw VisaFetchNotFound("HTTP 404") else f.fetch(file, maxBytes)
+        }
+        val store = FakeStore(bytes = fixtureBytes)
+        assertEquals(AdvisoryOutcome.NOT_PUBLISHED, update(noSig, store, { null }, { now }, minCountries = 1))
+        assertArrayEquals(fixtureBytes, store.bytes)
+    }
+
+    @Test
+    fun `a manifest that does not list the advisory means nothing is signed yet and changes nothing`() {
+        val body = withGenerated("2026-11-24T08:00:00Z")
+        val none = """{"manifestVersion":1,"generatedAt":"2026-11-25T00:00:00Z","datasets":{}}"""
+        staysUntouched(FakeFetcher(body = body).apply { manifest = none }, AdvisoryOutcome.NOT_PUBLISHED)
+    }
+
+    @Test
+    fun `a manifest outside the 90 day window or of another version is rejected`() {
+        val body = withGenerated("2026-11-24T08:00:00Z")
+        staysUntouched(FakeFetcher(body = body).apply { manifest = manifestFor(body, generatedAt = "2026-06-01T00:00:00Z") }, AdvisoryOutcome.REJECTED)
+        staysUntouched(FakeFetcher(body = body).apply { manifest = manifestFor(body).replace("\"manifestVersion\":1", "\"manifestVersion\":2") }, AdvisoryOutcome.REJECTED)
+    }
+
+    @Test
+    fun `an entry for a newer format or a newer app waits for an app update`() {
+        val body = withGenerated("2026-11-24T08:00:00Z")
+        staysUntouched(FakeFetcher(body = body).apply { manifest = manifestFor(body, format = 2) }, AdvisoryOutcome.NEEDS_NEWER_APP)
+        staysUntouched(FakeFetcher(body = body).apply { manifest = manifestFor(body, min = 41) }, AdvisoryOutcome.NEEDS_NEWER_APP)
+    }
+
+    @Test
+    fun `the manifest cannot redirect the download to another path`() {
+        val body = withGenerated("2026-11-24T08:00:00Z")
+        staysUntouched(FakeFetcher(body = body).apply { manifest = manifestFor(body, file = "../x.json") }, AdvisoryOutcome.NOT_PUBLISHED)
+    }
+
+    @Test
+    fun `parseAdvisoryManifest reads only a well-formed advisory entry`() {
+        val body = fixtureBytes
+        val ok = parseAdvisoryManifest(manifestFor(body), "2026-11-25") as AdvisoryManifest.Entry
+        assertEquals(sha(body), ok.sha256)
+        assertEquals(body.size, ok.bytes)
+        assertEquals(AdvisoryManifest.Unusable, parseAdvisoryManifest("not json", "2026-11-25"))
+        assertEquals(AdvisoryManifest.NoEntry, parseAdvisoryManifest(manifestFor(body).replace(sha(body), "xyz"), "2026-11-25"))
+        assertEquals(AdvisoryManifest.NoEntry, parseAdvisoryManifest(manifestFor(body).replace("\"bytes\":${body.size}", "\"bytes\":0"), "2026-11-25"))
+    }
+
+    @Test
+    fun `the advisory is covered by the formats json cross-check`() {
+        val f = File("../tools/datasets/formats.json")
+        Assume.assumeTrue(f.isFile)
+        val e = org.json.JSONObject(f.readText()).getJSONObject("advisory")
+        assertEquals(SUPPORTED_ADVISORY_FORMAT, e.getInt("format"))
     }
 
     // --- repository fallback ---------------------------------------------------------------
@@ -360,7 +485,7 @@ class AdvisoryTest {
         val full = withGenerated("2026-11-01T00:00:00Z", manyCountries(200))
         val store = FakeStore(bytes = full)
         val short = withGenerated("2026-11-24T00:00:00Z", manyCountries(160).let { manyCountries(100) })
-        assertEquals(AdvisoryOutcome.REJECTED, runAdvisoryUpdate(FakeFetcher(body = short), store, { null }, { now }, minCountries = 1))
+        assertEquals(AdvisoryOutcome.REJECTED, update(FakeFetcher(body = short), store, { null }, { now }, minCountries = 1))
         assertArrayEquals(full, store.bytes)
     }
 
@@ -452,7 +577,7 @@ class AdvisoryTest {
     fun `a run rejects a source collapse against the stored copy and leaves it alone`() {
         val full = sourced(200, "US", "UK", "DE").toString(Charsets.UTF_8).replace("2026-11-24", "2026-11-01").toByteArray()
         val store = FakeStore(bytes = full)
-        assertEquals(AdvisoryOutcome.REJECTED, runAdvisoryUpdate(FakeFetcher(body = sourced(200, "US", "UK")), store, { null }, { now }, minCountries = 1))
+        assertEquals(AdvisoryOutcome.REJECTED, update(FakeFetcher(body = sourced(200, "US", "UK")), store, { null }, { now }, minCountries = 1))
         assertArrayEquals(full, store.bytes)
     }
 
@@ -464,7 +589,7 @@ class AdvisoryTest {
     fun `a download with a newer dataFormat is its own calm outcome and leaves the stored copy untouched`() {
         val store = FakeStore(bytes = fixtureBytes)
         assertEquals(AdvisoryRejection.NEWER_FORMAT, verifyAdvisory(format(2), null, now))
-        assertEquals(AdvisoryOutcome.NEEDS_NEWER_APP, runAdvisoryUpdate(FakeFetcher(body = format(2)), store, { null }, { now }, minCountries = 1))
+        assertEquals(AdvisoryOutcome.NEEDS_NEWER_APP, update(FakeFetcher(body = format(2)), store, { null }, { now }, minCountries = 1))
         assertArrayEquals(fixtureBytes, store.bytes)
     }
 
@@ -483,7 +608,7 @@ class AdvisoryTest {
     @Test
     fun `a 404 is a calm not-published outcome and not a failure`() {
         val store = FakeStore(bytes = fixtureBytes)
-        assertEquals(AdvisoryOutcome.NOT_PUBLISHED, runAdvisoryUpdate(FakeFetcher(fail = VisaFetchNotFound("HTTP 404")), store, { null }, { now }, minCountries = 1))
+        assertEquals(AdvisoryOutcome.NOT_PUBLISHED, update(FakeFetcher(fail = VisaFetchNotFound("HTTP 404")), store, { null }, { now }, minCountries = 1))
         assertArrayEquals(fixtureBytes, store.bytes)
     }
 
@@ -509,7 +634,7 @@ class AdvisoryTest {
     @Test
     fun `a garbage stored file is replaced by the next newer valid download`() {
         val store = FakeStore(bytes = "garbage".toByteArray())
-        assertEquals(AdvisoryOutcome.UPDATED, runAdvisoryUpdate(FakeFetcher(body = fixtureBytes), store, { null }, { now }, minCountries = 1))
+        assertEquals(AdvisoryOutcome.UPDATED, update(FakeFetcher(body = fixtureBytes), store, { null }, { now }, minCountries = 1))
         assertArrayEquals(fixtureBytes, store.bytes)
     }
 

@@ -33,4 +33,32 @@
     <string name="sheet_entry_apply">Solicitar ou registrar-se on-line</string>
     <string name="sheet_entry_open_desc">Solicitar ou registrar-se on-line em %1$s, abre no navegador</string>
     <string name="sheet_footer_entry">Links de entrada: UK FCDO, Wikipedia, Wikidata</string>
+    <string name="sheet_best_months">Melhores meses: %1$s</string>
+    <string name="sheet_best_months_all">Agradável o ano todo</string>
+    <string name="sheet_best_months_hot">Nenhum mês claramente agradável: quente demais o ano todo</string>
+    <string name="sheet_best_months_cold">Nenhum mês claramente agradável: frio demais o ano todo</string>
+    <string name="sheet_best_months_wet">Nenhum mês claramente agradável: chuva demais</string>
+    <string name="sheet_best_months_mixed">Nenhum mês claramente agradável: calor, frio ou chuva descartam todos os meses</string>
+    <string name="sheet_best_months_note">Agradável = %1$s a %2$s e sem chuva demais. Uma média climática, não uma previsão.</string>
+    <string name="sheet_best_months_cell">Meses agradáveis: %1$s</string>
+    <plurals name="sheet_validity_months_arrival">
+        <item quantity="one">O passaporte deve ser válido por %d mês após a chegada</item>
+        <item quantity="many">O passaporte deve ser válido por %d meses após a chegada</item>
+        <item quantity="other">O passaporte deve ser válido por %d meses após a chegada</item>
+    </plurals>
+    <plurals name="sheet_validity_months_departure">
+        <item quantity="one">O passaporte deve ser válido por %d mês após a saída</item>
+        <item quantity="many">O passaporte deve ser válido por %d meses após a saída</item>
+        <item quantity="other">O passaporte deve ser válido por %d meses após a saída</item>
+    </plurals>
+    <plurals name="sheet_validity_days_arrival">
+        <item quantity="one">O passaporte deve ser válido por %d dia após a chegada</item>
+        <item quantity="many">O passaporte deve ser válido por %d dias após a chegada</item>
+        <item quantity="other">O passaporte deve ser válido por %d dias após a chegada</item>
+    </plurals>
+    <plurals name="sheet_validity_days_departure">
+        <item quantity="one">O passaporte deve ser válido por %d dia após a saída</item>
+        <item quantity="many">O passaporte deve ser válido por %d dias após a saída</item>
+        <item quantity="other">O passaporte deve ser válido por %d dias após a saída</item>
+    </plurals>
 </resources>

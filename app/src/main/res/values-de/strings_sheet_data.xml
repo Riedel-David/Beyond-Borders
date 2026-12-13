@@ -33,4 +33,28 @@
     <string name="sheet_entry_apply">Online beantragen oder registrieren</string>
     <string name="sheet_entry_open_desc">Online beantragen oder registrieren auf %1$s, öffnet im Browser</string>
     <string name="sheet_footer_entry">Einreise-Links: UK FCDO, Wikipedia, Wikidata</string>
+    <string name="sheet_best_months">Beste Reisezeit: %1$s</string>
+    <string name="sheet_best_months_all">Das ganze Jahr angenehm</string>
+    <string name="sheet_best_months_hot">Keine eindeutig angenehmen Monate: das ganze Jahr zu heiß</string>
+    <string name="sheet_best_months_cold">Keine eindeutig angenehmen Monate: das ganze Jahr zu kalt</string>
+    <string name="sheet_best_months_wet">Keine eindeutig angenehmen Monate: zu nass</string>
+    <string name="sheet_best_months_mixed">Keine eindeutig angenehmen Monate: Hitze, Kälte oder Regen schließen jeden Monat aus</string>
+    <string name="sheet_best_months_note">Angenehm = %1$s bis %2$s und nicht zu nass. Ein Klimamittel, keine Vorhersage.</string>
+    <string name="sheet_best_months_cell">Angenehme Monate: %1$s</string>
+    <plurals name="sheet_validity_months_arrival">
+        <item quantity="one">Pass muss noch %d Monat nach der Einreise gültig sein</item>
+        <item quantity="other">Pass muss noch %d Monate nach der Einreise gültig sein</item>
+    </plurals>
+    <plurals name="sheet_validity_months_departure">
+        <item quantity="one">Pass muss noch %d Monat nach der Ausreise gültig sein</item>
+        <item quantity="other">Pass muss noch %d Monate nach der Ausreise gültig sein</item>
+    </plurals>
+    <plurals name="sheet_validity_days_arrival">
+        <item quantity="one">Pass muss noch %d Tag nach der Einreise gültig sein</item>
+        <item quantity="other">Pass muss noch %d Tage nach der Einreise gültig sein</item>
+    </plurals>
+    <plurals name="sheet_validity_days_departure">
+        <item quantity="one">Pass muss noch %d Tag nach der Ausreise gültig sein</item>
+        <item quantity="other">Pass muss noch %d Tage nach der Ausreise gültig sein</item>
+    </plurals>
 </resources>

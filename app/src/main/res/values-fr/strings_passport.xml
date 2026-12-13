@@ -18,8 +18,6 @@
     <string name="passport_clear">Effacer</string>
     <string name="passport_clear_status">Effacer le statut : %1$s</string>
     <string name="passport_status_chip_desc">%1$s, statut : %2$s</string>
-    <string name="passport_status_unset">non défini</string>
-    <string name="passport_change_status">Changer le statut</string>
     <string name="passport_loading">Chargement de tes lieux…</string>
     <string name="passport_no_match_query">Aucun lieu ne correspond à « %1$s ».</string>
     <string name="passport_no_match_filter">Aucun lieu pour le filtre « %1$s ».</string>

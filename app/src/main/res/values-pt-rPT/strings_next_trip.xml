@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="next_trip_chip">Próxima viagem</string>
+    <string name="next_trip_title">Próxima viagem</string>
+    <string name="next_trip_intro">A sua lista de desejos, ordenada pela facilidade do visto, pelo que os governos aconselham e pelo clima do mês escolhido.</string>
+    <string name="next_trip_note">Uma ordem aproximada a partir dos vistos, dos avisos de viagem e do clima médio. Não é uma avaliação de segurança.</string>
+    <string name="next_trip_empty">Adicione locais à sua lista de desejos para os ver ordenados aqui.</string>
+    <string name="next_trip_prev_month">Mês anterior</string>
+    <string name="next_trip_next_month">Mês seguinte</string>
+    <string name="next_trip_close">Fechar</string>
+    <string name="next_trip_adv_0">Precauções normais</string>
+    <string name="next_trip_adv_1">Cautela redobrada</string>
+    <string name="next_trip_adv_2">Reconsiderar a viagem ou evitar zonas</string>
+    <string name="next_trip_adv_3">Viagem desaconselhada</string>
+    <string name="next_trip_adv_none">Sem dados de avisos</string>
+    <string name="next_trip_fit_comfortable">Agradável (%1$s)</string>
+    <string name="next_trip_fit_shoulder">No limite (%1$s)</string>
+    <string name="next_trip_fit_poor">Pouco agradável (%1$s)</string>
+    <string name="next_trip_fit_none">Sem dados de clima</string>
+</resources>

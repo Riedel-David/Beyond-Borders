@@ -69,7 +69,7 @@
     <string name="settings_hue_violet">Фіолетовий</string>
     <string name="settings_hue_amber">Бурштиновий</string>
 
-    <string name="settings_counting_title">Підрахунок місць</string>
+    <string name="settings_counting_title">Що вважати 100 %</string>
     <string name="settings_counting_detail">З чим порівнює лічильник у вкладці «Паспорт».</string>
     <string name="settings_denominator_all">Усі %1$d</string>
     <string name="settings_denominator_un">ООН: %1$d</string>
@@ -83,7 +83,7 @@
     <string name="settings_base_slate">Сланцеве</string>
     <string name="settings_base_sand">Піщане</string>
 
-    <string name="settings_data_title">Дані про твої подорожі</string>
+    <string name="settings_data_title">Резервна копія</string>
     <string name="settings_export">Експорт</string>
     <string name="settings_import">Імпорт</string>
     <string name="settings_data_detail">Експортує файл JSON. Під час імпорту залишається новіший запис кожного місця.</string>
@@ -91,7 +91,7 @@
     <string name="settings_last_backup_never">Остання копія: ніколи</string>
     <string name="settings_restore_button">Відновити з резервної копії Android</string>
     <string name="settings_restore_detail">Знімок твоїх місць із резервної копії Android. Відновлення обʼєднує його з даними, як імпорт.</string>
-    <string name="settings_visa_title">Оновлення даних</string>
+    <string name="settings_visa_title">Візи та поради</string>
     <string name="settings_visa_detail">Завантажує невеликі публічні файли з GitHub; нічого про тебе не надсилається. Перемикач задає щотижневу автоматичну перевірку (лише в мережі без обмежень трафіку). «Перевірити зараз» завжди оновлює все, за будь-якого з\'єднання.</string>
     <string name="settings_visa_checking">Перевірка…</string>
     <string name="settings_visa_result_current">Усе вже актуальне.</string>
@@ -137,7 +137,7 @@
         <item quantity="other">%d рядка не вдалося прочитати</item>
     </plurals>
 
-    <string name="settings_danger_title">Небезпечна зона</string>
+    <string name="settings_danger_title">Видалити дані</string>
     <string name="settings_danger_detail">Скасувати не можна. Спершу експортуй резервну копію.</string>
     <string name="settings_delete_everything">Видалити все</string>
     <string name="settings_delete_confirm_title">Видалити все?</string>
@@ -274,10 +274,22 @@
     <string name="settings_remove_partner_passport">Прибрати паспорт партнера</string>
     <string name="settings_partner_hint">Карта й список віз покажуть, куди ви обоє можете легко поїхати. Обери найменш обмежувальний паспорт партнера для поїздки; паспорти не поєднуються. Посвідки на проживання та правила ЄС/Шенгену для членів родини не враховано.</string>
     <string name="settings_expiry_hint">Зберігається лише на цьому телефоні, не в резервних копіях. Багато країн вимагають строк дії від 6 місяців. Перевіряй правила кожної країни.</string>
+    <string name="settings_expiry_hint_sheet">Власне правило країни показано в її картці, якщо застосунок його знає.</string>
     <string name="settings_expiry_unset">Не вказано</string>
     <string name="settings_expiry_good">Усе гаразд</string>
     <string name="settings_expiry_watch">Увага</string>
     <string name="settings_expiry_renew">Замінити</string>
     <string name="settings_expiry_clear">Видалити дату</string>
     <string name="settings_expiry_title">Строк дії паспорта</string>
+    <string name="settings_group_me">Я</string>
+    <string name="settings_group_look">Вигляд</string>
+    <string name="settings_group_data">Дані</string>
+    <string name="settings_advanced_title">Додатково</string>
+    <string name="settings_passport_more">Інші налаштування паспорта</string>
+    <plurals name="settings_extras_set">
+        <item quantity="one">задано %1$d</item>
+        <item quantity="few">задано %1$d</item>
+        <item quantity="many">задано %1$d</item>
+        <item quantity="other">задано %1$d</item>
+    </plurals>
 </resources>

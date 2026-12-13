@@ -33,4 +33,36 @@
     <string name="sheet_entry_apply">Оформить или зарегистрироваться онлайн</string>
     <string name="sheet_entry_open_desc">Оформить или зарегистрироваться онлайн на %1$s, откроется в браузере</string>
     <string name="sheet_footer_entry">Ссылки о въезде: UK FCDO, Wikipedia, Wikidata</string>
+    <string name="sheet_best_months">Лучшие месяцы: %1$s</string>
+    <string name="sheet_best_months_all">Комфортно круглый год</string>
+    <string name="sheet_best_months_hot">Нет явно комфортных месяцев: жарко круглый год</string>
+    <string name="sheet_best_months_cold">Нет явно комфортных месяцев: холодно круглый год</string>
+    <string name="sheet_best_months_wet">Нет явно комфортных месяцев: слишком дождливо</string>
+    <string name="sheet_best_months_mixed">Нет явно комфортных месяцев: жара, холод или дожди исключают каждый месяц</string>
+    <string name="sheet_best_months_note">Комфортно = от %1$s до %2$s и не слишком дождливо. Средние климатические данные, не прогноз.</string>
+    <string name="sheet_best_months_cell">Комфортные месяцы: %1$s</string>
+    <plurals name="sheet_validity_months_arrival">
+        <item quantity="one">Паспорт должен действовать ещё %d месяц после въезда</item>
+        <item quantity="few">Паспорт должен действовать ещё %d месяца после въезда</item>
+        <item quantity="many">Паспорт должен действовать ещё %d месяцев после въезда</item>
+        <item quantity="other">Паспорт должен действовать ещё %d месяца после въезда</item>
+    </plurals>
+    <plurals name="sheet_validity_months_departure">
+        <item quantity="one">Паспорт должен действовать ещё %d месяц после выезда</item>
+        <item quantity="few">Паспорт должен действовать ещё %d месяца после выезда</item>
+        <item quantity="many">Паспорт должен действовать ещё %d месяцев после выезда</item>
+        <item quantity="other">Паспорт должен действовать ещё %d месяца после выезда</item>
+    </plurals>
+    <plurals name="sheet_validity_days_arrival">
+        <item quantity="one">Паспорт должен действовать ещё %d день после въезда</item>
+        <item quantity="few">Паспорт должен действовать ещё %d дня после въезда</item>
+        <item quantity="many">Паспорт должен действовать ещё %d дней после въезда</item>
+        <item quantity="other">Паспорт должен действовать ещё %d дня после въезда</item>
+    </plurals>
+    <plurals name="sheet_validity_days_departure">
+        <item quantity="one">Паспорт должен действовать ещё %d день после выезда</item>
+        <item quantity="few">Паспорт должен действовать ещё %d дня после выезда</item>
+        <item quantity="many">Паспорт должен действовать ещё %d дней после выезда</item>
+        <item quantity="other">Паспорт должен действовать ещё %d дня после выезда</item>
+    </plurals>
 </resources>

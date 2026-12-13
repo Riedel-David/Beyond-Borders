@@ -276,21 +276,33 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(list(doc["countries"]), ["ZZ"])
         zz = doc["countries"]["ZZ"]
         self.assertEqual(zz["default"], "country")
-        self.assertEqual([r["name"] for r in zz["regions"]], ["East", "Islet", "West"])
-        east, islet, west = zz["regions"]
+        self.assertEqual([z["id"] for z in zz["zones"]], ["W", "E"])
+        west, east = zz["zones"]
         self.assertEqual(west["p"], MeasureTest.WET_AUG)
         self.assertEqual(east["p"], MeasureTest.WET_NOV)
         self.assertEqual(west["t"], [260] * 12)
-        self.assertEqual(islet.get("flags"), ["nearest"])
-        self.assertNotIn("flags", west)
         self.assertEqual(doc["asOf"], "2026-04-09")
-        self.assertTrue(any("nearest" in line for line in report))
+        self.assertEqual(doc["schema"], 2)
+        self.assertEqual((west["name"], west["names"]["de"], east["names"]["de"]), ("West", "Westen", "Osten"))
+        self.assertTrue(any("zones per country" in line for line in report))
 
-    def test_the_islet_takes_the_nearest_cell_not_an_average(self):
+    def test_the_islet_joins_a_zone_without_changing_its_value(self):
         doc, _ = self.run_build()
-        islet = doc["countries"]["ZZ"]["regions"][1]
-        # (70.1, 5.1): the cells at 50.75 are 19 degrees away, the ones at 30.75 are 39.
-        self.assertEqual(islet["p"], MeasureTest.WET_AUG)
+        west, east = doc["countries"]["ZZ"]["zones"]
+        # The islet has no cell centre of its own (it would take the nearest cell, wet in August) but
+        # it sits next to the east; its zone's value is the east's cells alone, not an average with it.
+        self.assertEqual([west["units"], east["units"]], [1, 2])
+        self.assertEqual(east["p"], MeasureTest.WET_NOV)
+
+    def test_every_zone_carries_an_outline_inside_the_box(self):
+        doc, _ = self.run_build()
+        zz = doc["countries"]["ZZ"]
+        w, h = zz["box"]
+        self.assertEqual(max(w, h), 1000)
+        for z in zz["zones"]:
+            self.assertTrue(z["rings"])
+            for ring in z["rings"]:
+                self.assertTrue(all(0 <= v <= 1000 for v in ring))
 
     def test_output_is_deterministic(self):
         a, _ = self.run_build()
@@ -376,6 +388,9 @@ class CommittedAssetTest(unittest.TestCase):
         for code, c in self.doc["countries"].items():
             self.assertIn(code, places)
             self.assertEqual(c["default"], "country")
+
+    def test_thailand_reads_north_central_south(self):
+        self.assertEqual([z["id"] for z in self.doc["countries"]["TH"]["zones"]], ["N", "C", "S"])
 
 
 if __name__ == "__main__":
