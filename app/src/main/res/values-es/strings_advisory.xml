@@ -7,7 +7,6 @@
     <string name="advisory_no_data">Sin datos</string>
     <string name="advisory_tags">Etiquetas de riesgo: %1$s</string>
     <string name="advisory_updated">Fuente actualizada el %1$s</string>
-    <string name="advisory_open_source">Abrir la fuente</string>
     <string name="advisory_open_source_for">Abrir la fuente, %1$s</string>
     <string name="advisory_as_of">Datos a fecha de %1$s</string>
     <string name="advisory_check_official">Consulta la fuente oficial antes de viajar.</string>

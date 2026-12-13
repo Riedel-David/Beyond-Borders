@@ -481,6 +481,7 @@ fun PassportScreen(
     if (showNextTrip) NextTripDialog(
         wishlist = places.filter { statuses[it.code] == PlaceStatus.WISHLIST },
         requirementOf = { viewModel.combinedRequirementOf(it)?.winner },
+        requirementsKey = listOf(visa, secondVisa),
         onDismiss = { showNextTrip = false },
     )
     }

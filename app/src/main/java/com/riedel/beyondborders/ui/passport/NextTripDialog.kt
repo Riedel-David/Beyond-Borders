@@ -60,6 +60,9 @@ import java.time.format.TextStyle
 internal fun NextTripDialog(
     wishlist: List<Place>,
     requirementOf: (String) -> VisaRequirement?,
+    // Identity of the visa data behind [requirementOf]: the lambda is memoised by the caller, so a
+    // registry reload is only visible as a new key here.
+    requirementsKey: List<Any?>,
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -76,9 +79,7 @@ internal fun NextTripDialog(
     val month = nextTripMonth(currentMonth, offset)
     val monthName = remember(month, locale) { Month.of(month + 1).getDisplayName(TextStyle.FULL, locale) }
 
-    // Read on every composition and used as the key: the lambda itself is memoised by the caller,
-    // so a visa registry reload shows up only as different answers.
-    val requirements = wishlist.map { requirementOf(it.code) }
+    val requirements = remember(wishlist, requirementsKey) { wishlist.map { requirementOf(it.code) } }
     val ranked = remember(wishlist, requirements, advisory, info, month) {
         val feedStale = advisory?.let { advisoryFreshness(asOfDate(it), LocalDate.now()) == Freshness.VERY_OUTDATED } ?: false
         rankNextTrip(
