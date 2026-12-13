@@ -69,7 +69,7 @@
     <string name="settings_hue_violet">Violeta</string>
     <string name="settings_hue_amber">Ámbar</string>
 
-    <string name="settings_counting_title">Recuento de lugares</string>
+    <string name="settings_counting_title">Qué cuenta como 100 %</string>
     <string name="settings_counting_detail">Con qué total se compara la pestaña Pasaporte.</string>
     <string name="settings_denominator_all">Todos los %1$d</string>
     <string name="settings_denominator_un">%1$d ONU</string>
@@ -83,7 +83,7 @@
     <string name="settings_base_slate">Pizarra</string>
     <string name="settings_base_sand">Arena</string>
 
-    <string name="settings_data_title">Datos de viaje</string>
+    <string name="settings_data_title">Copia de seguridad</string>
     <string name="settings_export">Exportar</string>
     <string name="settings_import">Importar</string>
     <string name="settings_data_detail">Exporta un archivo JSON. Al importar se conserva la entrada más reciente de cada lugar.</string>
@@ -91,7 +91,7 @@
     <string name="settings_last_backup_never">Última copia: nunca</string>
     <string name="settings_restore_button">Restaurar desde la copia de Android</string>
     <string name="settings_restore_detail">Una instantánea de tus lugares de la copia de seguridad de Android. Al restaurarla se fusiona, como una importación.</string>
-    <string name="settings_visa_title">Actualización de datos</string>
+    <string name="settings_visa_title">Visados y avisos</string>
     <string name="settings_visa_detail">Descarga pequeños archivos públicos de GitHub; no se envía nada sobre ti. El interruptor define la comprobación automática semanal (solo en redes sin límite de datos). Comprobar ahora siempre actualiza todo, con cualquier conexión.</string>
     <string name="settings_visa_checking">Comprobando…</string>
     <string name="settings_visa_result_current">Todo está ya al día.</string>
@@ -134,7 +134,7 @@
         <item quantity="other">%d líneas no se pudieron leer</item>
     </plurals>
 
-    <string name="settings_danger_title">Zona de peligro</string>
+    <string name="settings_danger_title">Borrar datos</string>
     <string name="settings_danger_detail">No se puede deshacer. Exporta antes una copia de seguridad.</string>
     <string name="settings_delete_everything">Borrar todo</string>
     <string name="settings_delete_confirm_title">¿Borrar todo?</string>
@@ -269,4 +269,14 @@
     <string name="settings_expiry_renew">Renovar</string>
     <string name="settings_expiry_clear">Quitar fecha</string>
     <string name="settings_expiry_title">Caducidad del pasaporte</string>
+    <string name="settings_group_me">Yo</string>
+    <string name="settings_group_look">Aspecto</string>
+    <string name="settings_group_data">Datos</string>
+    <string name="settings_advanced_title">Avanzado</string>
+    <string name="settings_passport_more">Más opciones de pasaporte</string>
+    <plurals name="settings_extras_set">
+        <item quantity="one">%1$d definido</item>
+        <item quantity="many">%1$d definidos</item>
+        <item quantity="other">%1$d definidos</item>
+    </plurals>
 </resources>

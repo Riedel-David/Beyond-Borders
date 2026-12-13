@@ -30,7 +30,7 @@ import com.riedel.beyondborders.settings.VaccineId
 
 /** The collapsible header: title and count on the left, a caret on the right, one 48dp+ target. */
 @Composable
-internal fun VaccineHeader(title: String, summary: String, expanded: Boolean, onToggle: () -> Unit) {
+internal fun VaccineHeader(title: String, summary: String?, expanded: Boolean, onToggle: () -> Unit) {
     val stateText = stringResource(if (expanded) R.string.vaccines_state_expanded else R.string.vaccines_state_collapsed)
     Row(
         Modifier
@@ -43,7 +43,7 @@ internal fun VaccineHeader(title: String, summary: String, expanded: Boolean, on
     ) {
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-            Text(summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (summary != null) Text(summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Icon(
             Icons.Filled.KeyboardArrowDown,

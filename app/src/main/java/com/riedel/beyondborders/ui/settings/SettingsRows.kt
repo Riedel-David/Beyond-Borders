@@ -47,6 +47,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -55,6 +56,18 @@ import com.riedel.beyondborders.settings.MapBase
 import com.riedel.beyondborders.settings.MapHue
 import com.riedel.beyondborders.ui.theme.LocalIsDarkTheme
 import java.time.LocalDate
+
+/** One of the four top-level headings (Me, Look, Data, About) the cards beneath it belong to. */
+@Composable
+internal fun GroupHeader(title: String) {
+    Text(
+        title,
+        style = MaterialTheme.typography.titleLarge,
+        fontWeight = FontWeight.Bold,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(top = 20.dp, bottom = 2.dp).semantics { heading() },
+    )
+}
 
 @Composable
 internal fun Section(

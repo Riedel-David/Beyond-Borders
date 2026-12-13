@@ -48,6 +48,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.riedel.beyondborders.data.visa.update.VisaCheckOutcome
 import androidx.compose.ui.text.font.FontWeight
@@ -150,56 +151,12 @@ fun SettingsScreen(
             modifier = Modifier.padding(top = 16.dp, bottom = 8.dp),
         )
 
-        Section(stringResource(R.string.settings_appearance_title), null) {
-            ChoiceRow(
-                options = ThemeMode.entries,
-                selected = themeMode,
-                label = { mode ->
-                    stringResource(
-                        when (mode) {
-                            ThemeMode.SYSTEM -> R.string.settings_theme_system
-                            ThemeMode.LIGHT -> R.string.settings_theme_light
-                            ThemeMode.DARK -> R.string.settings_theme_dark
-                        },
-                    )
-                },
-                onSelect = viewModel::setThemeMode,
-            )
-
-            if (LocalIsDarkTheme.current) {
-                Spacer(Modifier.height(16.dp))
-                SwitchRow(
-                    label = stringResource(R.string.settings_pure_black),
-                    detail = stringResource(R.string.settings_pure_black_detail),
-                    checked = pureBlack,
-                    onChange = viewModel::setPureBlack,
-                )
-            }
-
-            Spacer(Modifier.height(16.dp))
-            Text(stringResource(R.string.settings_units_title), style = MaterialTheme.typography.titleSmall)
-            Text(
-                stringResource(R.string.settings_units_detail),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 2.dp, bottom = 8.dp),
-            )
-            ChoiceRow(
-                options = UnitPreference.entries,
-                selected = unitPreference,
-                label = { pref ->
-                    stringResource(
-                        when (pref) {
-                            UnitPreference.AUTOMATIC -> R.string.settings_units_automatic
-                            UnitPreference.METRIC -> R.string.settings_units_metric
-                            UnitPreference.IMPERIAL -> R.string.settings_units_imperial
-                        },
-                    )
-                },
-                onSelect = viewModel::setUnitPreference,
-            )
-        }
-
+        GroupHeader(stringResource(R.string.settings_group_me))
+        val expiryEntries = listOfNotNull(
+            nationality?.let { Triple(PassportSlot.PRIMARY, it, primaryExpiry) },
+            // The same country in both slots is one document, so one row.
+            secondNationality?.takeIf { it != nationality }?.let { Triple(PassportSlot.SECOND, it, secondExpiry) },
+        )
         Section(
             stringResource(R.string.settings_passport_title),
             stringResource(R.string.settings_passport_detail),
@@ -224,48 +181,29 @@ fun SettingsScreen(
                     exclude = emptySet(),
                 )
             }
-            Spacer(Modifier.height(8.dp))
-            if (secondNationality == null) {
-                var showSecondPassportPicker by remember { mutableStateOf(false) }
-                NavRow(
-                    title = stringResource(R.string.settings_second_passport),
-                    value = stringResource(R.string.settings_add_second_passport),
-                    onClick = { showSecondPassportPicker = true },
-                )
-                if (showSecondPassportPicker) {
-                    PassportPickerDialog(
-                        names = passportNames,
-                        englishNames = englishNames,
-                        selected = null,
-                        onSelect = {
-                            viewModel.setSecondNationality(it)
-                            showSecondPassportPicker = false
-                        },
-                        onDismiss = { showSecondPassportPicker = false },
-                        title = stringResource(R.string.settings_second_passport),
-                        exclude = setOfNotNull(nationality),
-                    )
-                }
-                Text(
-                    stringResource(R.string.settings_dual_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 4.dp),
-                )
-            } else {
-                secondNationality?.let { secondPassport ->
+            var passportMoreOpen by rememberSaveable { mutableStateOf(false) }
+            val extras = passportExtrasCount(nationality, secondNationality, partnerNationality, primaryExpiry, secondExpiry)
+            Spacer(Modifier.height(4.dp))
+            VaccineHeader(
+                title = stringResource(R.string.settings_passport_more),
+                summary = if (extras > 0) pluralStringResource(R.plurals.settings_extras_set, extras, extras) else null,
+                expanded = passportMoreOpen,
+                onToggle = { passportMoreOpen = !passportMoreOpen },
+            )
+            if (passportMoreOpen) {
+                Spacer(Modifier.height(8.dp))
+                if (secondNationality == null) {
                     var showSecondPassportPicker by remember { mutableStateOf(false) }
-                    Spacer(Modifier.height(4.dp))
                     NavRow(
                         title = stringResource(R.string.settings_second_passport),
-                        value = passportNames[secondPassport] ?: secondPassport,
+                        value = stringResource(R.string.settings_add_second_passport),
                         onClick = { showSecondPassportPicker = true },
                     )
                     if (showSecondPassportPicker) {
                         PassportPickerDialog(
                             names = passportNames,
                             englishNames = englishNames,
-                            selected = secondPassport,
+                            selected = null,
                             onSelect = {
                                 viewModel.setSecondNationality(it)
                                 showSecondPassportPicker = false
@@ -275,100 +213,166 @@ fun SettingsScreen(
                             exclude = setOfNotNull(nationality),
                         )
                     }
-                    Spacer(Modifier.height(4.dp))
-                    TextButton(onClick = { viewModel.setSecondNationality(null) }) {
-                        Text(stringResource(R.string.settings_remove_second_passport))
-                    }
-                }
-            }
-            // The travel partner's passport: a different question from the second passport
-            // above (that one makes the answers better, this one compares with someone else's).
-            Spacer(Modifier.height(12.dp))
-            var showPartnerPicker by remember { mutableStateOf(false) }
-            NavRow(
-                title = stringResource(R.string.settings_partner_passport),
-                value = partnerNationality?.let { passportNames[it] ?: it }
-                    ?: stringResource(R.string.settings_add_partner_passport),
-                onClick = { showPartnerPicker = true },
-            )
-            if (showPartnerPicker) {
-                PassportPickerDialog(
-                    names = passportNames,
-                    englishNames = englishNames,
-                    selected = partnerNationality,
-                    onSelect = {
-                        viewModel.setPartnerNationality(it)
-                        showPartnerPicker = false
-                    },
-                    onDismiss = { showPartnerPicker = false },
-                    title = stringResource(R.string.settings_partner_passport),
-                    // Your own passports are not a travel partner's.
-                    exclude = setOfNotNull(nationality, secondNationality),
-                )
-            }
-            Text(
-                stringResource(R.string.settings_partner_hint),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 4.dp),
-            )
-            partnerNationality?.let {
-                TextButton(onClick = { viewModel.setPartnerNationality(null) }) {
-                    Text(stringResource(R.string.settings_remove_partner_passport))
-                }
-            }
-        }
-
-        // Optional expiry dates, in a section of their own so the rows have room. Only the date is
-        // set here; the warning lives on the Passport tab.
-        val expiryEntries = listOfNotNull(
-            nationality?.let { Triple(PassportSlot.PRIMARY, it, primaryExpiry) },
-            // The same country in both slots is one document, so one row.
-            secondNationality?.takeIf { it != nationality }?.let { Triple(PassportSlot.SECOND, it, secondExpiry) },
-        )
-        if (expiryEntries.isNotEmpty()) {
-            // Read once per composition: a screen left open past midnight updates on its next
-            // recomposition, which is accepted.
-            val today = viewModel.todayDate()
-            Section(
-                stringResource(R.string.settings_expiry_title),
-                stringResource(R.string.settings_expiry_hint),
-            ) {
-                expiryEntries.forEach { (slot, code, date) ->
-                    // Keyed by slot so an open picker follows its passport.
-                    key(slot) {
-                        ExpiryRow(
-                            passportName = passportNames[code] ?: code,
-                            date = date,
-                            today = today,
-                            onPick = { viewModel.setPassportExpiry(slot, it) },
+                    Text(
+                        stringResource(R.string.settings_dual_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                } else {
+                    secondNationality?.let { secondPassport ->
+                        var showSecondPassportPicker by remember { mutableStateOf(false) }
+                        Spacer(Modifier.height(4.dp))
+                        NavRow(
+                            title = stringResource(R.string.settings_second_passport),
+                            value = passportNames[secondPassport] ?: secondPassport,
+                            onClick = { showSecondPassportPicker = true },
                         )
+                        if (showSecondPassportPicker) {
+                            PassportPickerDialog(
+                                names = passportNames,
+                                englishNames = englishNames,
+                                selected = secondPassport,
+                                onSelect = {
+                                    viewModel.setSecondNationality(it)
+                                    showSecondPassportPicker = false
+                                },
+                                onDismiss = { showSecondPassportPicker = false },
+                                title = stringResource(R.string.settings_second_passport),
+                                exclude = setOfNotNull(nationality),
+                            )
+                        }
+                        Spacer(Modifier.height(4.dp))
+                        TextButton(onClick = { viewModel.setSecondNationality(null) }) {
+                            Text(stringResource(R.string.settings_remove_second_passport))
+                        }
+                    }
+                }
+                // The travel partner's passport: a different question from the second passport
+                // above (that one makes the answers better, this one compares with someone else's).
+                Spacer(Modifier.height(12.dp))
+                var showPartnerPicker by remember { mutableStateOf(false) }
+                NavRow(
+                    title = stringResource(R.string.settings_partner_passport),
+                    value = partnerNationality?.let { passportNames[it] ?: it }
+                        ?: stringResource(R.string.settings_add_partner_passport),
+                    onClick = { showPartnerPicker = true },
+                )
+                if (showPartnerPicker) {
+                    PassportPickerDialog(
+                        names = passportNames,
+                        englishNames = englishNames,
+                        selected = partnerNationality,
+                        onSelect = {
+                            viewModel.setPartnerNationality(it)
+                            showPartnerPicker = false
+                        },
+                        onDismiss = { showPartnerPicker = false },
+                        title = stringResource(R.string.settings_partner_passport),
+                        // Your own passports are not a travel partner's.
+                        exclude = setOfNotNull(nationality, secondNationality),
+                    )
+                }
+                Text(
+                    stringResource(R.string.settings_partner_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+                partnerNationality?.let {
+                    TextButton(onClick = { viewModel.setPartnerNationality(null) }) {
+                        Text(stringResource(R.string.settings_remove_partner_passport))
+                    }
+                }
+                // Optional expiry dates. Only the date is set here; the warning lives on the Passport tab.
+                if (expiryEntries.isNotEmpty()) {
+                    // Read once per composition: a screen left open past midnight updates on its next
+                    // recomposition, which is accepted.
+                    val today = viewModel.todayDate()
+                    Spacer(Modifier.height(12.dp))
+                    Text(stringResource(R.string.settings_expiry_title), style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        stringResource(R.string.settings_expiry_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 2.dp, bottom = 8.dp),
+                    )
+                    expiryEntries.forEach { (slot, code, date) ->
+                        // Keyed by slot so an open picker follows its passport.
+                        key(slot) {
+                            ExpiryRow(
+                                passportName = passportNames[code] ?: code,
+                                date = date,
+                                today = today,
+                                onPick = { viewModel.setPassportExpiry(slot, it) },
+                            )
+                        }
                     }
                 }
             }
-        }
-
-        Section(stringResource(R.string.settings_haptics_title), null) {
-            SwitchRow(
-                label = stringResource(R.string.settings_haptics_toggle),
-                checked = hapticsEnabled,
-                onChange = viewModel::setHapticsEnabled,
-            )
         }
 
         Section(
-            stringResource(R.string.settings_colours_title),
-            // The swap is stated up front because it is the one thing about this
-            // control that would otherwise look like a bug.
-            stringResource(R.string.settings_colours_detail),
+            stringResource(R.string.settings_counting_title),
+            stringResource(R.string.settings_counting_detail),
         ) {
-            HueRow(stringResource(R.string.settings_status_been), mapColors.visited) { viewModel.setMapHue(MapSlot.VISITED, it) }
-            HueRow(stringResource(R.string.settings_status_lived), mapColors.lived) { viewModel.setMapHue(MapSlot.LIVED, it) }
-            HueRow(stringResource(R.string.settings_status_want), mapColors.wishlist) { viewModel.setMapHue(MapSlot.WISHLIST, it) }
-            // Hidden at the default, where it would be a button that does nothing.
-            if (mapColors != MapColors.DEFAULT) {
-                TextButton(onClick = viewModel::resetMapColors) { Text(stringResource(R.string.settings_colours_reset)) }
+            ChoiceRow(
+                options = Denominator.entries,
+                selected = denominator,
+                label = { d ->
+                    when (d) {
+                        // The counts come from the shared registry, which may not have loaded
+                        // yet: a bare label rather than "All 0".
+                        Denominator.ALL ->
+                            if (placeCount > 0) stringResource(R.string.settings_denominator_all, placeCount)
+                            else stringResource(R.string.settings_denominator_all_bare)
+                        Denominator.UN_MEMBER ->
+                            if (unMemberCount > 0) stringResource(R.string.settings_denominator_un, unMemberCount)
+                            else stringResource(R.string.settings_denominator_un_bare)
+                        Denominator.INHABITED -> stringResource(R.string.settings_denominator_inhabited)
+                    }
+                },
+                onSelect = viewModel::setDenominator,
+            )
+        }
+
+        var vaccinesOpen by rememberSaveable { mutableStateOf(false) }
+        Section(stringResource(R.string.vaccines_title), null, showTitle = false) {
+            VaccineHeader(
+                title = stringResource(R.string.vaccines_title),
+                summary = stringResource(R.string.vaccines_ticked_count, vaccines.size, VaccineId.entries.size),
+                expanded = vaccinesOpen,
+                onToggle = { vaccinesOpen = !vaccinesOpen },
+            )
+            if (vaccinesOpen) {
+                Text(
+                    stringResource(R.string.vaccines_detail),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 4.dp, bottom = 10.dp),
+                )
+                VaccineId.entries.forEach { id ->
+                    VaccineRow(stringResource(vaccineLabelRes(id)), id in vaccines) { viewModel.setVaccine(id, it) }
+                }
             }
+        }
+
+        GroupHeader(stringResource(R.string.settings_group_look))
+        Section(stringResource(R.string.settings_appearance_title), null) {
+            ChoiceRow(
+                options = ThemeMode.entries,
+                selected = themeMode,
+                label = { mode ->
+                    stringResource(
+                        when (mode) {
+                            ThemeMode.SYSTEM -> R.string.settings_theme_system
+                            ThemeMode.LIGHT -> R.string.settings_theme_light
+                            ThemeMode.DARK -> R.string.settings_theme_dark
+                        },
+                    )
+                },
+                onSelect = viewModel::setThemeMode,
+            )
         }
 
         Section(stringResource(R.string.settings_language_title), null) {
@@ -434,36 +438,81 @@ fun SettingsScreen(
         }
 
         Section(
-            stringResource(R.string.settings_counting_title),
-            stringResource(R.string.settings_counting_detail),
+            stringResource(R.string.settings_colours_title),
+            // The swap is stated up front because it is the one thing about this
+            // control that would otherwise look like a bug.
+            stringResource(R.string.settings_colours_detail),
         ) {
-            ChoiceRow(
-                options = Denominator.entries,
-                selected = denominator,
-                label = { d ->
-                    when (d) {
-                        // The counts come from the shared registry, which may not have loaded
-                        // yet: a bare label rather than "All 0".
-                        Denominator.ALL ->
-                            if (placeCount > 0) stringResource(R.string.settings_denominator_all, placeCount)
-                            else stringResource(R.string.settings_denominator_all_bare)
-                        Denominator.UN_MEMBER ->
-                            if (unMemberCount > 0) stringResource(R.string.settings_denominator_un, unMemberCount)
-                            else stringResource(R.string.settings_denominator_un_bare)
-                        Denominator.INHABITED -> stringResource(R.string.settings_denominator_inhabited)
-                    }
-                },
-                onSelect = viewModel::setDenominator,
+            HueRow(stringResource(R.string.settings_status_been), mapColors.visited) { viewModel.setMapHue(MapSlot.VISITED, it) }
+            HueRow(stringResource(R.string.settings_status_lived), mapColors.lived) { viewModel.setMapHue(MapSlot.LIVED, it) }
+            HueRow(stringResource(R.string.settings_status_want), mapColors.wishlist) { viewModel.setMapHue(MapSlot.WISHLIST, it) }
+            // Hidden at the default, where it would be a button that does nothing.
+            if (mapColors != MapColors.DEFAULT) {
+                TextButton(onClick = viewModel::resetMapColors) { Text(stringResource(R.string.settings_colours_reset)) }
+            }
+        }
+
+        var advancedOpen by rememberSaveable { mutableStateOf(false) }
+        val advancedChanged = advancedChangedCount(hapticsEnabled, pureBlack, unitPreference, mapBase)
+        Section(stringResource(R.string.settings_advanced_title), null, showTitle = false) {
+            VaccineHeader(
+                title = stringResource(R.string.settings_advanced_title),
+                summary = advancedChanged.takeIf { it > 0 }
+                    ?.let { pluralStringResource(R.plurals.settings_extras_set, it, it) },
+                expanded = advancedOpen,
+                onToggle = { advancedOpen = !advancedOpen },
             )
+            if (advancedOpen) {
+                Spacer(Modifier.height(8.dp))
+                SwitchRow(
+                    label = stringResource(R.string.settings_haptics_toggle),
+                    checked = hapticsEnabled,
+                    onChange = viewModel::setHapticsEnabled,
+                )
+                if (LocalIsDarkTheme.current) {
+                    Spacer(Modifier.height(16.dp))
+                    SwitchRow(
+                        label = stringResource(R.string.settings_pure_black),
+                        detail = stringResource(R.string.settings_pure_black_detail),
+                        checked = pureBlack,
+                        onChange = viewModel::setPureBlack,
+                    )
+                }
+                Spacer(Modifier.height(16.dp))
+                Text(stringResource(R.string.settings_units_title), style = MaterialTheme.typography.titleSmall)
+                Text(
+                    stringResource(R.string.settings_units_detail),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 2.dp, bottom = 8.dp),
+                )
+                ChoiceRow(
+                    options = UnitPreference.entries,
+                    selected = unitPreference,
+                    label = { pref ->
+                        stringResource(
+                            when (pref) {
+                                UnitPreference.AUTOMATIC -> R.string.settings_units_automatic
+                                UnitPreference.METRIC -> R.string.settings_units_metric
+                                UnitPreference.IMPERIAL -> R.string.settings_units_imperial
+                            },
+                        )
+                    },
+                    onSelect = viewModel::setUnitPreference,
+                )
+                Spacer(Modifier.height(16.dp))
+                Text(stringResource(R.string.settings_background_title), style = MaterialTheme.typography.titleSmall)
+                Text(
+                    stringResource(R.string.settings_background_detail),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 2.dp, bottom = 8.dp),
+                )
+                BaseRow(mapBase, viewModel::setMapBase)
+            }
         }
 
-        Section(
-            stringResource(R.string.settings_background_title),
-            stringResource(R.string.settings_background_detail),
-        ) {
-            BaseRow(mapBase, viewModel::setMapBase)
-        }
-
+        GroupHeader(stringResource(R.string.settings_group_data))
         Section(stringResource(R.string.settings_visa_title), stringResource(R.string.settings_visa_detail)) {
             SwitchRow(
                 label = stringResource(R.string.settings_visa_auto),
@@ -533,27 +582,6 @@ fun SettingsScreen(
                     topPadding = 2.dp,
                     style = MaterialTheme.typography.bodySmall,
                 )
-            }
-        }
-
-        var vaccinesOpen by rememberSaveable { mutableStateOf(false) }
-        Section(stringResource(R.string.vaccines_title), null, showTitle = false) {
-            VaccineHeader(
-                title = stringResource(R.string.vaccines_title),
-                summary = stringResource(R.string.vaccines_ticked_count, vaccines.size, VaccineId.entries.size),
-                expanded = vaccinesOpen,
-                onToggle = { vaccinesOpen = !vaccinesOpen },
-            )
-            if (vaccinesOpen) {
-                Text(
-                    stringResource(R.string.vaccines_detail),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 4.dp, bottom = 10.dp),
-                )
-                VaccineId.entries.forEach { id ->
-                    VaccineRow(stringResource(vaccineLabelRes(id)), id in vaccines) { viewModel.setVaccine(id, it) }
-                }
             }
         }
 
@@ -681,7 +709,8 @@ fun SettingsScreen(
             }
         }
 
-        Section(stringResource(R.string.settings_about_title), null) {
+        GroupHeader(stringResource(R.string.settings_about_title))
+        Section("", null, showTitle = false) {
             Text(
                 stringResource(R.string.settings_about_version, BuildConfig.VERSION_NAME),
                 style = MaterialTheme.typography.bodyMedium,
