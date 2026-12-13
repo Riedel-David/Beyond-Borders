@@ -222,7 +222,7 @@ class Override(unittest.TestCase):
 mk = g.mk
 DNOW = datetime(2026, 12, 14, 7, 0, tzinfo=timezone.utc)
 DGEN = "2026-12-14T06:00:00+00:00"
-FORMATS = {i: (1, 35) for i in mk.IDS}
+FORMATS = {i: (2 if i == "climate_regions" else 1, 35) for i in mk.IDS}
 
 
 def ds_doc(ds_id, n=None):
@@ -268,6 +268,25 @@ class CheckDatasets(unittest.TestCase):
                                 for p in g.check_datasets(Path(d), ["k"], DNOW, ok)))
             (Path(d) / "advisory.json").unlink()
             self.assertTrue(any("advisory.json is not the one" in p for p in g.check_datasets(Path(d), ["k"], DNOW, ok)))
+
+    def test_the_bundled_advisory_fallback_passes_once_datasets_json_relists_it(self):
+        # visa-refresh.yml: a live advisory.json that fails make_site.py --check is replaced by the bundled
+        # one while the carried datasets.json still signs the live bytes. The workflow re-lists it with
+        # with_advisory.py (then re-signs); the gate must refuse before and accept after.
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("wa", Path(g.__file__).resolve().parents[1] / "datasets" / "with_advisory.py")
+        wa = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(wa)
+        with tempfile.TemporaryDirectory() as d:
+            site = Path(d)
+            ds_site(site)
+            floor = next(x[3] for x in mk.DATASETS if x[0] == "advisory")
+            (site / "advisory.json").write_text(json.dumps(ds_doc("advisory", floor + 1)))  # the fallback copy
+            self.assertTrue(any("advisory.json is not the one datasets.json signs" in p
+                                for p in g.check_datasets(site, ["k"], DNOW, ok)))
+            self.assertTrue(wa.rewrite(site, FORMATS, DNOW))
+            (site / "datasets.sig").write_text("AAAA")  # sign_manifest.sh's job
+            self.assertEqual(g.check_datasets(site, ["k"], DNOW, ok), [])
 
     def test_missing_signature_wrong_key_and_no_key_fail(self):
         self.assertTrue(any("datasets.sig" in p for p in self.check(sig=False)))
