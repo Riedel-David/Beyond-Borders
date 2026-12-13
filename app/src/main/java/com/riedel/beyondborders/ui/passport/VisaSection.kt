@@ -35,11 +35,13 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -76,7 +78,12 @@ import com.riedel.beyondborders.ui.places.PartnerComparison
 import com.riedel.beyondborders.ui.places.PartnerSources
 import com.riedel.beyondborders.ui.places.rowSource
 import com.riedel.beyondborders.ui.places.entryLinkFor
+import com.riedel.beyondborders.BeyondBordersApp
 import com.riedel.beyondborders.data.info.CountryInfoRepository
+import com.riedel.beyondborders.data.info.PassportValidity
+import com.riedel.beyondborders.data.info.ValidityFrom
+import com.riedel.beyondborders.settings.PassportSlot
+import com.riedel.beyondborders.ui.settings.expiryCoversRule
 import com.riedel.beyondborders.data.info.EntryLink
 import com.riedel.beyondborders.data.info.VaccineAdvice
 import com.riedel.beyondborders.data.info.vaccineAdviceFor
@@ -673,6 +680,9 @@ internal fun VisaDetail(
             Text(note, style = MaterialTheme.typography.bodyMedium)
         }
         entryLink?.let { EntryLinkRow(it) }
+        if (showsAdvisory(row.place.code, ownPassportCodes(visa.passport, secondVisa?.passport, partnerSources?.own?.map { it.passport }))) {
+            ValidityLine(row.place.code, listOfNotNull(visa.passport, secondVisa?.passport))
+        }
         if (source !== visa) {
             source.sourceUrl?.let { LinkText(stringResource(R.string.visa_source_link, source.passport), it) }
         }
@@ -749,6 +759,56 @@ internal fun VisaDetail(
                 )
             }
         }
+    }
+}
+
+/** The plural resource for [rule]'s sentence; the unit and the arrival/departure basis each pick one of four. */
+internal fun validityPluralRes(rule: PassportValidity): Int = when {
+    rule.inDays && rule.from == ValidityFrom.DEPARTURE -> R.plurals.sheet_validity_days_departure
+    rule.inDays -> R.plurals.sheet_validity_days_arrival
+    rule.from == ValidityFrom.DEPARTURE -> R.plurals.sheet_validity_months_departure
+    else -> R.plurals.sheet_validity_months_arrival
+}
+
+/**
+ * The destination's own passport-validity rule as one small line of the visa block, only for a place
+ * whose entry data carries one. When the user's own expiry for one of [passports] is known and falls
+ * short of the rule for a trip today, the line turns into a warning (the latest expiry among the
+ * passports in play counts, as the visa answer may come from either).
+ */
+@Composable
+private fun ValidityLine(code: String, passports: List<String>) {
+    val context = LocalContext.current
+    val repo = CountryInfoRepository.shared(context)
+    var data by remember { mutableStateOf(repo.cached()) }
+    LaunchedEffect(repo) { data = repo.current() }
+    val rule = remember(code, data) { data?.entry?.get(code.uppercase())?.validity } ?: return
+    val settings = (context.applicationContext as? BeyondBordersApp)?.container?.settings
+    val expiry = settings?.let { st ->
+        val nat by st.nationality.collectAsState()
+        val second by st.secondNationality.collectAsState()
+        val primaryDate by st.passportExpiry(PassportSlot.PRIMARY).collectAsState()
+        val secondDate by st.passportExpiry(PassportSlot.SECOND).collectAsState()
+        listOfNotNull(
+            primaryDate.takeIf { nat in passports },
+            secondDate.takeIf { second in passports },
+        ).maxOrNull()
+    }
+    val short = expiry != null && !expiryCoversRule(expiry, rule, LocalDate.now())
+    Row(Modifier.padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        if (short) {
+            Icon(
+                Icons.Filled.Warning,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.error,
+                modifier = Modifier.size(16.dp),
+            )
+        }
+        Text(
+            pluralStringResource(validityPluralRes(rule), rule.n, rule.n),
+            style = MaterialTheme.typography.labelMedium,
+            color = if (short) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

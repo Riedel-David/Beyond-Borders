@@ -41,4 +41,28 @@
     <string name="sheet_best_months_mixed">Немає явно комфортних місяців: спека, холод або дощі виключають кожен місяць</string>
     <string name="sheet_best_months_note">Комфортно = від %1$s до %2$s і не надто дощово. Середні кліматичні дані, не прогноз.</string>
     <string name="sheet_best_months_cell">Комфортні місяці: %1$s</string>
+    <plurals name="sheet_validity_months_arrival">
+        <item quantity="one">Паспорт має діяти ще %d місяць після в\'їзду</item>
+        <item quantity="few">Паспорт має діяти ще %d місяці після в\'їзду</item>
+        <item quantity="many">Паспорт має діяти ще %d місяців після в\'їзду</item>
+        <item quantity="other">Паспорт має діяти ще %d місяця після в\'їзду</item>
+    </plurals>
+    <plurals name="sheet_validity_months_departure">
+        <item quantity="one">Паспорт має діяти ще %d місяць після виїзду</item>
+        <item quantity="few">Паспорт має діяти ще %d місяці після виїзду</item>
+        <item quantity="many">Паспорт має діяти ще %d місяців після виїзду</item>
+        <item quantity="other">Паспорт має діяти ще %d місяця після виїзду</item>
+    </plurals>
+    <plurals name="sheet_validity_days_arrival">
+        <item quantity="one">Паспорт має діяти ще %d день після в\'їзду</item>
+        <item quantity="few">Паспорт має діяти ще %d дні після в\'їзду</item>
+        <item quantity="many">Паспорт має діяти ще %d днів після в\'їзду</item>
+        <item quantity="other">Паспорт має діяти ще %d дня після в\'їзду</item>
+    </plurals>
+    <plurals name="sheet_validity_days_departure">
+        <item quantity="one">Паспорт має діяти ще %d день після виїзду</item>
+        <item quantity="few">Паспорт має діяти ще %d дні після виїзду</item>
+        <item quantity="many">Паспорт має діяти ще %d днів після виїзду</item>
+        <item quantity="other">Паспорт має діяти ще %d дня після виїзду</item>
+    </plurals>
 </resources>

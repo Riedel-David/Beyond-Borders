@@ -41,4 +41,20 @@
     <string name="sheet_best_months_mixed">No clearly comfortable months: heat, cold or rain rule out every month</string>
     <string name="sheet_best_months_note">Comfortable = %1$s to %2$s and not too wet. A climate average, not a forecast.</string>
     <string name="sheet_best_months_cell">Comfortable months: %1$s</string>
+    <plurals name="sheet_validity_months_arrival">
+        <item quantity="one">Passport must be valid %d month after arrival</item>
+        <item quantity="other">Passport must be valid %d months after arrival</item>
+    </plurals>
+    <plurals name="sheet_validity_months_departure">
+        <item quantity="one">Passport must be valid %d month after departure</item>
+        <item quantity="other">Passport must be valid %d months after departure</item>
+    </plurals>
+    <plurals name="sheet_validity_days_arrival">
+        <item quantity="one">Passport must be valid %d day after arrival</item>
+        <item quantity="other">Passport must be valid %d days after arrival</item>
+    </plurals>
+    <plurals name="sheet_validity_days_departure">
+        <item quantity="one">Passport must be valid %d day after departure</item>
+        <item quantity="other">Passport must be valid %d days after departure</item>
+    </plurals>
 </resources>

@@ -55,7 +55,19 @@ data class PlaceFacts(
 data class FactsData(val generatedAt: String, val holidayYears: List<Int>, val places: Map<String, PlaceFacts>)
 
 /** One place's official application link: [url] is https, [host] is read from it, [checkedAt] is the day the build last saw it answer. */
-data class EntryLink(val url: String, val host: String, val checkedAt: java.time.LocalDate)
+data class EntryLink(
+    val url: String,
+    val host: String,
+    val checkedAt: java.time.LocalDate,
+    /** The place's own validity rule; null when the file has none, which the sheet reads as "use the generic rule". */
+    val validity: PassportValidity? = null,
+)
+
+/** How a destination counts its passport-validity rule: from the day of arrival or of departure. */
+enum class ValidityFrom { ARRIVAL, DEPARTURE }
+
+/** The destination's own passport-validity rule: [n] months or days, counted [from] arrival or departure. */
+data class PassportValidity(val n: Int, val inDays: Boolean, val from: ValidityFrom)
 
 /** What the bundled files held; each part is null when its file is missing or unreadable. */
 data class CountryInfoData(
@@ -172,6 +184,19 @@ fun parseFacts(text: String): FactsData? = runCatching {
 }.getOrNull()
 
 /**
+ * One place's `validity` object: `n` (a positive count), `u` ("m" months, "d" days) and `f` ("a" from
+ * arrival, "l" from departure). Anything missing or unknown is null rather than a guess, and extra
+ * keys are ignored, so a newer file never breaks an older app.
+ */
+internal fun readValidity(o: JSONObject?): PassportValidity? {
+    o ?: return null
+    val n = (o.opt("n") as? Number)?.toInt()?.takeIf { it in 1..1200 } ?: return null
+    val inDays = when (o.optString("u")) { "m" -> false; "d" -> true; else -> return null }
+    val from = when (o.optString("f")) { "a" -> ValidityFrom.ARRIVAL; "l" -> ValidityFrom.DEPARTURE; else -> return null }
+    return PassportValidity(n, inDays, from)
+}
+
+/**
  * Parses entry.json. A malformed file is null, and a malformed place (no https url, no host in it,
  * an unreadable checkedAt) is dropped on its own. The host shown is read from the url itself, never
  * from the file's own host field, so what people see is where the link really goes.
@@ -186,7 +211,10 @@ fun parseEntry(text: String): Map<String, EntryLink>? = runCatching {
             val uri = java.net.URI(url)
             val host = uri.host?.takeIf { it.isNotBlank() } ?: return@runCatching
             if (uri.scheme != "https") return@runCatching
-            out[code.uppercase()] = EntryLink(url, host, java.time.LocalDate.parse(row.getString("checkedAt").take(10)))
+            out[code.uppercase()] = EntryLink(
+                url, host, java.time.LocalDate.parse(row.getString("checkedAt").take(10)),
+                readValidity(row.optJSONObject("validity")),
+            )
         }
     }
     out

@@ -41,4 +41,20 @@
     <string name="sheet_best_months_mixed">Keine eindeutig angenehmen Monate: Hitze, Kälte oder Regen schließen jeden Monat aus</string>
     <string name="sheet_best_months_note">Angenehm = %1$s bis %2$s und nicht zu nass. Ein Klimamittel, keine Vorhersage.</string>
     <string name="sheet_best_months_cell">Angenehme Monate: %1$s</string>
+    <plurals name="sheet_validity_months_arrival">
+        <item quantity="one">Pass muss noch %d Monat nach der Einreise gültig sein</item>
+        <item quantity="other">Pass muss noch %d Monate nach der Einreise gültig sein</item>
+    </plurals>
+    <plurals name="sheet_validity_months_departure">
+        <item quantity="one">Pass muss noch %d Monat nach der Ausreise gültig sein</item>
+        <item quantity="other">Pass muss noch %d Monate nach der Ausreise gültig sein</item>
+    </plurals>
+    <plurals name="sheet_validity_days_arrival">
+        <item quantity="one">Pass muss noch %d Tag nach der Einreise gültig sein</item>
+        <item quantity="other">Pass muss noch %d Tage nach der Einreise gültig sein</item>
+    </plurals>
+    <plurals name="sheet_validity_days_departure">
+        <item quantity="one">Pass muss noch %d Tag nach der Ausreise gültig sein</item>
+        <item quantity="other">Pass muss noch %d Tage nach der Ausreise gültig sein</item>
+    </plurals>
 </resources>
