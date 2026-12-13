@@ -7,7 +7,6 @@
     <string name="map_not_ready">Карта ещё не готова</string>
     <string name="map_share_action">Поделиться</string>
     <string name="map_share_style_title">Стиль публикации</string>
-    <string name="map_share_cancel">Отмена</string>
     <string name="map_description">Карта мира. Нажми на место, чтобы выбрать его.</string>
     <string name="map_a11y_alternative">Также доступно на вкладке «Паспорт» и в поиске.</string>
 
@@ -65,14 +64,23 @@
 
     <!-- Share cards (drawn onto a canvas) -->
     <string name="share_style_bar_label">Подпись внизу</string>
-    <string name="share_style_bar_blurb">Логотип и статистика внизу</string>
     <string name="share_style_stamp_label">Значок в углу</string>
-    <string name="share_style_stamp_blurb">Маленький значок в углу</string>
     <string name="share_style_stats_label">Карточка статистики</string>
-    <string name="share_style_stats_blurb">Только цифры, без карты</string>
+    <string name="share_stat_of">%1$d из %2$d</string>
+    <string name="share_style_visa_label">Карта виз</string>
+    <string name="share_style_visa_off">Включите карту виз, чтобы использовать этот стиль</string>
+    <string name="share_toggle_want">Показывать страны из списка желаний</string>
+    <string name="share_toggle_legend">Показывать легенду</string>
+    <string name="share_preview_description">Предпросмотр изображения</string>
+    <plurals name="share_visa_free">
+        <item quantity="one">%1$d безвизовое направление</item>
+        <item quantity="few">%1$d безвизовых направления</item>
+        <item quantity="many">%1$d безвизовых направлений</item>
+        <item quantity="other">%1$d безвизового направления</item>
+    </plurals>
     <string name="share_of_the_world_caps">МИРА</string>
     <string name="share_of_the_world">мира</string>
-    <string name="share_stamp">%1$d%% · %2$d/%3$d</string>
+    <string name="share_stamp">%1$d%% · %2$d из %3$d</string>
     <plurals name="share_detail">
         <item quantity="one">%1$d из %2$d · %3$d континент</item>
         <item quantity="few">%1$d из %2$d · %3$d континента</item>
