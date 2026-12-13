@@ -308,10 +308,16 @@ internal fun InfoCard(
     title: String,
     modifier: Modifier = Modifier,
     body: String? = null,
+    // The card with body text is the first-run card ("start by marking a few places");
+    // the passport prompt has none and stays compact.
+    illustrated: Boolean = body != null,
     action: @Composable () -> Unit,
 ) {
     Card(modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp)) {
+            if (illustrated) {
+                FirstRunIllustration(Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp))
+            }
             Text(title, style = MaterialTheme.typography.titleMedium)
             if (body != null) {
                 Text(
