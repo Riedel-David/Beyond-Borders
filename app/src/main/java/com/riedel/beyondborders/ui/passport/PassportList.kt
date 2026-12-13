@@ -1,6 +1,9 @@
 package com.riedel.beyondborders.ui.passport
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -223,6 +226,9 @@ internal fun SectionHeader(text: String, collapsed: Boolean, onClick: () -> Unit
     }
 }
 
+private const val STATUS_GROUP_DP = 164
+private const val NAME_MIN_DP = 104
+
 @Composable
 internal fun PlaceListRow(row: PlaceRow, onSet: (PlaceStatus) -> Unit, modifier: Modifier = Modifier) {
     val name = row.place.name
@@ -238,27 +244,45 @@ internal fun PlaceListRow(row: PlaceRow, onSet: (PlaceStatus) -> Unit, modifier:
         verticalAlignment = Alignment.CenterVertically,
     ) {
         FlagThumb(row.place.code)
-        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-            // Up to two lines; the status options sit beneath the name, not beside it, because
-            // three labelled 48 dp targets would leave the name under 100 dp on a 360 dp phone.
-            Text(
-                name,
-                style = MaterialTheme.typography.bodyLarge,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            // Sovereign is shown only where it adds information: "Greenland
-            // (Denmark)" is useful, "France (France)" is noise.
-            if (row.place.sovereign != name) {
-                Text(
-                    row.place.sovereign,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+        // The three options sit beside the name when the name keeps at least NAME_MIN_DP of
+        // width, and fall back to beneath it otherwise (a narrow phone, a large font scale, or
+        // a language whose labels are longer). The pills are ~160 dp at 1x and grow with the
+        // font, so the estimate scales with it.
+        BoxWithConstraints(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+            val beside = maxWidth - STATUS_GROUP_DP.dp * LocalDensity.current.fontScale >= NAME_MIN_DP.dp
+            @Composable
+            fun NameBlock(modifier: Modifier, maxLines: Int) {
+                Column(modifier) {
+                    Text(
+                        name,
+                        style = MaterialTheme.typography.bodyLarge,
+                        maxLines = maxLines,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    // Sovereign is shown only where it adds information: "Greenland
+                    // (Denmark)" is useful, "France (France)" is noise.
+                    if (row.place.sovereign != name) {
+                        Text(
+                            row.place.sovereign,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
             }
-            StatusChipGroup(status, name, apply)
+            if (beside) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    NameBlock(Modifier.weight(1f), maxLines = 3)
+                    StatusChipGroup(status, name, apply)
+                }
+            } else {
+                Column {
+                    NameBlock(Modifier, maxLines = 2)
+                    StatusChipGroup(status, name, apply)
+                }
+            }
         }
     }
 }
@@ -359,13 +383,6 @@ internal fun StatsCard(
                         modifier = Modifier.padding(bottom = 6.dp),
                     )
                 }
-                // An affordance nobody reads is not an affordance — a trailing
-                // chevron instead of the old "Tap for continents..." caption.
-                Icon(
-                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
             }
             Text(
                 buildString {
@@ -407,8 +424,15 @@ internal fun StatsCard(
             // A labelled way in to the Statistics screen, so the card does not read as
             // the passport's own summary. Not a button of its own: the whole card is the
             // click target and this row only names where it leads (48 dp tall to match).
+            // The card's only chevron: a second one beside the count read as two links.
             Row(
-                Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(top = 4.dp),
+                Modifier
+                    .fillMaxWidth()
+                    .padding(top = 8.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f))
+                    .heightIn(min = 48.dp)
+                    .padding(horizontal = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
