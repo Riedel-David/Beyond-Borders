@@ -63,6 +63,13 @@ jobs:
       - name: Datasets tooling tests
         run: python3 -I -m unittest discover -s tools/datasets -p 'test_*.py'
 
+      - name: Font coverage check and tests
+        run: |
+          python3 -m venv /tmp/glyphs-venv
+          /tmp/glyphs-venv/bin/pip install fonttools
+          /tmp/glyphs-venv/bin/python -I tools/glyphs/fonts/check_font_coverage.py app/src/main
+          /tmp/glyphs-venv/bin/python -m unittest discover -s tools/glyphs/fonts -p 'test_*.py'
+
       - name: CI tooling tests
         run: python3 -m unittest discover -s tools/ci -p 'test_*.py'
 

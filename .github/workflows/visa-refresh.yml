@@ -258,6 +258,7 @@ jobs:
           use_bundled() {  # $1 = why
             python3 -I tools/advisory/make_site.py --check app/src/main/assets/advisory.json
             cp app/src/main/assets/advisory.json "$SITE/advisory.json"
+            touch "$RUNNER_TEMP/advisory-bundled"  # datasets.json must list these bytes (step below)
             echo "::warning::advisory.json: $1; used the bundled copy."
             echo "- advisory.json: $1; the bundled copy was published." >> "$GITHUB_STEP_SUMMARY"
           }
@@ -298,6 +299,26 @@ jobs:
           RC=0
           python3 -I tools/datasets/carry_live.py datasets https://riedel-david.github.io/Beyond-Borders "$RUNNER_TEMP/site" || RC=$?
           if [ "$RC" != 0 ] && [ "$RC" != 3 ]; then exit 1; fi
+
+      # The carried datasets.json signs the LIVE advisory.json bytes. When the bundled fallback replaced
+      # them (marker set above), re-list and re-sign it, as advisory-refresh.yml does for a new advisory,
+      # or the gate below refuses the deploy ("not the one datasets.json signs") until advisory-refresh
+      # repairs the live file. Exit 3 = no datasets.json yet: nothing to re-list.
+      - name: List and sign the bundled advisory in datasets.json
+        env:
+          MANIFEST_SIGNING_KEY: ${{ secrets.MANIFEST_SIGNING_KEY }}
+        run: |
+          if [ ! -e "$RUNNER_TEMP/advisory-bundled" ]; then
+            echo "The live advisory.json was carried; datasets.json already signs it."
+            exit 0
+          fi
+          RC=0
+          python3 -I tools/datasets/with_advisory.py "$RUNNER_TEMP/site" || RC=$?
+          if [ "$RC" = 0 ]; then
+            bash tools/visa/sign_manifest.sh "$RUNNER_TEMP/site" datasets.json
+          elif [ "$RC" != 3 ]; then
+            exit 1
+          fi
 
       # Sanity gate before anything goes live: the data PR has its own hold check, but this deploy
       # replaces the whole site. Compares against the live manifest; thresholds in the script.
