@@ -27,6 +27,28 @@ class NextTripTest {
 
     private fun adv(stance: Int) = AdvisoryEntry(stance, "x", "2026-01-01", "https://travel.state.gov/x")
 
+    private val TODAY = java.time.LocalDate.of(2026, 1, 20)
+
+    @Test
+    fun `a year-old calm entry does not rank first with Normal precautions`() {
+        val old = mapOf("US" to AdvisoryEntry(0, "x", "2025-01-01", "https://travel.state.gov/x"))
+        val stale = nextTripStance(old, VisaCategory.VISA_FREE, TODAY)
+        assertNull(stale)
+        val c = cand("OLD", stance = stale)
+        // No data sits at the midpoint: below a fresh stance-0 place.
+        assertTrue(rankNextTrip(listOf(c, cand("CALM", stance = 0))).first().candidate.code == "CALM")
+        assertEquals(R.string.next_trip_adv_none, (nextTripReason(c, "May")[1] as UiText.Res).id)
+        assertNull(nextTripStance(old, VisaCategory.E_VISA, TODAY))
+        assertEquals(1, nextTripStance(mapOf("US" to adv(1)), VisaCategory.E_VISA, TODAY))
+    }
+
+    @Test
+    fun `an own-passport place is not penalised by foreign advisories about it`() {
+        val foreign = mapOf("US" to adv(3), "DE" to adv(2))
+        assertNull(nextTripStance(foreign, VisaCategory.HOME, TODAY))
+        assertEquals(3, nextTripStance(foreign, VisaCategory.VISA_FREE, TODAY))
+    }
+
     @Test
     fun `a place best on all three counts scores the full 100`() {
         assertEquals(100, nextTripScore(cand("AA")))
@@ -78,8 +100,8 @@ class NextTripTest {
 
     @Test
     fun `the worst stance of any source is the one that counts and no entries is null`() {
-        assertEquals(2, worstAdvisoryStance(mapOf("US" to adv(0), "DE" to adv(2), "UK" to adv(1))))
-        assertNull(worstAdvisoryStance(emptyMap()))
+        assertEquals(2, worstAdvisoryStance(mapOf("US" to adv(0), "DE" to adv(2), "UK" to adv(1)), TODAY))
+        assertNull(worstAdvisoryStance(emptyMap(), TODAY))
     }
 
     @Test
