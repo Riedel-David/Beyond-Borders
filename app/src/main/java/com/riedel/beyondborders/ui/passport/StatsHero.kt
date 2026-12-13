@@ -6,6 +6,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -41,7 +43,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.luminance
 import com.riedel.beyondborders.ui.StampMark
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
@@ -60,11 +61,17 @@ import com.riedel.beyondborders.data.place.PlaceStatus
 import com.riedel.beyondborders.ui.asString
 import com.riedel.beyondborders.ui.map.rememberPlaceFlag
 import com.riedel.beyondborders.ui.places.TravelStats
+import com.riedel.beyondborders.ui.theme.LocalIsDarkTheme
+import com.riedel.beyondborders.ui.theme.heroCardColor
+import com.riedel.beyondborders.ui.theme.heroCardContentColor
 
 /** One-line tweakable: the ring is drawn at these sizes regardless of how the rest
  * of the screen reflows, so a phone-in-hand adjustment is a single number here. */
 private val RingDiameter = 168.dp
 private val RingStrokeWidth = 14.dp
+private val HeroGap = 12.dp
+private val StampMaxSize = 84.dp
+private val StampMinSize = 56.dp
 private const val CountUpMillis = 900
 
 /**
@@ -90,10 +97,8 @@ internal fun StatsHero(
         R.string.stats_hero_description,
         stats.percent, stats.been, stats.total, rankTitle, rankProgress, badgesLine,
     )
-    // Experiment: a warm paper tint in light mode only; dark keeps the themed surface.
-    val light = MaterialTheme.colorScheme.background.luminance() > 0.5f
-    val container = if (light) Color(0xFFF4F1EA) else MaterialTheme.colorScheme.surfaceContainerHigh
-    val onContainer = MaterialTheme.colorScheme.onSurfaceVariant
+    val container = heroCardColor(MaterialTheme.colorScheme, LocalIsDarkTheme.current)
+    val onContainer = heroCardContentColor(MaterialTheme.colorScheme)
     // Lighter, calmer track that separates from the card in light, dark and pure-black.
     val track = MaterialTheme.colorScheme.surfaceContainerHighest
     val progress = MaterialTheme.colorScheme.primary
@@ -127,20 +132,36 @@ internal fun StatsHero(
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         if (flagCodes.isNotEmpty()) FlagStrip(flagCodes, Modifier.padding(bottom = 12.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(RingDiameter), contentAlignment = Alignment.Center) {
-                Ring(RingDiameter, RingStrokeWidth, animatedFraction(target, t.value), track, progress, progressEnd)
-                // Sized from dp, not sp: the ring interior is fixed, so the number inside it
-                // must not grow with the user's font scale. The count sits below instead.
-                Text(
-                    stringResource(R.string.stats_hero_percent, animatedCount(stats.percent, t.value)),
-                    style = MaterialTheme.typography.displaySmall,
-                    fontSize = with(LocalDensity.current) { 36.dp.toSp() },
-                    fontWeight = FontWeight.SemiBold,
-                    color = progress,
-                )
+        // Sizes come from the width this slot is offered (the constraint, not anything this
+        // composable writes): the stamp takes what is left beside the ring, and drops below
+        // it when less than StampMinSize remains.
+        BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            val ringSize = minOf(RingDiameter, maxWidth)
+            val beside = maxWidth - ringSize - HeroGap
+            val sideBySide = beside >= StampMinSize
+            val stampSize = if (sideBySide) minOf(StampMaxSize, beside) else StampMaxSize.coerceAtMost(maxWidth)
+            val ring: @Composable () -> Unit = {
+                Box(Modifier.size(ringSize), contentAlignment = Alignment.Center) {
+                    Ring(ringSize, RingStrokeWidth, animatedFraction(target, t.value), track, progress, progressEnd)
+                    // Sized from dp, not sp: the ring interior is fixed, so the number inside it
+                    // must not grow with the user's font scale. The count sits below instead.
+                    Text(
+                        stringResource(R.string.stats_hero_percent, animatedCount(stats.percent, t.value)),
+                        style = MaterialTheme.typography.displaySmall,
+                        fontSize = with(LocalDensity.current) { 36.dp.toSp() },
+                        fontWeight = FontWeight.SemiBold,
+                        color = progress,
+                    )
+                }
             }
-            StampMark("${stats.continentsTouched}/${stats.continents.size}", size = 84.dp, color = progressEnd, caption = stringResource(R.string.share_tile_continents))
+            val stamp: @Composable () -> Unit = {
+                StampMark("${stats.continentsTouched}/${stats.continents.size}", size = stampSize, color = progressEnd, caption = stringResource(R.string.share_tile_continents))
+            }
+            if (sideBySide) {
+                Row(horizontalArrangement = Arrangement.spacedBy(HeroGap), verticalAlignment = Alignment.CenterVertically) { ring(); stamp() }
+            } else {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(HeroGap)) { ring(); stamp() }
+            }
         }
         Text(
             pluralStringResource(R.plurals.stats_hero_places, stats.total, stats.been, stats.total),

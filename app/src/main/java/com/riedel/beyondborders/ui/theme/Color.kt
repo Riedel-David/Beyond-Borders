@@ -1,5 +1,6 @@
 package com.riedel.beyondborders.ui.theme
 
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
@@ -121,6 +122,17 @@ val BeyondBordersDark = darkColorScheme(
     errorContainer = Color(0xFF8C1D18),
     onErrorContainer = Color(0xFFF9DEDC),
 )
+
+/**
+ * Card behind the Stats hero: a warm paper tint in light mode; dark and pure-black keep the
+ * scheme's own raised surface. Text on it is the scheme's onSurfaceVariant, which measures
+ * 7.9:1 on the paper tint (WCAG, computed), and the dark scheme's pairing is the stock one.
+ */
+private val HeroPaperLight = Color(0xFFF4F1EA)
+
+fun heroCardColor(scheme: ColorScheme, dark: Boolean): Color = if (dark) scheme.surfaceContainerHigh else HeroPaperLight
+
+fun heroCardContentColor(scheme: ColorScheme): Color = scheme.onSurfaceVariant
 
 /**
  * Pure black variant for OLED screens.
