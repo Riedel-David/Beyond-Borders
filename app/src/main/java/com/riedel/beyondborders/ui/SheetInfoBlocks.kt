@@ -353,6 +353,8 @@ private fun plugIcon(letter: String): Int? = when (letter) {
     "J" -> R.drawable.ic_plug_j
     "K" -> R.drawable.ic_plug_k
     "L" -> R.drawable.ic_plug_l
+    "M" -> R.drawable.ic_plug_m
+    "N" -> R.drawable.ic_plug_n
     else -> null
 }
 

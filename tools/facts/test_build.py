@@ -14,7 +14,8 @@ PLACES = [{"code": c, "name": n, "sovereign": sv} for c, n, sv in [
     ("DE", "Germany", "Germany"), ("FR", "France", "France"), ("GF", "French Guiana", "France"),
     ("BL", "Saint Barthelemy", "France"), ("MF", "Saint Martin", "France"), ("WF", "Wallis", "France"),
     ("FI", "Finland", "Finland"), ("AX", "Aland", "Finland"), ("NO", "Norway", "Norway"), ("SJ", "Svalbard", "Norway"),
-    ("AU", "Australia", "Australia"), ("CX", "Christmas Island", "Australia"), ("XN", "Custom", "Custom")]]
+    ("AU", "Australia", "Australia"), ("CX", "Christmas Island", "Australia"), ("XN", "Custom", "Custom"),
+    ("BR", "Brazil", "Brazil"), ("ZA", "South Africa", "South Africa")]]
 LOW = {k: 1 for k in b.FLOORS}
 
 
@@ -111,6 +112,18 @@ class BuildTests(unittest.TestCase):
         raw = inputs(plugs=sparql(("DE", "Q1378312")))
         _, _, findings, _ = self.build(raw, previous=prev)
         self.assertTrue(any("plugs changed" in f for f in findings))
+
+    def test_the_plug_override_fills_br_and_za_only_where_wikidata_gave_nothing(self):
+        doc, _, _, _ = self.build()
+        p = doc["places"]
+        self.assertEqual(p["BR"]["plugs"], {"v": ["C", "N"], "s": "std", "a": "2026-12-11"})
+        self.assertEqual(p["ZA"]["plugs"]["v"], ["C", "M", "N"])
+        self.assertEqual(p["DE"]["plugs"]["s"], "wd")  # not overridden
+
+    def test_a_mapped_wikidata_plug_beats_the_override_and_is_not_stacked(self):
+        doc, _, _, _ = self.build(inputs(plugs=sparql(("DE", "Q1378312"), ("BR", "Q1123613"))))
+        self.assertEqual(doc["places"]["BR"]["plugs"], {"v": ["F"], "s": "wd", "a": "2026-12-11"})
+        self.assertEqual(doc["places"]["ZA"]["plugs"]["s"], "std")
 
     def test_a_rerun_on_the_same_inputs_has_no_findings(self):
         prev, _, _, _ = self.build()
