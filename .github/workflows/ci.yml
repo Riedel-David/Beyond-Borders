@@ -73,8 +73,11 @@ jobs:
       - name: CI tooling tests
         run: python3 -m unittest discover -s tools/ci -p 'test_*.py'
 
+      # The 23 instrumented tests are not run in CI (no emulator), but compiling them keeps them
+      # from silently going stale: a Dependabot bump of the pinned serialization version once broke
+      # their build unnoticed.
       - name: Compile and unit tests
-        run: ./gradlew :app:compileDebugKotlin :app:testDebugUnitTest :app:assembleRelease
+        run: ./gradlew :app:compileDebugKotlin :app:testDebugUnitTest :app:assembleDebugAndroidTest :app:assembleRelease
 
       # Play rejects uploads whose native libraries (MapLibre ships some) are not
       # 16 KB page-size aligned. zipalign -P needs build-tools 35+; the newest
