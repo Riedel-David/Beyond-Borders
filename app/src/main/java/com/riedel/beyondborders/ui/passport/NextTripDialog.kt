@@ -16,6 +16,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,6 +40,8 @@ import com.riedel.beyondborders.ui.places.nextTripMonth
 import com.riedel.beyondborders.ui.places.nextTripReason
 import com.riedel.beyondborders.ui.places.rankNextTrip
 import com.riedel.beyondborders.ui.places.nextTripStance
+import com.riedel.beyondborders.ui.Freshness
+import com.riedel.beyondborders.ui.advisoryFreshness
 import java.time.LocalDate
 import java.time.Month
 import java.time.format.TextStyle
@@ -69,7 +72,7 @@ internal fun NextTripDialog(
         value = CountryInfoRepository.shared(context).current()
     }
     val currentMonth = remember { LocalDate.now().monthValue - 1 }
-    var offset by remember { mutableIntStateOf(0) }
+    var offset by rememberSaveable { mutableIntStateOf(0) }
     val month = nextTripMonth(currentMonth, offset)
     val monthName = remember(month, locale) { Month.of(month + 1).getDisplayName(TextStyle.FULL, locale) }
 
@@ -77,7 +80,7 @@ internal fun NextTripDialog(
     // so a visa registry reload shows up only as different answers.
     val requirements = wishlist.map { requirementOf(it.code) }
     val ranked = remember(wishlist, requirements, advisory, info, month) {
-        val today = LocalDate.now()
+        val feedStale = advisory?.let { advisoryFreshness(asOfDate(it), LocalDate.now()) == Freshness.VERY_OUTDATED } ?: false
         rankNextTrip(
             wishlist.zip(requirements).mapNotNull { (p, req) ->
                 if (req == null) return@mapNotNull null
@@ -86,7 +89,7 @@ internal fun NextTripDialog(
                     name = p.name,
                     sortKey = p.sortKey,
                     requirement = req,
-                    stance = advisory?.forPlace(p.code)?.let { nextTripStance(it, req.category, today) },
+                    stance = advisory?.forPlace(p.code)?.let { nextTripStance(it, req.category, feedStale) },
                     fit = climateFitFor(info?.climate?.places?.get(p.code.uppercase()), month),
                 )
             },

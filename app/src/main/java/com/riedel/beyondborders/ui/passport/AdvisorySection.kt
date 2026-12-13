@@ -312,5 +312,5 @@ internal fun formatAdvisoryDate(iso: String, locale: Locale): String = try {
 
 internal fun formatAdvisoryDate(day: LocalDate, locale: Locale): String = formatAdvisoryDate(day.toString(), locale)
 
-private fun asOfDate(data: AdvisoryData): LocalDate =
+internal fun asOfDate(data: AdvisoryData): LocalDate =
     data.generatedAt.atZone(ZoneId.systemDefault()).toLocalDate()

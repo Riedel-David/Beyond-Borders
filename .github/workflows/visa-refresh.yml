@@ -316,6 +316,8 @@ jobs:
           python3 -I tools/datasets/with_advisory.py "$RUNNER_TEMP/site" || RC=$?
           if [ "$RC" = 0 ]; then
             bash tools/visa/sign_manifest.sh "$RUNNER_TEMP/site" datasets.json
+            echo "::warning::datasets.json was re-signed for the bundled advisory.json (the live one failed validation); the advisory data has reverted to the bundled snapshot until advisory-refresh repairs it."
+            echo "datasets.json re-signed for the bundled advisory.json (advisory data reverted to the bundled snapshot)." >> "$GITHUB_STEP_SUMMARY"
           elif [ "$RC" != 3 ]; then
             exit 1
           fi

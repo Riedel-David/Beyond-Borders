@@ -27,26 +27,30 @@ class NextTripTest {
 
     private fun adv(stance: Int) = AdvisoryEntry(stance, "x", "2026-01-01", "https://travel.state.gov/x")
 
-    private val TODAY = java.time.LocalDate.of(2026, 1, 20)
 
     @Test
-    fun `a year-old calm entry does not rank first with Normal precautions`() {
-        val old = mapOf("US" to AdvisoryEntry(0, "x", "2025-01-01", "https://travel.state.gov/x"))
-        val stale = nextTripStance(old, VisaCategory.VISA_FREE, TODAY)
+    fun `a stale feed counts as no data so a calm label never reads as Normal precautions`() {
+        val calm = mapOf("US" to adv(0))
+        val stale = nextTripStance(calm, VisaCategory.VISA_FREE, feedStale = true)
         assertNull(stale)
         val c = cand("OLD", stance = stale)
         // No data sits at the midpoint: below a fresh stance-0 place.
         assertTrue(rankNextTrip(listOf(c, cand("CALM", stance = 0))).first().candidate.code == "CALM")
         assertEquals(R.string.next_trip_adv_none, (nextTripReason(c, "May")[1] as UiText.Res).id)
-        assertNull(nextTripStance(old, VisaCategory.E_VISA, TODAY))
-        assertEquals(1, nextTripStance(mapOf("US" to adv(1)), VisaCategory.E_VISA, TODAY))
+        assertEquals(1, nextTripStance(mapOf("US" to adv(1)), VisaCategory.E_VISA, feedStale = false))
+    }
+
+    @Test
+    fun `an old entry in a fresh feed still counts, because a stable warning keeps its page date`() {
+        val longRunning = mapOf("US" to AdvisoryEntry(3, "x", "2025-01-01", "https://travel.state.gov/x"))
+        assertEquals(3, nextTripStance(longRunning, VisaCategory.VISA_FREE, feedStale = false))
     }
 
     @Test
     fun `an own-passport place is not penalised by foreign advisories about it`() {
         val foreign = mapOf("US" to adv(3), "DE" to adv(2))
-        assertNull(nextTripStance(foreign, VisaCategory.HOME, TODAY))
-        assertEquals(3, nextTripStance(foreign, VisaCategory.VISA_FREE, TODAY))
+        assertNull(nextTripStance(foreign, VisaCategory.HOME, feedStale = false))
+        assertEquals(3, nextTripStance(foreign, VisaCategory.VISA_FREE, feedStale = false))
     }
 
     @Test
@@ -100,8 +104,8 @@ class NextTripTest {
 
     @Test
     fun `the worst stance of any source is the one that counts and no entries is null`() {
-        assertEquals(2, worstAdvisoryStance(mapOf("US" to adv(0), "DE" to adv(2), "UK" to adv(1)), TODAY))
-        assertNull(worstAdvisoryStance(emptyMap(), TODAY))
+        assertEquals(2, worstAdvisoryStance(mapOf("US" to adv(0), "DE" to adv(2), "UK" to adv(1))))
+        assertNull(worstAdvisoryStance(emptyMap()))
     }
 
     @Test

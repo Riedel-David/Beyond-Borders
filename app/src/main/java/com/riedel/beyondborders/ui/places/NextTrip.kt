@@ -9,10 +9,7 @@ import com.riedel.beyondborders.data.info.bestMonths
 import com.riedel.beyondborders.data.info.monthFit
 import com.riedel.beyondborders.data.visa.VisaCategory
 import com.riedel.beyondborders.data.visa.VisaRequirement
-import com.riedel.beyondborders.ui.Freshness
 import com.riedel.beyondborders.ui.UiText
-import com.riedel.beyondborders.ui.advisoryFreshness
-import java.time.LocalDate
 
 /*
  * "Next trip": the wishlist put in an order, from three shipped datasets and nothing else.
@@ -56,28 +53,20 @@ internal fun nextTripClimatePoints(fit: MonthFit?): Int = when (fit) {
     MonthFit.POOR -> 0
 }
 
-/**
- * The most cautious stance across the sources that have a usable entry; null when none does
- * ("no data", never "safe"). An entry older than the advisory sheet's own strong-outdated limit
- * counts as no data, so a year-old calm label never reads as "Normal precautions". An unreadable
- * date is kept: the parser already rejects those, so this is only a guard against a surprise.
- */
-internal fun worstAdvisoryStance(entries: Map<String, AdvisoryEntry>, today: LocalDate): Int? =
-    entries.values
-        .filter { e ->
-            val day = runCatching { LocalDate.parse(e.updated) }.getOrNull()
-            day == null || advisoryFreshness(day, today) != Freshness.VERY_OUTDATED
-        }
-        .maxOfOrNull { it.stance }
+/** The most cautious stance across the sources that have an entry; null when none does ("no data", never "safe"). */
+internal fun worstAdvisoryStance(entries: Map<String, AdvisoryEntry>): Int? = entries.values.maxOfOrNull { it.stance }
 
 /**
  * The stance that feeds the score and the reason line for one wishlist place. The Passport row
  * hides the advisory for the user's own passport country (a rating of home is not travel advice),
  * and the visa answer for it is [VisaCategory.HOME], so such a place contributes no advisory
- * data at all.
+ * data at all. [feedStale] is the whole feed being older than the advisory sheet's strong-outdated
+ * limit (judged by the feed's own date, as that sheet does, never per entry: an entry's `updated`
+ * is the source page's last edit, and a stable or long-running warning keeps an old one), in which
+ * case nothing is trusted, calm or not.
  */
-internal fun nextTripStance(entries: Map<String, AdvisoryEntry>, category: VisaCategory, today: LocalDate): Int? =
-    if (category == VisaCategory.HOME) null else worstAdvisoryStance(entries, today)
+internal fun nextTripStance(entries: Map<String, AdvisoryEntry>, category: VisaCategory, feedStale: Boolean): Int? =
+    if (category == VisaCategory.HOME || feedStale) null else worstAdvisoryStance(entries)
 
 /** Fit of [month] (0..11) from the whole-country climate; null for no row or numbers [bestMonths] rejects. */
 internal fun climateFitFor(climate: ClimateEntry?, month: Int): MonthFit? {

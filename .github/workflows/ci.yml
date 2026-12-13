@@ -66,7 +66,7 @@ jobs:
       - name: Font coverage check and tests
         run: |
           python3 -m venv /tmp/glyphs-venv
-          /tmp/glyphs-venv/bin/pip install fonttools
+          /tmp/glyphs-venv/bin/pip install -r tools/glyphs/fonts/requirements.txt
           /tmp/glyphs-venv/bin/python -I tools/glyphs/fonts/check_font_coverage.py app/src/main
           /tmp/glyphs-venv/bin/python -m unittest discover -s tools/glyphs/fonts -p 'test_*.py'
 

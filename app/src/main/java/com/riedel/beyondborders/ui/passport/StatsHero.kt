@@ -71,7 +71,7 @@ private val RingDiameter = 168.dp
 private val RingStrokeWidth = 14.dp
 private val HeroGap = 12.dp
 private val StampMaxSize = 84.dp
-private val StampMinSize = 56.dp
+private val StampMinSize = 72.dp
 private const val CountUpMillis = 900
 
 /**
