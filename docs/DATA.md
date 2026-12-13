@@ -422,6 +422,15 @@ here as "nothing shown is altered or taken out of context", not "the whole page"
 objects, switch the German advisory to link-only (status and link, no quoted sentences) and stop publishing
 its derived `advisory.json` entries.
 
+## Plug overrides (`facts.json`)
+
+`plugs` comes from Wikidata, which cannot name a single IEC letter for the IEC 60906-1 plug (Brazil, South
+Africa), so the generator drops those countries. `PLUG_OVERRIDES` in `tools/facts/build_facts.py` supplies
+Brazil (C, N) and South Africa (C, M, N) from the IEC World Plugs list and the national standards (ABNT NBR
+14136, SANS 164). An override applies only where Wikidata produced nothing, so a mapped Wikidata value
+always wins. Rows from an override carry source tag `std` (listed under `sources.std`). If Wikidata later
+supplies those countries, the facts gate sees a plug change and holds the run for review.
+
 ## Entry portals and passport validity (`entry.json`)
 
 `tools/entry/build_entry.py`, monthly via `entry-refresh.yml`. Per destination (ISO code under `places`):
