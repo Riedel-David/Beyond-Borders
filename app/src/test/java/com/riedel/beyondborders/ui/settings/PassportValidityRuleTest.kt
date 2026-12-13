@@ -3,6 +3,7 @@ package com.riedel.beyondborders.ui.settings
 import com.riedel.beyondborders.data.info.PassportValidity
 import com.riedel.beyondborders.data.info.ValidityFrom
 import com.riedel.beyondborders.data.info.parseEntry
+import com.riedel.beyondborders.data.info.parseEntryValidity
 import com.riedel.beyondborders.data.info.readValidity
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -21,25 +22,25 @@ class PassportValidityRuleTest {
 
     @Test
     fun `a months rule counted from arrival is read`() {
-        val v = parseEntry(entry(""","validity":{"n":6,"u":"m","f":"a"}"""))!!["TH"]!!.validity
+        val v = parseEntryValidity(entry(""","validity":{"n":6,"u":"m","f":"a"}"""))!!["TH"]
         assertEquals(PassportValidity(6, false, ValidityFrom.ARRIVAL), v)
     }
 
     @Test
     fun `a days rule counted from departure is read`() {
-        val v = parseEntry(entry(""","validity":{"n":30,"u":"d","f":"l"}"""))!!["TH"]!!.validity
+        val v = parseEntryValidity(entry(""","validity":{"n":30,"u":"d","f":"l"}"""))!!["TH"]
         assertEquals(PassportValidity(30, true, ValidityFrom.DEPARTURE), v)
     }
 
     @Test
     fun `a place without the field has no rule and still parses`() {
-        val link = parseEntry(entry(""))!!["TH"]!!
-        assertNull(link.validity)
+        assertNull(parseEntryValidity(entry(""))!!["TH"])
+        assertEquals("https://e.example.gov/", parseEntry(entry(""))!!["TH"]!!.url)
     }
 
     @Test
     fun `unknown keys beside the rule are ignored`() {
-        val v = parseEntry(entry(""","validity":{"n":3,"u":"m","f":"a","src":"x"},"future":1"""))!!["TH"]!!.validity
+        val v = parseEntryValidity(entry(""","validity":{"n":3,"u":"m","f":"a","src":"x"},"future":1"""))!!["TH"]
         assertEquals(PassportValidity(3, false, ValidityFrom.ARRIVAL), v)
     }
 
@@ -51,6 +52,22 @@ class PassportValidityRuleTest {
         ).forEach { assertNull(it, readValidity(JSONObject(it))) }
         assertNull(readValidity(null))
         assertEquals("https://e.example.gov/", parseEntry(entry(""","validity":{"n":6,"u":"q","f":"a"}"""))!!["TH"]!!.url)
+    }
+
+    @Test
+    fun `a place with a rule but no portal url still gets its rule`() {
+        val text = """{"places":{"xx":{"validity":{"n":6,"u":"m","f":"a"}}}}"""
+        assertEquals(PassportValidity(6, false, ValidityFrom.ARRIVAL), parseEntryValidity(text)!!["XX"])
+        assertNull(parseEntry(text)?.get("XX"))
+    }
+
+    @Test
+    fun `the bundled entry file carries rules for places that have no portal link`() {
+        val text = java.io.File("src/main/assets/entry.json").readText()
+        val rules = parseEntryValidity(text)!!
+        val links = parseEntry(text)!!
+        assertEquals(PassportValidity(6, false, ValidityFrom.ARRIVAL), rules["TH"])
+        assertTrue("rules without a portal link: ${rules.keys - links.keys}", (rules.keys - links.keys).size > 50)
     }
 
     @Test

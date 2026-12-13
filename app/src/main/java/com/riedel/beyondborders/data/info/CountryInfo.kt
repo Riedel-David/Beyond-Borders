@@ -59,8 +59,6 @@ data class EntryLink(
     val url: String,
     val host: String,
     val checkedAt: java.time.LocalDate,
-    /** The place's own validity rule; null when the file has none, which the sheet reads as "use the generic rule". */
-    val validity: PassportValidity? = null,
 )
 
 /** How a destination counts its passport-validity rule: from the day of arrival or of departure. */
@@ -74,6 +72,8 @@ data class CountryInfoData(
     val climate: ClimateData?,
     val facts: FactsData?,
     val entry: Map<String, EntryLink>? = null,
+    /** Per-place passport-validity rules from entry.json; most places have one without having a portal link. */
+    val entryValidity: Map<String, PassportValidity>? = null,
     val vaccines: VaccineData? = null,
     val regions: Map<String, ZoneSet>? = null,
 )
@@ -213,9 +213,23 @@ fun parseEntry(text: String): Map<String, EntryLink>? = runCatching {
             if (uri.scheme != "https") return@runCatching
             out[code.uppercase()] = EntryLink(
                 url, host, java.time.LocalDate.parse(row.getString("checkedAt").take(10)),
-                readValidity(row.optJSONObject("validity")),
             )
         }
+    }
+    out
+}.getOrNull()
+
+/**
+ * The validity rules in entry.json, read independently of the portal link: a place can carry a rule
+ * without a url (the file has far more of those), so [parseEntry], which drops a row with no https
+ * url, cannot be the reader. A malformed file is null; a malformed rule drops only its own place.
+ */
+fun parseEntryValidity(text: String): Map<String, PassportValidity>? = runCatching {
+    val places = JSONObject(text).getJSONObject("places")
+    val out = LinkedHashMap<String, PassportValidity>()
+    for (code in places.keys()) {
+        val rule = runCatching { readValidity(places.getJSONObject(code).optJSONObject("validity")) }.getOrNull()
+        if (rule != null) out[code.uppercase()] = rule
     }
     out
 }.getOrNull()
@@ -256,6 +270,7 @@ class CountryInfoRepository internal constructor(
             climate = load("climate", CLIMATE_FILE, ::parseClimate),
             facts = load("facts", FACTS_FILE, ::parseFacts),
             entry = load("entry", ENTRY_FILE, ::parseEntry),
+            entryValidity = load("entry", ENTRY_FILE, ::parseEntryValidity),
             vaccines = load("vaccines", VACCINES_FILE, ::parseVaccineAdvice),
             regions = load("climate_regions", CLIMATE_REGIONS_FILE, ::parseRegions),
         )

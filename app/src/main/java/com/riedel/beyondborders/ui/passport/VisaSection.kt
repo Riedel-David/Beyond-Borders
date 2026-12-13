@@ -782,7 +782,7 @@ private fun ValidityLine(code: String, passports: List<String>) {
     val repo = CountryInfoRepository.shared(context)
     var data by remember { mutableStateOf(repo.cached()) }
     LaunchedEffect(repo) { data = repo.current() }
-    val rule = remember(code, data) { data?.entry?.get(code.uppercase())?.validity } ?: return
+    val rule = remember(code, data) { data?.entryValidity?.get(code.uppercase()) } ?: return
     val settings = (context.applicationContext as? BeyondBordersApp)?.container?.settings
     val expiry = settings?.let { st ->
         val nat by st.nationality.collectAsState()
