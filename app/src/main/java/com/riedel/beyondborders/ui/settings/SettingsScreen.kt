@@ -292,7 +292,7 @@ fun SettingsScreen(
                     Spacer(Modifier.height(12.dp))
                     Text(stringResource(R.string.settings_expiry_title), style = MaterialTheme.typography.titleSmall)
                     Text(
-                        stringResource(R.string.settings_expiry_hint),
+                        stringResource(R.string.settings_expiry_hint) + " " + stringResource(R.string.settings_expiry_hint_sheet),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 2.dp, bottom = 8.dp),

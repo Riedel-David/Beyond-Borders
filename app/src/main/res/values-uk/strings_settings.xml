@@ -274,6 +274,7 @@
     <string name="settings_remove_partner_passport">Прибрати паспорт партнера</string>
     <string name="settings_partner_hint">Карта й список віз покажуть, куди ви обоє можете легко поїхати. Обери найменш обмежувальний паспорт партнера для поїздки; паспорти не поєднуються. Посвідки на проживання та правила ЄС/Шенгену для членів родини не враховано.</string>
     <string name="settings_expiry_hint">Зберігається лише на цьому телефоні, не в резервних копіях. Багато країн вимагають строк дії від 6 місяців. Перевіряй правила кожної країни.</string>
+    <string name="settings_expiry_hint_sheet">Власне правило країни показано в її картці, якщо застосунок його знає.</string>
     <string name="settings_expiry_unset">Не вказано</string>
     <string name="settings_expiry_good">Усе гаразд</string>
     <string name="settings_expiry_watch">Увага</string>

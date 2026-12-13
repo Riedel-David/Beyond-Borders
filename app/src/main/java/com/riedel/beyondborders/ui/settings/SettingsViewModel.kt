@@ -38,6 +38,7 @@ import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.time.Instant
 import java.time.LocalDate
+import com.riedel.beyondborders.data.info.PassportValidity
 import java.time.ZoneOffset
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -691,6 +692,18 @@ internal fun expiryStatus(expiry: LocalDate, today: LocalDate): ExpiryStatus = w
     !today.plusMonths(9).isAfter(expiry) -> ExpiryStatus.GOOD
     !today.plusMonths(6).isAfter(expiry) -> ExpiryStatus.WATCH
     else -> ExpiryStatus.RENEW
+}
+
+/**
+ * Whether a passport expiring on [expiry] covers the destination's own [rule] for a trip starting
+ * [today], taking today as the arrival day (a conservative stand-in: a later trip needs more). Months go
+ * through [LocalDate.plusMonths], days through [LocalDate.plusDays]; the passport must be valid up to
+ * and including the last required day. The rule's arrival or departure basis does not change the
+ * answer here, since no trip length is known.
+ */
+internal fun expiryCoversRule(expiry: LocalDate, rule: PassportValidity, today: LocalDate): Boolean {
+    val needed = if (rule.inDays) today.plusDays(rule.n.toLong()) else today.plusMonths(rule.n.toLong())
+    return !expiry.isBefore(needed)
 }
 
 /** [items] with the most urgent first; equal statuses keep their given order. */

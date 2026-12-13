@@ -41,4 +41,24 @@
     <string name="sheet_best_months_mixed">Nenhum mês claramente agradável: calor, frio ou chuva excluem todos os meses</string>
     <string name="sheet_best_months_note">Agradável = %1$s a %2$s e sem demasiada chuva. Uma média climática, não uma previsão.</string>
     <string name="sheet_best_months_cell">Meses agradáveis: %1$s</string>
+    <plurals name="sheet_validity_months_arrival">
+        <item quantity="one">O passaporte deve ser válido %d mês após a chegada</item>
+        <item quantity="many">O passaporte deve ser válido %d meses após a chegada</item>
+        <item quantity="other">O passaporte deve ser válido %d meses após a chegada</item>
+    </plurals>
+    <plurals name="sheet_validity_months_departure">
+        <item quantity="one">O passaporte deve ser válido %d mês após a partida</item>
+        <item quantity="many">O passaporte deve ser válido %d meses após a partida</item>
+        <item quantity="other">O passaporte deve ser válido %d meses após a partida</item>
+    </plurals>
+    <plurals name="sheet_validity_days_arrival">
+        <item quantity="one">O passaporte deve ser válido %d dia após a chegada</item>
+        <item quantity="many">O passaporte deve ser válido %d dias após a chegada</item>
+        <item quantity="other">O passaporte deve ser válido %d dias após a chegada</item>
+    </plurals>
+    <plurals name="sheet_validity_days_departure">
+        <item quantity="one">O passaporte deve ser válido %d dia após a partida</item>
+        <item quantity="many">O passaporte deve ser válido %d dias após a partida</item>
+        <item quantity="other">O passaporte deve ser válido %d dias após a partida</item>
+    </plurals>
 </resources>
