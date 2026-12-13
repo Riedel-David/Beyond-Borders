@@ -39,10 +39,18 @@ def changed(old, new, now=None):
         return True
 
 
+def label(e):
+    if not e:
+        return None
+    v = e.get("validity")
+    base = e.get("url") or "(no portal)"
+    return base + (f" [validity {v['n']}{v['u']}/{v['f']}]" if isinstance(v, dict) and {"n", "u", "f"} <= v.keys() else "")
+
+
 def rows(old, new):
     o = comparable(old) if old else {}
     n = comparable(new)
-    return [(cc, (o.get(cc) or {}).get("url"), (n.get(cc) or {}).get("url"))
+    return [(cc, label(o.get(cc)), label(n.get(cc)))
             for cc in sorted(o.keys() | n.keys()) if o.get(cc) != n.get(cc)]
 
 

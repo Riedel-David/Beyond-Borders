@@ -422,6 +422,31 @@ here as "nothing shown is altered or taken out of context", not "the whole page"
 objects, switch the German advisory to link-only (status and link, no quoted sentences) and stop publishing
 its derived `advisory.json` entries.
 
+## Entry portals and passport validity (`entry.json`)
+
+`tools/entry/build_entry.py`, monthly via `entry-refresh.yml`. Per destination (ISO code under `places`):
+
+- `url`, `host`, `sources`, `asOf`, `checkedAt`: the official e-visa / ETA / arrival-card portal (see the header of
+  `build_entry.py`).
+- `validity`: `{"n": <int>, "u": "m"|"d", "f": "a"|"l"}`, the minimum passport validity the UK FCDO states for the
+  destination: `n` months (`m`) or days (`d`), counted from arrival (`a`) or from departure (`l`). Read by
+  `tools/entry/validity.py` from the text under the "Passport validity requirements" heading of the FCDO
+  entry-requirements part and nowhere else. Exactly one sentence shape is accepted ("'expiry date' at least N
+  months|days after the date|day you arrive|enter|leave|depart|plan to leave"; N a number or one..twelve; 1 to 12 months
+  or 1 to 365 days). The key is omitted, never guessed, when the heading is missing, the text says only "valid for the
+  duration of your stay", two different figures appear (resident or visa exceptions, "more than", "usually"), or any
+  other month/day figure sits in the section. The Schengen 10-year issue-date rule is not modelled. The app falls back
+  to its generic six-month warning for a destination without the key.
+
+A row may carry `validity` and no `url` (a destination with a stated rule but no published portal); consumers must not
+assume a row has a `url`. An app that predates the field skips such rows (its parser needs `url`) and ignores the key on
+the rows that have both, so the format number stays 1 and `minAppVersionCode` is unchanged.
+
+Gate (`tools/entry/gate.py`, exit 3, the data PR is not armed for auto-merge): fewer than 80 % of the previously matched
+validity destinations still match (FCDO reworded the page), or more than 10 destinations gained, lost or changed a figure
+in one run. Both are skipped while the previous file has fewer than 20 matches. The build keeps last month's `validity`
+for a destination whose FCDO page could not be fetched; a page that was read and no longer matches loses it.
+
 ## Keepalive
 
 GitHub disables scheduled workflows after 60 days without repository activity, which would stop

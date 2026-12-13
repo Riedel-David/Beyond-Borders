@@ -12,6 +12,9 @@ travel-advice entry-requirements links (OGL), the external links of Wikipedia's 
 hosts only, ranked by what the host says, published when two sources agree, Wikidata names it, or the host is named
 like a portal. Every kept link passes a link check (linkcheck.py).
 
+Each destination also gets "validity" ({"n", "u": "m"|"d", "f": "a"|"l"}) when the FCDO "Passport validity
+requirements" text matches one strict pattern (validity.py). Such a row may have no url: it exists for the validity alone.
+
 Exit 0: written. Exit 3: written, but the review gate (gate.py) wants a human; "WARNING: gate:" lines say why and
 --hold-out gets a marker line for the data PR's hold. Exit 1: a source is unreachable or implausible, the output
 fails its sanity checks, or coverage collapsed against the previous file; nothing is written.
@@ -29,6 +32,7 @@ import gate  # noqa: E402
 import linkcheck  # noqa: E402
 import rules  # noqa: E402
 import sources  # noqa: E402
+import validity  # noqa: E402
 
 SCHEMA_VERSION = 1
 MIN_FCDO_PAGES = 150          # r1 measured 226
@@ -66,9 +70,10 @@ def wiki_titles(place, wd_titles):
 
 
 def collect(places, fetcher, log):
-    """{ISO: [(source, url, text)]}, {ISO: asOf date from FCDO}, warnings."""
+    """{ISO: [(source, url, text)]}, {ISO: asOf date from FCDO}, warnings, {ISO: passport validity}, {ISO whose FCDO
+    page could not be read}."""
     pool = {p["code"]: [] for p in places}
-    fcdo_date, warnings = {}, []
+    fcdo_date, warnings, valid, unread = {}, [], {}, set()
     index = sources.fcdo_index(fetcher)
     slug_cc = rules.match_names(places, index)
     unmatched = sorted(n for s, n, _ in index if s not in slug_cc)
@@ -76,13 +81,17 @@ def collect(places, fetcher, log):
     pages = failed = 0
     for slug, cc in sorted(slug_cc.items()):
         try:
-            links, updated = sources.fcdo_entry(fetcher, slug)
+            body, updated = sources.fcdo_entry_body(fetcher, slug)
         except sources.FetchError as e:
             failed += 1
+            unread.add(cc)
             log(f"entry: {e}")
             continue
         pages += 1
-        pool[cc] += [("fcdo", u, t) for u, t in links]
+        pool[cc] += [("fcdo", u, t) for u, t in sources.anchors(body)]
+        v = validity.extract(body)
+        if v:
+            valid[cc] = v
         if updated:
             fcdo_date[cc] = updated
     if pages < MIN_FCDO_PAGES or failed > MAX_SOURCE_FAILURE_SHARE * len(slug_cc):
@@ -109,11 +118,11 @@ def collect(places, fetcher, log):
             if any(cc in codes for _, _, codes in rules.SCHEMES) and not any(
                     rules.scheme_match(n, cc) for n in filter(None, map(rules.normalize_url, urls))):
                 warnings.append(f"WARNING: scheme: Wikidata names {urls[0]} for {cc}, which the scheme allow-list does not")
-    return pool, fcdo_date, warnings
+    return pool, fcdo_date, warnings, valid, unread
 
 
 def build(places, fetcher, previous, today, do_check=True, check=linkcheck.check, log=print):
-    pool, fcdo_date, warnings = collect(places, fetcher, log)
+    pool, fcdo_date, warnings, valid, unread = collect(places, fetcher, log)
     chosen = {}
     for p in places:
         sel = rules.select(p["code"], pool[p["code"]])
@@ -136,6 +145,17 @@ def build(places, fetcher, previous, today, do_check=True, check=linkcheck.check
     for e in entries.values():
         if e.get("asOf") is None:
             e["asOf"] = today
+    # Passport validity is its own fact, per destination, whether or not a portal was published for it. A page that
+    # could not be read this run keeps what the previous file said; a page that was read and no longer matches loses it.
+    for cc in unread:
+        old = (prev_places.get(cc) or {}).get("validity")
+        if old and cc not in valid:
+            valid[cc] = old
+    for e in entries.values():
+        e.pop("validity", None)
+    for cc, v in valid.items():
+        entries.setdefault(cc, {})["validity"] = v
+    log(f"entry: passport validity read for {len(valid)} destinations")
     return {"schema": SCHEMA_VERSION, "asOf": today, "generatedAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             "sources": SOURCES, "places": entries}, warnings
 
@@ -144,14 +164,20 @@ def sanity(doc, previous):
     """Reasons the output must not be written (fail closed)."""
     bad = []
     for cc, e in doc["places"].items():
+        if "url" not in e and e.get("validity"):
+            v = e["validity"]
+            if not (isinstance(v.get("n"), int) and v.get("u") in ("m", "d") and v.get("f") in ("a", "l")):
+                bad.append(f"{cc}: malformed validity {v!r}")
+            continue
         u = e.get("url", "")
         if rules.normalize_url(u) != u or not u.startswith("https://"):
             bad.append(f"{cc}: unusable url {u[:80]!r}")
         if len(u) > rules.MAX_URL:
             bad.append(f"{cc}: url over {rules.MAX_URL} characters")
-    prev = len((previous or {}).get("places", {}))
-    if prev >= 10 and len(doc["places"]) < COVERAGE_COLLAPSE * prev:
-        bad.append(f"coverage collapsed: {len(doc['places'])} destinations, previously {prev}")
+    prev = len(gate.urls(previous or {}))
+    now = len(gate.urls(doc))
+    if prev >= 10 and now < COVERAGE_COLLAPSE * prev:
+        bad.append(f"coverage collapsed: {now} destinations, previously {prev}")
     return bad
 
 
