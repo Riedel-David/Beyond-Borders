@@ -4,6 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -17,6 +18,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -90,7 +93,11 @@ internal fun StampMark(
                 fontWeight = FontWeight.Bold,
                 fontSize = with(LocalDensity.current) { (size * 0.11f).toSp() },
                 maxLines = 1,
-                modifier = Modifier.align(Alignment.BottomCenter).offset(y = -(size * 0.2f)),
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+                // Inside the inner ring: a long translation ellipsizes rather than crossing it.
+                modifier = Modifier.align(Alignment.BottomCenter).offset(y = -(size * 0.2f)).width(size * 0.66f),
             )
         }
     }
