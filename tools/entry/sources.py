@@ -106,12 +106,18 @@ def fcdo_index(fetcher):
 
 def fcdo_entry(fetcher, slug):
     """([(url, text)], public_updated_at date 'YYYY-MM-DD' or None) of the entry-requirements part."""
+    body, updated = fcdo_entry_body(fetcher, slug)
+    return anchors(body), updated
+
+
+def fcdo_entry_body(fetcher, slug):
+    """(HTML of the entry-requirements part, public_updated_at date or None)."""
     doc = _json(fetcher.get(f"{FCDO}/{urllib.parse.quote(slug)}"), f"FCDO {slug}")
     parts = (doc.get("details") or {}).get("parts") or []
     body = next((p.get("body") for p in parts if p.get("slug") == "entry-requirements"), None)
     if body is None:
         raise FetchError(f"FCDO {slug}: no entry-requirements part")
-    return anchors(body), (doc.get("public_updated_at") or "")[:10] or None
+    return body, (doc.get("public_updated_at") or "")[:10] or None
 
 
 def wiki_links(fetcher, title):
