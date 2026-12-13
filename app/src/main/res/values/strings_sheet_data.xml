@@ -33,4 +33,12 @@
     <string name="sheet_entry_apply">Apply or register online</string>
     <string name="sheet_entry_open_desc">Apply or register online at %1$s, opens in browser</string>
     <string name="sheet_footer_entry">Entry links: UK FCDO, Wikipedia, Wikidata</string>
+    <string name="sheet_best_months">Best months: %1$s</string>
+    <string name="sheet_best_months_all">Comfortable all year</string>
+    <string name="sheet_best_months_hot">No clearly comfortable months: too hot all year</string>
+    <string name="sheet_best_months_cold">No clearly comfortable months: too cold all year</string>
+    <string name="sheet_best_months_wet">No clearly comfortable months: too wet</string>
+    <string name="sheet_best_months_mixed">No clearly comfortable months: heat, cold or rain rule out every month</string>
+    <string name="sheet_best_months_note">Comfortable = %1$s to %2$s and not too wet. A climate average, not a forecast.</string>
+    <string name="sheet_best_months_cell">Comfortable months: %1$s</string>
 </resources>

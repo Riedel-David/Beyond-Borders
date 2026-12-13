@@ -33,4 +33,12 @@
     <string name="sheet_entry_apply">Оформити або зареєструватися онлайн</string>
     <string name="sheet_entry_open_desc">Оформити або зареєструватися онлайн на %1$s, відкриється в браузері</string>
     <string name="sheet_footer_entry">Посилання про в’їзд: UK FCDO, Wikipedia, Wikidata</string>
+    <string name="sheet_best_months">Найкращі місяці: %1$s</string>
+    <string name="sheet_best_months_all">Комфортно цілий рік</string>
+    <string name="sheet_best_months_hot">Немає явно комфортних місяців: спекотно цілий рік</string>
+    <string name="sheet_best_months_cold">Немає явно комфортних місяців: холодно цілий рік</string>
+    <string name="sheet_best_months_wet">Немає явно комфортних місяців: надто дощово</string>
+    <string name="sheet_best_months_mixed">Немає явно комфортних місяців: спека, холод або дощі виключають кожен місяць</string>
+    <string name="sheet_best_months_note">Комфортно = від %1$s до %2$s і не надто дощово. Середні кліматичні дані, не прогноз.</string>
+    <string name="sheet_best_months_cell">Комфортні місяці: %1$s</string>
 </resources>

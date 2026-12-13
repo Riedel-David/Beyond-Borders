@@ -1,11 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="sheet_region_label">Регион</string>
     <string name="sheet_region_whole">Вся страна</string>
-    <string name="sheet_region_dialog_title">Выберите регион</string>
-    <string name="sheet_region_search">Поиск регионов</string>
-    <string name="sheet_region_close">Закрыть</string>
-    <string name="sheet_region_none">Подходящих регионов нет</string>
-    <string name="sheet_region_nearest">Оценка по ближайшей точке данных</string>
-    <string name="sheet_region_pick_note">Выберите регион, чтобы увидеть местные значения.</string>
+    <string name="sheet_region_pick_note">Выберите климатическую зону, чтобы увидеть местные значения.</string>
+    <string name="sheet_zone_map_desc">Карта климатических зон. Показано: %1$s</string>
 </resources>

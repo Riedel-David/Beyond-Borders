@@ -33,4 +33,12 @@
     <string name="sheet_entry_apply">Demander ou s’enregistrer en ligne</string>
     <string name="sheet_entry_open_desc">Demander ou s’enregistrer en ligne sur %1$s, s’ouvre dans le navigateur</string>
     <string name="sheet_footer_entry">Liens d’entrée : UK FCDO, Wikipedia, Wikidata</string>
+    <string name="sheet_best_months">Meilleurs mois : %1$s</string>
+    <string name="sheet_best_months_all">Agréable toute l’année</string>
+    <string name="sheet_best_months_hot">Aucun mois nettement agréable : trop chaud toute l’année</string>
+    <string name="sheet_best_months_cold">Aucun mois nettement agréable : trop froid toute l’année</string>
+    <string name="sheet_best_months_wet">Aucun mois nettement agréable : trop humide</string>
+    <string name="sheet_best_months_mixed">Aucun mois nettement agréable : chaleur, froid ou pluie excluent chaque mois</string>
+    <string name="sheet_best_months_note">Agréable = %1$s à %2$s et pas trop humide. Une moyenne climatique, pas une prévision.</string>
+    <string name="sheet_best_months_cell">Mois agréables : %1$s</string>
 </resources>
