@@ -1,6 +1,5 @@
 package com.riedel.beyondborders.ui.settings
 
-import android.icu.text.ListFormatter
 import kotlinx.coroutines.delay
 import androidx.compose.runtime.LaunchedEffect
 import com.riedel.beyondborders.ui.SwitchRow
@@ -11,65 +10,34 @@ import com.riedel.beyondborders.ui.ChoiceRow
 import com.riedel.beyondborders.ui.ChoiceDialog
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.material3.Checkbox
-import androidx.compose.foundation.clickable
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import com.riedel.beyondborders.settings.UnitPreference
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -78,17 +46,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
-import com.riedel.beyondborders.data.advisory.AdvisoryOutcome
 import com.riedel.beyondborders.data.visa.update.VisaCheckOutcome
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -98,25 +58,19 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.riedel.beyondborders.AppContainer
 import com.riedel.beyondborders.BuildConfig
 import com.riedel.beyondborders.R
-import com.riedel.beyondborders.data.backup.BackupMerge
 import com.riedel.beyondborders.data.backup.TravelBackup
 import com.riedel.beyondborders.settings.Denominator
-import com.riedel.beyondborders.settings.MapBase
 import com.riedel.beyondborders.settings.MapColors
-import com.riedel.beyondborders.settings.MapHue
 import com.riedel.beyondborders.settings.MapSlot
 import com.riedel.beyondborders.settings.PassportSlot
 import com.riedel.beyondborders.settings.ThemeMode
 import com.riedel.beyondborders.settings.VaccineId
-import com.riedel.beyondborders.ui.UiText
 import com.riedel.beyondborders.ui.asString
 import com.riedel.beyondborders.ui.openPlayStorePage
 import com.riedel.beyondborders.ui.places.localizedName
 import com.riedel.beyondborders.ui.theme.LocalIsDarkTheme
-import com.riedel.beyondborders.ui.visa.PassportPickerButton
 import com.riedel.beyondborders.ui.visa.PassportPickerDialog
 import com.riedel.beyondborders.widget.TravelWidgetProvider
-import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -796,483 +750,5 @@ fun SettingsScreen(
             }
             if (showLicences) LicencesDialog(onDismiss = { showLicences = false })
         }
-    }
-}
-
-/** The collapsible header: title and count on the left, a caret on the right, one 48dp+ target. */
-@Composable
-private fun VaccineHeader(title: String, summary: String, expanded: Boolean, onToggle: () -> Unit) {
-    val stateText = stringResource(if (expanded) R.string.vaccines_state_expanded else R.string.vaccines_state_collapsed)
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(MaterialTheme.shapes.medium)
-            .clickable(onClickLabel = null, role = Role.Button, onClick = onToggle)
-            .semantics(mergeDescendants = true) { stateDescription = stateText }
-            .heightIn(min = 48.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-            Text(summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        Icon(
-            Icons.Filled.KeyboardArrowDown,
-            contentDescription = null,
-            modifier = Modifier.rotate(if (expanded) 180f else 0f),
-        )
-    }
-}
-
-/** One "I have this" row; the whole row toggles, the checkbox inside is display only. */
-@Composable
-private fun VaccineRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(MaterialTheme.shapes.medium)
-            .toggleable(value = checked, role = Role.Checkbox, onValueChange = onChange)
-            .heightIn(min = 48.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Checkbox(checked = checked, onCheckedChange = null)
-        Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 12.dp))
-    }
-}
-
-internal fun vaccineLabelRes(id: VaccineId): Int = when (id) {
-    VaccineId.HEPATITIS_A -> R.string.vaccine_hepatitis_a
-    VaccineId.HEPATITIS_B -> R.string.vaccine_hepatitis_b
-    VaccineId.TYPHOID -> R.string.vaccine_typhoid
-    VaccineId.YELLOW_FEVER -> R.string.vaccine_yellow_fever
-    VaccineId.RABIES -> R.string.vaccine_rabies
-    VaccineId.JAPANESE_ENCEPHALITIS -> R.string.vaccine_japanese_encephalitis
-    VaccineId.TICK_BORNE_ENCEPHALITIS -> R.string.vaccine_tick_borne_encephalitis
-    VaccineId.MENINGOCOCCAL -> R.string.vaccine_meningococcal
-    VaccineId.CHOLERA -> R.string.vaccine_cholera
-    VaccineId.DENGUE -> R.string.vaccine_dengue
-    VaccineId.CHIKUNGUNYA -> R.string.vaccine_chikungunya
-    VaccineId.POLIO -> R.string.vaccine_polio
-    VaccineId.TUBERCULOSIS -> R.string.vaccine_tuberculosis
-    VaccineId.MMR -> R.string.vaccine_mmr
-    VaccineId.TETANUS_DIPHTHERIA_PERTUSSIS -> R.string.vaccine_tdap
-    VaccineId.COVID_19 -> R.string.vaccine_covid_19
-    VaccineId.INFLUENZA -> R.string.vaccine_influenza
-}
-
-@Composable
-private fun Section(
-    title: String,
-    detail: String?,
-    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
-    titleColor: Color = MaterialTheme.colorScheme.onSurface,
-    border: BorderStroke? = null,
-    showTitle: Boolean = true,
-    content: @Composable () -> Unit,
-) {
-    Card(
-        Modifier.fillMaxWidth().padding(vertical = 6.dp),
-        colors = CardDefaults.cardColors(containerColor = containerColor),
-        border = border,
-    ) {
-        Column(Modifier.padding(16.dp)) {
-            if (showTitle) Text(
-                title,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = titleColor,
-            )
-            if (!showTitle) {
-                // the caller draws its own header
-            } else if (detail != null) {
-                Text(
-                    detail,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 2.dp, bottom = 10.dp),
-                )
-            } else {
-                Spacer(Modifier.height(10.dp))
-            }
-            content()
-        }
-    }
-}
-
-/**
- * A one-line picker: the current choice with a caret, the rest in a menu. For options
- * whose labels can run long (German at a large font scale) where a segmented row
- * would wrap onto two lines.
- */
-@Composable
-private fun <T> DropdownRow(
-    options: List<T>,
-    selected: T,
-    label: @Composable (T) -> String,
-    onSelect: (T) -> Unit,
-) {
-    var open by remember { mutableStateOf(false) }
-    Box {
-        OutlinedButton(
-            onClick = { open = true },
-            modifier = Modifier.fillMaxWidth(),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
-        ) {
-            Text(label(selected), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            Icon(Icons.Filled.ArrowDropDown, contentDescription = null)
-        }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            options.forEach { option ->
-                DropdownMenuItem(
-                    text = { Text(label(option)) },
-                    onClick = {
-                        open = false
-                        if (option != selected) onSelect(option)
-                    },
-                )
-            }
-        }
-    }
-}
-
-/**
- * One status and the colours it can take.
- *
- * The label sits above the swatches rather than beside them so that all six get the
- * card's full width and a 44 dp touch target each. Beside the label they would be
- * 28 dp — small enough to mis-tap, which on a swapping control means undoing
- * someone else's colour by accident.
- */
-@Composable
-private fun HueRow(label: String, selected: MapHue, onSelect: (MapHue) -> Unit) {
-    // Read here rather than passed in: the swatch has to show what the map will
-    // actually look like right now, and each hue is a light/dark pair.
-    val dark = LocalIsDarkTheme.current
-    Column(Modifier.padding(bottom = 8.dp)) {
-        Text(label, style = MaterialTheme.typography.labelLarge)
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            MapHue.entries.forEach { hue ->
-                Swatch(
-                    color = Color(hue.argb(dark)),
-                    isSelected = hue == selected,
-                    name = stringResource(R.string.settings_swatch_description, label, stringResource(hue.displayName)),
-                    onClick = { onSelect(hue) },
-                )
-            }
-        }
-    }
-}
-
-/**
- * The three background choices, each shown as its own ocean/land pair rather than
- * one dot, since a single colour could not stand in for two.
- */
-@Composable
-private fun BaseRow(selected: MapBase, onSelect: (MapBase) -> Unit) {
-    val dark = LocalIsDarkTheme.current
-    Row(
-        Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceEvenly,
-    ) {
-        MapBase.entries.forEach { base ->
-            BaseSwatch(
-                ocean = Color(base.oceanArgb(dark)),
-                land = Color(base.landArgb(dark)),
-                isSelected = base == selected,
-                name = stringResource(base.displayName),
-                onClick = { onSelect(base) },
-            )
-        }
-    }
-}
-
-@Composable
-private fun BaseSwatch(ocean: Color, land: Color, isSelected: Boolean, name: String, onClick: () -> Unit) {
-    Column(
-        Modifier
-            .selectable(selected = isSelected, onClick = onClick)
-            .semantics { contentDescription = name }
-            .padding(4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Box(
-            Modifier.size(44.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (isSelected) {
-                Box(
-                    Modifier
-                        .size(40.dp)
-                        .border(2.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
-                )
-            }
-            Row(
-                Modifier
-                    .size(30.dp)
-                    .clip(CircleShape)
-                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape),
-            ) {
-                Box(Modifier.weight(1f).fillMaxSize().background(ocean))
-                Box(Modifier.weight(1f).fillMaxSize().background(land))
-            }
-        }
-        Text(
-            name,
-            style = MaterialTheme.typography.labelSmall,
-            modifier = Modifier.padding(top = 2.dp),
-        )
-    }
-}
-
-/**
- * Display names, kept here with the other user-facing strings rather than on the
- * enum, for the same reason as [MapHue.displayName].
- */
-private val MapBase.displayName: Int
-    @StringRes get() = when (this) {
-        MapBase.DEFAULT -> R.string.settings_base_default
-        MapBase.SLATE -> R.string.settings_base_slate
-        MapBase.SAND -> R.string.settings_base_sand
-    }
-
-@Composable
-private fun Swatch(color: Color, isSelected: Boolean, name: String, onClick: () -> Unit) {
-    Box(
-        Modifier
-            .size(48.dp)
-            .clip(CircleShape)
-            // selectable rather than clickable: it announces the swatch as a radio
-            // button and carries the selected state, which a colour alone cannot.
-            .selectable(selected = isSelected, onClick = onClick)
-            .semantics { contentDescription = name },
-        contentAlignment = Alignment.Center,
-    ) {
-        // A ring around the dot rather than a tick inside it: a tick needs a colour
-        // of its own, and there is no single one that stays legible on all six.
-        if (isSelected) {
-            Box(
-                Modifier
-                    .size(36.dp)
-                    .border(2.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
-            )
-        }
-        Box(
-            Modifier
-                .size(26.dp)
-                .clip(CircleShape)
-                .background(color)
-                // A hairline so the palest swatch still has an edge on a pale card.
-                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
-        )
-    }
-}
-
-/**
- * Display names, kept here with the other user-facing strings rather than on the
- * enum, which stays a data type the settings layer can persist without knowing
- * anything about words on a screen.
- */
-private val MapHue.displayName: Int
-    @StringRes get() = when (this) {
-        MapHue.AZURE -> R.string.settings_hue_azure
-        MapHue.TEAL -> R.string.settings_hue_teal
-        MapHue.GREEN -> R.string.settings_hue_green
-        MapHue.ROSE -> R.string.settings_hue_rose
-        MapHue.VIOLET -> R.string.settings_hue_violet
-        MapHue.AMBER -> R.string.settings_hue_amber
-    }
-
-/**
- * The import confirmation's counts, as three label/value rows rather than one
- * sentence: same numbers, same source ([plan]), but a row scans where a sentence
- * has to be read start to end.
- */
-@Composable
-private fun ImportPreviewSummary(plan: BackupMerge.Plan, sampleNames: List<String>) {
-    Column {
-        PreviewCountRow(stringResource(R.string.settings_preview_added), plan.added)
-        PreviewCountRow(stringResource(R.string.settings_preview_updated), plan.updated)
-        // "Skipped" here is [plan.unchanged]: entries the file also has, but not
-        // newer than what is already on this phone — the plan is built against
-        // the rows as they stand right now, so this is also why a "nothing to
-        // change" import can still happen.
-        PreviewCountRow(stringResource(R.string.settings_preview_skipped), plan.unchanged)
-        importPreviewSampleLine(plan, sampleNames)?.let { sample ->
-            Text(
-                sample.asString(),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 10.dp),
-            )
-        }
-        importPreviewCaveat(plan).takeIf { it.isNotEmpty() }?.let { issues ->
-            Text(
-                caveatSentence(issues),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 10.dp),
-            )
-        }
-    }
-}
-
-@Composable
-private fun PreviewCountRow(label: String, value: Int) {
-    Row(
-        Modifier.fillMaxWidth().padding(vertical = 2.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Text(label, style = MaterialTheme.typography.bodyMedium)
-        Text(
-            value.toString(),
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.SemiBold,
-        )
-    }
-}
-
-/**
- * Which places the added/updated counts actually mean, since a count alone does
- * not say *which* rows would be overwritten — the one thing worth knowing before
- * confirming an import. [sampleNames] is already capped and resolved to names by
- * the view model; this only decides whether there is a "and N more" tail.
- */
-internal fun importPreviewSampleLine(plan: BackupMerge.Plan, sampleNames: List<String>): UiText? {
-    val changed = plan.added + plan.updated
-    if (changed == 0 || sampleNames.isEmpty()) return null
-    val more = changed - sampleNames.size
-    val names = sampleNames.joinToString(", ")
-    return if (more > 0) {
-        UiText.Res(R.string.settings_preview_sample_more, names, more)
-    } else {
-        UiText.Res(R.string.settings_preview_sample, names)
-    }
-}
-
-/**
- * The nuances [ImportPreviewSummary]'s three rows cannot carry: unrecognised place
- * codes, statuses this build does not know, or rows that could not be read at all.
- * Rare in practice — a file from this app's own export never has any of them — but
- * dropping them silently would hide the reason a file did not import in full.
- *
- * Returns the individual issues, not one sentence: [caveatSentence] joins them, so
- * the join happens where the language is known.
- */
-internal fun importPreviewCaveat(plan: BackupMerge.Plan): List<UiText> = buildList {
-    val codes = plan.unknownCodes.size
-    if (codes > 0) add(UiText.Plural(R.plurals.settings_caveat_codes, codes, codes))
-    val statuses = plan.unknownStatuses.size
-    if (statuses > 0) add(UiText.Plural(R.plurals.settings_caveat_statuses, statuses, statuses))
-    val rows = plan.unreadableRows
-    if (rows > 0) add(UiText.Plural(R.plurals.settings_caveat_unreadable, rows, rows))
-}
-
-@Composable
-private fun caveatSentence(issues: List<UiText>): String {
-    // The locale's own list wording ("A, B and C" / "A, B und C"); every issue starts with a
-    // count, so there is no first letter to capitalise.
-    val locale = LocalConfiguration.current.locales[0]
-    val joined = ListFormatter.getInstance(locale).format(issues.map { it.asString() })
-    return stringResource(R.string.settings_preview_caveat, joined)
-}
-
-/** How long a reassuring visa-check result stays up before it clears itself. */
-internal const val VISA_RESULT_VISIBLE_MS = 5_000L
-
-/**
- * Only "Up to date" fades: it is the answer nobody needs to keep reading. A failure or an
- * update stays until the next check, because the user may not have been looking.
- */
-internal fun shouldAutoClearVisaResult(outcome: VisaCheckOutcome): Boolean = outcome is VisaCheckOutcome.UpToDate
-
-/**
- * Check now covers both datasets, so the pair fades only when both reported "nothing to do".
- * "Not published yet" is as calm as "up to date" for advisories: there is nothing to act on, and
- * leaving it up would pin the line for good on an install the weekly job has not reached yet.
- */
-internal fun shouldAutoClearCheck(done: VisaCheckState.Done): Boolean =
-    shouldAutoClearVisaResult(done.outcome) &&
-        (done.advisory == AdvisoryOutcome.UP_TO_DATE || done.advisory == AdvisoryOutcome.NOT_PUBLISHED)
-
-/** Offline and rejected are both "the refresh did not happen" as far as the user can tell. */
-internal fun advisoryCheckFailed(outcome: AdvisoryOutcome): Boolean =
-    outcome == AdvisoryOutcome.OFFLINE || outcome == AdvisoryOutcome.REJECTED
-
-@StringRes
-internal fun advisoryResultText(outcome: AdvisoryOutcome): Int = when (outcome) {
-    AdvisoryOutcome.UP_TO_DATE -> R.string.settings_advisory_result_current
-    AdvisoryOutcome.NOT_PUBLISHED -> R.string.settings_advisory_result_not_published
-    AdvisoryOutcome.UPDATED -> R.string.settings_advisory_result_updated
-    AdvisoryOutcome.NEEDS_NEWER_APP -> R.string.settings_advisory_result_newer_app
-    AdvisoryOutcome.OFFLINE, AdvisoryOutcome.REJECTED -> R.string.settings_advisory_result_failed
-}
-
-/**
- * One passport's expiry line: the date with its status word (All good, Watch out, Renew) coloured
- * as on the Passport tab, or "Not set". Opens a Material 3 date picker, which is drawn locally and
- * works in airplane mode. The picker's timestamps are UTC midnight, so they are converted in UTC
- * (see [toPickerMillis]) to get the date the user tapped.
- */
-@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
-@Composable
-private fun ExpiryRow(passportName: String, date: LocalDate?, today: LocalDate, onPick: (LocalDate?) -> Unit) {
-    var showPicker by remember { mutableStateOf(false) }
-    val value = if (date == null) {
-        stringResource(R.string.settings_expiry_unset)
-    } else {
-        formatExpiryDate(date, LocalConfiguration.current.locales[0])
-    }
-    val status = date?.let { expiryStatus(it, today) }
-    NavRow(
-        title = passportName,
-        value = value,
-        status = status?.let {
-            stringResource(
-                when (it) {
-                    ExpiryStatus.GOOD -> R.string.settings_expiry_good
-                    ExpiryStatus.WATCH -> R.string.settings_expiry_watch
-                    ExpiryStatus.RENEW -> R.string.settings_expiry_renew
-                },
-            )
-        },
-        statusColor = when (status) {
-            ExpiryStatus.RENEW -> MaterialTheme.colorScheme.error
-            ExpiryStatus.WATCH -> MaterialTheme.colorScheme.tertiary
-            else -> MaterialTheme.colorScheme.onSurfaceVariant
-        },
-        onClick = { showPicker = true },
-    )
-    if (showPicker) {
-        // Keyed on nothing: the state is created when the dialog opens, from the saved date. With
-        // none saved nothing is selected, so OK stays disabled until the user actually picks.
-        val state = rememberDatePickerState(initialSelectedDateMillis = date?.let(::toPickerMillis))
-        DatePickerDialog(
-            onDismissRequest = { showPicker = false },
-            confirmButton = {
-                TextButton(
-                    enabled = state.selectedDateMillis != null,
-                    onClick = {
-                        state.selectedDateMillis?.let {
-                            onPick(fromPickerMillis(it))
-                        }
-                        showPicker = false
-                    },
-                ) { Text(stringResource(R.string.info_button_ok)) }
-            },
-            dismissButton = {
-                Row {
-                    if (date != null) {
-                        TextButton(onClick = {
-                            onPick(null)
-                            showPicker = false
-                        }) { Text(stringResource(R.string.settings_expiry_clear)) }
-                    }
-                    TextButton(onClick = { showPicker = false }) { Text(stringResource(R.string.settings_cancel)) }
-                }
-            },
-        ) { DatePicker(state = state) }
     }
 }
