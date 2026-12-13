@@ -189,6 +189,11 @@ internal fun PassportStrengthView(
     }
 }
 
+private sealed interface GainRows {
+    data class Loaded(val rows: List<Pair<String, VisaRequirement>>) : GainRows
+    data object Unreadable : GainRows
+}
+
 /** The places behind one gain number, loaded off the main thread and sorted by name. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -201,12 +206,14 @@ private fun GainSheet(
     index: PassportStrengthIndex,
     onDismiss: () -> Unit,
 ) {
-    val rows by produceState<List<Pair<String, VisaRequirement>>?>(null, visa, second, candidate) {
+    // Loading is null; a file that cannot be read is Unreadable, not an empty list.
+    val rows by produceState<GainRows?>(null, visa, second, candidate) {
         val byCode = places.associateBy { it.code }
         value = index.gainPlaces(visa, second, candidate)
             ?.map { (byCode[it.code]?.name ?: it.code) to it }
             ?.sortedBy { it.first.lowercase() }
-            ?: emptyList()
+            ?.let { GainRows.Loaded(it) }
+            ?: GainRows.Unreadable
     }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Text(
@@ -216,9 +223,16 @@ private fun GainSheet(
         val list = rows
         if (list == null) {
             Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        } else if (list is GainRows.Unreadable) {
+            Text(
+                stringResource(R.string.passport_strength_unavailable),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp),
+            )
         } else {
             LazyColumn(Modifier.weight(1f, fill = false).fillMaxWidth()) {
-                items(list, key = { it.second.code }) { (name, req) ->
+                items((list as GainRows.Loaded).rows, key = { it.second.code }) { (name, req) ->
                     val summary = requirementSummaryText(req).asString()
                     Row(
                         Modifier
