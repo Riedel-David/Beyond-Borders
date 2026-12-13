@@ -72,10 +72,12 @@ sovereign place has no dataset row for a passport unless it is a named gap
 answers is not shipped at all (Northern Cyprus, whose article gives one).
 
 A fallback rule that no passport needs any more (an unused `GENERIC_RULE` place,
-`IGNORED_DESTINATIONS`, `GAP_FILLS` or ETA rule) is only a `WARNING:` line, repeated in the
-job summary of the scheduled refresh: it changes no output, so upstream catching up must not
-turn the weekly job red. Stale `SOVEREIGN_GAP_*` entries still fail the build, because the
-coverage test trusts them. A failed scheduled refresh opens (or comments on) a "Visa data
+`IGNORED_DESTINATIONS`, `GAP_FILLS` or ETA rule, a stale `SOVEREIGN_GAP_*` entry, a `CORRECTIONS` entry upstream
+now agrees with) is only a `WARNING:` line, repeated in the job summary of the scheduled refresh: it changes no
+output, so upstream catching up must not turn the weekly job red or stop the publication. A `CORRECTIONS` entry whose
+place upstream stopped answering ships as the override it has become (same answer, source `curated`) with a
+warning. What stays fatal is what guards upstream data or leaves a place unanswered: an uncovered sovereign place with
+no rule, a table entry naming a non-place, an override shadowing a special or travel_ban row. A failed scheduled refresh opens (or comments on) a "Visa data
 refresh failed" issue.
 
 ### Publication for the app's updater
@@ -164,7 +166,7 @@ app rejects.
 
 ### Datasets over the air
 
-Besides visa data and advisories the app can update five bundled reference datasets without a release:
+Besides visa data and advisories the app can update five bundled reference datasets without a release (the advisories are signed by the same manifest, see below):
 `climate.json`, `climate_regions.json`, `facts.json`, `entry.json` and `vaccines.json`. They are published as a
 **second signed manifest**, `datasets.json` + `datasets.sig`, plus `datasets/<id>.json` (byte-identical copies of the
 files on `main`; manifest ids `climate`, `climate_regions`, `facts`, `entry`, `vaccines`). It is separate from
@@ -224,6 +226,43 @@ do"), then merge this pipeline and run "Datasets publish" once from `main` (it n
 `app/build.gradle.kts` to be at least `minAppVersionCode`). `visa-freshness.yml` then checks the published manifest
 (reachable, signature, `generatedAt` within 10 days, every file served and matching) and opens "Datasets: published
 manifest is unhealthy"; before the first publish it reports "not published".
+
+**The advisory is signed by the same manifest.** `datasets.json` has a sixth entry, `advisory`, whose `file` is the
+root `advisory.json` itself (not a copy under `datasets/`; `tools/datasets/formats.json` carries its `format` and
+`minAppVersionCode`, 35 because no build can have a lower code than the declared one and apps that predate the entry
+read only the five ids they know and ignore it). Apps that predate signing keep fetching `advisory.json` unsigned, so
+it stays at the root and is published exactly as before; a build with the verification (`runAdvisoryUpdate`,
+`parseAdvisoryManifest` in `data/advisory/`) fetches `datasets.json` and `datasets.sig`, checks the signature against
+the same keys and the same 90-day window, and installs `advisory.json` only if its size and sha256 equal the entry's.
+It has **no unsigned fallback**: a manifest without the entry is "not published", a signature or hash mismatch is
+retried like being offline (Pages caches each file separately, so a device can briefly hold the new file with the old
+manifest), an entry with a newer `format` or `minAppVersionCode` waits for an app update. Because the manifest and
+the file it vouches for must change in one deploy, `advisory-refresh.yml` carries the live manifest, lists the new
+advisory with `tools/datasets/with_advisory.py` (the other five entries are copied as published) and signs it with the
+same key; `datasets-publish.yml` builds the manifest from the `advisory.json` it carried (`--advisory`), and the
+pre-deploy gate refuses a site whose root `advisory.json` is not the one `datasets.json` signs. The app contacts only
+GitHub Pages. Until the first datasets publish there is no `datasets.json` to extend and `advisory-refresh.yml` skips
+that step (exit 3).
+
+**Content gate on the publish jobs** (`tools/ci/content_gate.py`). The data PRs are held for a human when a week
+changes too much, but `visa-refresh.yml`'s and `advisory-refresh.yml`'s publish jobs rebuild from upstream on their own.
+Before assembling, they now count what would change against the files that are live (not main's): visa rows by
+`diff_rows.py`'s rule, more than `VISA_MAX_CHANGED_ROWS` (100) holds; advisory entries by the PR body's rule, more than
+`ADVISORY_MAX_CHANGES` (250) holds, and so does any country whose stance fell by 2 or more levels at once (a rise is
+never held: a delayed warning is the worse mistake). Held, the job publishes the LIVE files again instead (visa: the
+site is rebuilt from the live passport files with a fresh `generatedAt`, so the 90-day window keeps accepting it;
+advisory: the previous file, with a renewed heartbeat and signature), writes the entries to the job summary and the
+notify job opens "Visa data publication held" / "Advisory data publication held". Nothing is broken then and nothing
+needs a re-run: next Monday judges again against the live files, so an upstream that corrects itself heals alone. A
+change that is meant is released by dispatching the workflow with `allow_big_change`. Live files that cannot be read
+fail the job (the previous site stays up). Past advisory weeks had no 2-level fall; if a real lifting ever trips it, the
+hold is the intended outcome.
+
+**Alarms** (`visa-freshness.yml`): `held-prs` (`tools/ci/held_prs.py`) opens "Data PR held: <kind>" when an open data
+PR exists and nothing of a weekly kind (visa, advisory, vaccines) has merged for 14 days, or a monthly or yearly one
+(facts, entry, climate) has been open that long; `datasets` also flags a dataset whose OWN `revision` is older than its
+renewal rule allows (vaccines 105 days, facts and entry 125, climate 400), which `generatedAt` cannot show because
+every publish renews it. `ci.yml` has a non-required `actionlint` job (workflow syntax, shellcheck off).
 
 **A wrongly published file** is never rolled back: publish a corrected one (a changed file gets a new `revision`, so
 reverting on `main` publishes the old content as new).

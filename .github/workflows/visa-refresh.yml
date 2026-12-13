@@ -57,6 +57,7 @@ jobs:
     # A dispatch from another ref must not open a PR against main.
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -167,6 +168,12 @@ jobs:
   publish:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    # Shares the pages-publish group: a hung request here would hold up every other publisher for the
+    # default six hours, and the group keeps only one pending run.
+    timeout-minutes: 30
+    outputs:
+      held: ${{ steps.gate.outputs.hold }}
+      held_reason: ${{ steps.gate.outputs.reason }}
     permissions:
       contents: read
       actions: read
@@ -202,6 +209,30 @@ jobs:
 
       - name: Assemble the site
         run: python3 -I tools/visa/make_site.py app/src/main/assets "$RUNNER_TEMP/site"
+
+      # The data PR is held for a human when a week changes too much, but this job rebuilds from upstream
+      # on its own and used to deploy whatever came out. Count the changed rows against the files that are
+      # live now (the same limit as the PR hold, tools/ci/content_gate.py). Over it, the site is rebuilt
+      # from the LIVE passport files instead (fresh generatedAt, so the app's 90-day window keeps
+      # accepting it), and the notify job opens an issue. Next week judges again; allow_big_change on a
+      # manual dispatch releases a change that is meant. Unreadable live files fail the job.
+      - name: Content gate (changed rows against the live site)
+        id: gate
+        env:
+          PREDEPLOY_ALLOW_BIG_CHANGE: ${{ inputs.allow_big_change && '1' || '0' }}
+        run: |
+          set -o pipefail
+          python3 -I tools/ci/content_gate.py visa "$RUNNER_TEMP/site" https://riedel-david.github.io/Beyond-Borders "$RUNNER_TEMP/live-visa" --github-output "$GITHUB_OUTPUT" 2>&1 | tee "$RUNNER_TEMP/gate.log"
+
+      - name: Content gate held - publish the live visa files again
+        if: steps.gate.outputs.hold == 'true'
+        env:
+          REASON: ${{ steps.gate.outputs.reason }}
+        run: |
+          rm -rf "$RUNNER_TEMP/site"
+          python3 -I tools/visa/make_site.py "$RUNNER_TEMP/live-visa" "$RUNNER_TEMP/site"
+          echo "::warning::Visa content gate held this publication ($REASON); the live visa files were published again."
+          { echo "### Visa publication held"; echo '```'; head -n 60 "$RUNNER_TEMP/gate.log"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
       # manifest.sig is the detached ECDSA signature the app checks before it trusts manifest.json
       # (the manifest comes from the same host as the data, so its hashes alone only catch
@@ -294,12 +325,14 @@ jobs:
   # widened here only, not for the jobs that build and deploy.
   notify:
     needs: [refresh, publish]
-    if: ${{ always() && github.event_name == 'schedule' && (needs.refresh.result == 'failure' || needs.publish.result == 'failure') }}
+    if: ${{ always() && github.event_name == 'schedule' && (needs.refresh.result == 'failure' || needs.publish.result == 'failure' || needs.publish.outputs.held == 'true') }}
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
       issues: write
     steps:
       - name: Open or update the failure issue
+        if: ${{ needs.refresh.result == 'failure' || needs.publish.result == 'failure' }}
         env:
           GH_TOKEN: ${{ github.token }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
@@ -314,6 +347,24 @@ jobs:
           N="$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$TITLE\" in:title" --json number,title --jq '.[] | select(.title == "'"$TITLE"'") | .number' | head -n 1)"
           if [ -z "$N" ]; then
             gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body "$BODY Steps: docs/DATA.md."
+          else
+            gh issue comment "$N" --repo "$GITHUB_REPOSITORY" --body "$BODY"
+          fi
+
+      # The publish job did not fail: the content gate refused to ship a large change and published the live
+      # files again. Nothing is broken, but the new data is not live, so a person has to look.
+      - name: Open or update the held-publication issue
+        if: ${{ needs.publish.outputs.held == 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          REASON: ${{ needs.publish.outputs.held_reason }}
+        run: |
+          TITLE="Visa data publication held"
+          BODY="The content gate held this week's visa publication ($REASON): $RUN_URL. The live files were published again unchanged. If the upstream change is real, run Visa data refresh by hand with allow_big_change; if it is vandalism, do nothing (next Monday judges again). Close this issue when resolved."
+          N="$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$TITLE\" in:title" --json number,title --jq '.[] | select(.title == "'"$TITLE"'") | .number' | head -n 1)"
+          if [ -z "$N" ]; then
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body "$BODY"
           else
             gh issue comment "$N" --repo "$GITHUB_REPOSITORY" --body "$BODY"
           fi

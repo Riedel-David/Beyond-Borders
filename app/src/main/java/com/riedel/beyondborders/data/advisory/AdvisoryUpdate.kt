@@ -11,7 +11,15 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.riedel.beyondborders.BeyondBordersApp
+import com.riedel.beyondborders.BuildConfig
+import com.riedel.beyondborders.data.info.update.DATASETS_MANIFEST_FILE
+import com.riedel.beyondborders.data.info.update.DATASETS_SIGNATURE_FILE
+import com.riedel.beyondborders.data.info.update.MAX_DATASETS_MANIFEST_BYTES
 import com.riedel.beyondborders.data.visa.update.HttpVisaFetcher
+import com.riedel.beyondborders.data.visa.update.MANIFEST_PUBLIC_KEYS
+import com.riedel.beyondborders.data.visa.update.MAX_SIGNATURE_BYTES
+import com.riedel.beyondborders.data.visa.update.sha256Hex
+import com.riedel.beyondborders.data.visa.update.verifyManifestSignature
 import com.riedel.beyondborders.data.visa.update.VisaFetchNotFound
 import com.riedel.beyondborders.data.visa.update.VisaFetchRejected
 import com.riedel.beyondborders.data.visa.update.VisaFetcher
@@ -20,6 +28,7 @@ import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.time.Instant
+import java.time.ZoneOffset
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -82,9 +91,25 @@ enum class AdvisoryOutcome { UPDATED, UP_TO_DATE, NOT_PUBLISHED, OFFLINE, REJECT
 /** Only a network failure is worth the scheduler's backoff; everything else waits for the next period. */
 internal fun shouldRetryAdvisory(outcome: AdvisoryOutcome): Boolean = outcome == AdvisoryOutcome.OFFLINE
 
+/** Signature or hash failures are retried this many times (backoff 1 h, 2 h, 4 h: about a day) before they count as rejected. */
+internal const val MAX_INTEGRITY_ATTEMPTS = 3
+
 /**
- * One whole run: fetch, verify, write. Never throws for network trouble, and never deletes:
+ * One whole run: manifest, signature, file, verify, write. Never throws for network trouble, and never deletes:
  * a failed or unusable fetch leaves whatever copy is stored exactly as it was.
+ *
+ * The advisory is the one dataset a wrong value in which is dangerous (a calm label on a country at war), so the
+ * download is accepted only if the signed datasets manifest (datasets.json + datasets.sig, the same keys and rules
+ * as the visa and dataset updaters) lists these exact bytes: a file that is merely on the same host is not enough.
+ * There is deliberately no unsigned fallback in this build; installed apps that predate the entry keep reading
+ * the same advisory.json unsigned, which is why the publisher still serves it at the root.
+ *
+ * A signature that does not verify, or a file that does not match the manifest, is [AdvisoryOutcome.OFFLINE] (the
+ * worker retries) on the first [MAX_INTEGRITY_ATTEMPTS] tries: right after a deploy a device can hold the old
+ * manifest with the new file (Pages caches each file separately), and a later try heals that. From the
+ * [attempt]th retry on it is [AdvisoryOutcome.REJECTED] instead, which is not retried until the next period: a
+ * mismatch that outlives the cache (a forged or broken publication) is not "offline", and the 1-hour backoff must
+ * not hammer the host for ever. [attempt] is the worker's runAttemptCount (0 for a manual check).
  */
 internal fun runAdvisoryUpdate(
     fetcher: VisaFetcher,
@@ -92,9 +117,28 @@ internal fun runAdvisoryUpdate(
     bundled: () -> AdvisoryData?,
     now: () -> Instant = ::nowInstant,
     minCountries: Int = MIN_ADVISORY_COUNTRIES,
+    publicKeys: List<String> = MANIFEST_PUBLIC_KEYS,
+    appVersionCode: Int = BuildConfig.VERSION_CODE,
+    attempt: Int = 0,
 ): AdvisoryOutcome {
+    val integrityFailure = if (attempt >= MAX_INTEGRITY_ATTEMPTS) AdvisoryOutcome.REJECTED else AdvisoryOutcome.OFFLINE
+    val t = now()
     val bytes = try {
-        fetcher.fetch(ADVISORY_FILE, MAX_ADVISORY_BYTES)
+        val manifestRaw = fetcher.fetch(DATASETS_MANIFEST_FILE, MAX_DATASETS_MANIFEST_BYTES)
+        val signature = fetcher.fetch(DATASETS_SIGNATURE_FILE, MAX_SIGNATURE_BYTES).toString(Charsets.UTF_8)
+        if (!verifyManifestSignature(manifestRaw, signature, publicKeys)) return integrityFailure
+        val today = t.atOffset(ZoneOffset.UTC).toLocalDate().toString()
+        val entry = when (val m = parseAdvisoryManifest(manifestRaw.toString(Charsets.UTF_8), today)) {
+            AdvisoryManifest.Unusable -> return AdvisoryOutcome.REJECTED
+            AdvisoryManifest.NoEntry -> return AdvisoryOutcome.NOT_PUBLISHED
+            is AdvisoryManifest.Entry -> m
+        }
+        if (entry.format > SUPPORTED_ADVISORY_FORMAT || entry.minAppVersionCode > appVersionCode) {
+            return AdvisoryOutcome.NEEDS_NEWER_APP
+        }
+        val file = fetcher.fetch(ADVISORY_FILE, MAX_ADVISORY_BYTES)
+        if (file.size != entry.bytes || sha256Hex(file) != entry.sha256) return integrityFailure
+        file
     } catch (e: IOException) {
         return AdvisoryOutcome.OFFLINE
     } catch (e: VisaFetchNotFound) {
@@ -103,7 +147,6 @@ internal fun runAdvisoryUpdate(
     } catch (e: VisaFetchRejected) {
         return AdvisoryOutcome.REJECTED
     }
-    val t = now()
     val stored = runCatching { store.read()?.let { parseAdvisory(it.toString(Charsets.UTF_8)) } }.getOrNull()
     val inUse = chooseAdvisory(runCatching(bundled).getOrNull(), stored, t)
     val inUseSources = inUse?.let(::advisorySourceCounts) ?: emptyMap()
@@ -167,12 +210,13 @@ class AdvisoryRepository(
 internal fun readBundledAdvisory(assets: AssetManager): ByteArray? =
     runCatching { assets.open(ADVISORY_FILE).use { it.readBytes() } }.getOrNull()
 
-suspend fun performAdvisoryUpdate(app: BeyondBordersApp): AdvisoryOutcome = withContext(Dispatchers.IO) {
+suspend fun performAdvisoryUpdate(app: BeyondBordersApp, attempt: Int = 0): AdvisoryOutcome = withContext(Dispatchers.IO) {
     val container = app.container
     val outcome = runAdvisoryUpdate(
         fetcher = HttpVisaFetcher(),
         store = container.advisoryStore,
         bundled = { runCatching { readBundledAdvisory(app.assets)?.toString(Charsets.UTF_8)?.let(::parseAdvisory) }.getOrNull() },
+        attempt = attempt,
     )
     if (outcome == AdvisoryOutcome.UPDATED) container.advisory.invalidate()
     outcome
@@ -180,7 +224,7 @@ suspend fun performAdvisoryUpdate(app: BeyondBordersApp): AdvisoryOutcome = with
 
 class AdvisoryUpdateWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result = try {
-        val outcome = performAdvisoryUpdate(applicationContext as BeyondBordersApp)
+        val outcome = performAdvisoryUpdate(applicationContext as BeyondBordersApp, runAttemptCount)
         if (shouldRetryAdvisory(outcome)) Result.retry() else Result.success()
     } catch (e: CancellationException) {
         throw e

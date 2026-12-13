@@ -93,6 +93,17 @@ jobs:
             exit 1
           fi
 
+      # The live visa files, manifest.sig, advisory.json and the advisory heartbeat, unchanged. The bundled
+      # advisory.json is only the fallback when none is live yet. First, because the manifest built next signs
+      # exactly the advisory.json this site carries (the live one, which is newer than the bundled copy).
+      # Deliberately NOT conditional on the skip decision: whether nothing changed is decided by the manifest's
+      # advisory sha256, so the carried bytes are needed before the build can say skip. A failed carry therefore
+      # fails a run that would have skipped; that deploys nothing, the previous site stays up, and the next run retries.
+      - name: Carry over the live visa and advisory files
+        run: |
+          set -o pipefail
+          python3 -I tools/datasets/carry_live.py site https://riedel-david.github.io/Beyond-Borders "$RUNNER_TEMP/site" app/src/main/assets/advisory.json ${{ vars.MANIFEST_SIGNING_LIVE == 'true' && '--require-signature' || '' }} 2>&1 | tee -a "$RUNNER_TEMP/build.log"
+
       - name: Build the datasets
         id: build
         env:
@@ -100,21 +111,17 @@ jobs:
         run: |
           set -o pipefail
           python3 -I tools/datasets/make_datasets.py app/src/main/assets "$RUNNER_TEMP/datasets" \
+            --advisory "$RUNNER_TEMP/site/advisory.json" \
             ${LIVE_DATASETS:+--live "$LIVE_DATASETS"} $([ "$FORCE" = 1 ] && echo --no-skip) \
-            --github-output "$GITHUB_OUTPUT" 2>&1 | tee "$RUNNER_TEMP/build.log"
+            --github-output "$GITHUB_OUTPUT" 2>&1 | tee -a "$RUNNER_TEMP/build.log"
 
       - name: Nothing to publish
         if: steps.build.outputs.skip == 'true'
         run: echo "Every dataset matches the live datasets.json and it is recent; nothing deployed." >> "$GITHUB_STEP_SUMMARY"
 
-      # The live visa files, manifest.sig, advisory.json and the advisory heartbeat, unchanged. The bundled
-      # advisory.json is only the fallback when none is live yet.
-      - name: Carry over the live visa and advisory files
+      - name: Add the datasets to the site
         if: steps.build.outputs.skip != 'true'
-        run: |
-          set -o pipefail
-          python3 -I tools/datasets/carry_live.py site https://riedel-david.github.io/Beyond-Borders "$RUNNER_TEMP/site" app/src/main/assets/advisory.json ${{ vars.MANIFEST_SIGNING_LIVE == 'true' && '--require-signature' || '' }} 2>&1 | tee -a "$RUNNER_TEMP/build.log"
-          cp -R "$RUNNER_TEMP/datasets/." "$RUNNER_TEMP/site/"
+        run: cp -R "$RUNNER_TEMP/datasets/." "$RUNNER_TEMP/site/"
 
       # Same key and script as the visa manifest; the file name argument selects datasets.json -> datasets.sig.
       - name: Sign datasets.json

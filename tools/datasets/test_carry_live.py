@@ -36,9 +36,10 @@ class Site:
 
 def datasets_files(tmp: Path):
     write_assets(tmp)
-    m, files = mk.build(tmp, FORMATS, None, NOW, GEN)
+    m, files = mk.build(tmp, FORMATS, None, NOW, GEN, advisory=ADVISORY)
     out = {"datasets.json": mk.serialize(m), "datasets.sig": SIG.encode()}
     out.update(files)
+    out["advisory.json"] = ADVISORY
     return out
 
 
@@ -111,6 +112,26 @@ class CarryDatasets(unittest.TestCase):
             self.assertEqual(names, sorted(files))
 
 
+class CarryKeepsNewAdvisory(unittest.TestCase):
+    def test_the_site_keeps_the_new_advisory_when_the_live_manifest_lists_the_advisory(self):
+        with tempfile.TemporaryDirectory() as t:
+            live = datasets_files(Path(t))  # its manifest lists "advisory"
+            self.assertIn("advisory", json.loads(live["datasets.json"])["datasets"])
+            _, files = cl.carry_datasets(BASE, ["k"], Site(live).fetch, NOSLEEP, ok_verify)
+            site = Path(t) / "site"
+            site.mkdir()
+            (site / "advisory.json").write_bytes(b"NEW")
+            cl.write_all(site, cl.without_existing_roots(files, site))
+            self.assertEqual((site / "advisory.json").read_bytes(), b"NEW")
+            self.assertTrue((site / "datasets.json").is_file())
+
+    def test_without_a_site_advisory_the_live_one_is_carried(self):
+        with tempfile.TemporaryDirectory() as t:
+            live = datasets_files(Path(t))
+            _, files = cl.carry_datasets(BASE, ["k"], Site(live).fetch, NOSLEEP, ok_verify)
+            self.assertIn("advisory.json", cl.without_existing_roots(files, Path(t) / "empty"))
+
+
 class CarrySite(unittest.TestCase):
     def carry(self, files, **kw):
         site = Site(files)
@@ -143,7 +164,7 @@ class CarrySite(unittest.TestCase):
     def test_the_whole_output_tree_holds_visa_advisory_and_datasets_together(self):
         with tempfile.TemporaryDirectory() as t:
             ds = datasets_files(Path(t))
-            live = dict(visa_files(), **{"advisory.json": ADVISORY}, **ds)
+            live = dict(visa_files(), **ds)
             site = Site(live)
             _, dfiles = cl.carry_datasets(BASE, ["k"], site.fetch, NOSLEEP, ok_verify)
             files = self.carry(live)

@@ -280,7 +280,9 @@ class DatasetUpdateTest {
 
     @Test
     fun `the supported formats are exactly the datasets this build knows`() {
-        assertEquals(setOf("climate", "climate_regions", "facts", "entry", "vaccines"), SUPPORTED_DATASET_FORMATS.keys)
+        // "advisory" is signed by the same manifest but updated by data/advisory/AdvisoryUpdate.kt, not by a DatasetSpec.
+        assertEquals(setOf("climate", "climate_regions", "facts", "entry", "vaccines", "advisory"), SUPPORTED_DATASET_FORMATS.keys)
+        assertEquals(DATASET_SPECS.map { it.id }.toSet() + "advisory", SUPPORTED_DATASET_FORMATS.keys)
     }
 
     @Test

@@ -219,11 +219,10 @@ class Usage:
     Read after the run by rules_unused_warnings (hygiene only: an unused rule changes
     no output) and write_gap_allowlist. A stale hand-kept rule is a warning, never a
     failure; a check that guards upstream data or its schema stays a hard failure.
-    Stale-rule cases that deliberately stay fatal: a CORRECTIONS entry with no dataset
-    row (ignoring it would leave the place unanswered and the resolve step with no
-    row to read), an OVERRIDES entry shadowing a special or travel_ban row, any table
-    entry naming a non-place, and EXPECTED entries for the documented generic-tier
-    traps and ETA anchors.
+    Stale-rule cases that deliberately stay fatal: an OVERRIDES entry shadowing a special
+    or travel_ban row, any table entry naming a non-place, and EXPECTED entries for the
+    documented generic-tier traps and ETA anchors. A CORRECTIONS entry whose place
+    upstream stopped answering ships as an override, with a warning.
     """
 
     generic: set = field(default_factory=set)
@@ -570,6 +569,16 @@ def build(passport: str, ds: Dataset, advice: Path | None, usage: Usage) -> str:
         and (row[c].category, row[c].days) == (e[0], e[1])}
     corrections_before = corrections
     corrections = {c: e for c, e in corrections.items() if c not in stale_corrections}
+    # A correction whose place upstream no longer answers has nothing to correct. Our own answer is the only
+    # one left, so it ships as the override it has become (same category, days and note) rather than failing
+    # the weekly build and blocking the whole publication until someone moves it by hand.
+    orphans = {c: e for c, e in corrections.items() if len(e) == 5 and c in names and c not in row}
+    for code in sorted(orphans):
+        usage.warnings.append(
+            f"CORRECTIONS[{passport}][{code}] has no dataset row to correct any more; shipping it as an "
+            f"override. Move it to OVERRIDES.")
+    corrections = {c: e for c, e in corrections.items() if c not in orphans}
+    overrides = {**overrides, **orphans}
 
     annotations = dict(rules.ANNOTATIONS.get(passport, {}))
     for code, (confidence, src, note) in list(annotations.items()):
@@ -608,13 +617,6 @@ def build(passport: str, ds: Dataset, advice: Path | None, usage: Usage) -> str:
                 f"OVERRIDES[{code}] shadows a dataset row ({row[code].status!r}); "
                 f"{verdict}")
             del overrides[code]
-    # And the reverse: a correction with nothing to correct.
-    for code, entry in corrections.items():
-        if code not in row:
-            problems.append(
-                f"CORRECTIONS[{passport}][{code}] has no dataset row to correct — "
-                f"it belongs in OVERRIDES."
-            )
     # Designed expiry: our opinion must not outlive its reason, so the dataset row
     # ships and the correction is ignored (dropped above).
     for code in sorted(stale_corrections):

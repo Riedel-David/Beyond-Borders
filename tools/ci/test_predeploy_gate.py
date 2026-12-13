@@ -240,6 +240,7 @@ def ds_site(root: Path, gen=DGEN, live=None, sig=True, drop=None, **over):
     for name, raw in files.items():
         (root / name).parent.mkdir(exist_ok=True)
         (root / name).write_bytes(raw)
+    (root / "advisory.json").write_bytes((assets / "advisory.json").read_bytes())
     (root / "datasets.json").write_bytes(mk.serialize(m))
     if sig:
         (root / "datasets.sig").write_text("AAAA")
@@ -257,6 +258,16 @@ class CheckDatasets(unittest.TestCase):
     def test_a_built_signed_site_passes_in_both_modes(self):
         self.assertEqual(self.check(), [])
         self.assertEqual(self.check(build=True), [])
+
+    def test_the_site_must_serve_the_advisory_file_datasets_json_signs(self):
+        with tempfile.TemporaryDirectory() as d:
+            ds_site(Path(d))
+            self.assertEqual(g.check_datasets(Path(d), ["k"], DNOW, ok), [])
+            (Path(d) / "advisory.json").write_text("{}")  # e.g. a deploy that carried a different advisory
+            self.assertTrue(any("advisory.json is not the one datasets.json signs" in p
+                                for p in g.check_datasets(Path(d), ["k"], DNOW, ok)))
+            (Path(d) / "advisory.json").unlink()
+            self.assertTrue(any("advisory.json is not the one" in p for p in g.check_datasets(Path(d), ["k"], DNOW, ok)))
 
     def test_missing_signature_wrong_key_and_no_key_fail(self):
         self.assertTrue(any("datasets.sig" in p for p in self.check(sig=False)))

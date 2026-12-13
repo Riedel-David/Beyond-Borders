@@ -45,6 +45,11 @@ on:
   schedule:
     - cron: "0 8 * * 1"
   workflow_dispatch:
+    inputs:
+      allow_big_change:
+        description: "Publish a large advisory change or a multi-level stance fall that the content gate would hold (signature and checksum checks stay fatal)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -61,6 +66,8 @@ jobs:
     timeout-minutes: 30
     outputs:
       error: ${{ steps.explain.outputs.error }}
+      held: ${{ steps.gate.outputs.hold }}
+      held_reason: ${{ steps.gate.outputs.reason }}
     permissions:
       contents: read
       actions: read
@@ -113,6 +120,29 @@ jobs:
         if: always()
         run: bash tools/advisory/show_build_notes.sh "$RUNNER_TEMP/build.log" "$RUNNER_TEMP/quarantine.json"
 
+      # The data PR is held for a human when a week changes too much, but this job rebuilds from the feeds
+      # on its own and used to deploy whatever came out. Judge the file against the live one (tools/ci/
+      # content_gate.py): more changed entries than the PR hold allows, or any country whose stance fell
+      # by two or more levels at once (a rise is never held). Held, the LIVE file is published again
+      # instead (heartbeat and signature are renewed as usual) and the notify job opens an issue; next
+      # week judges again, and allow_big_change on a manual dispatch releases a change that is meant.
+      - name: Content gate (changes against the live advisory.json)
+        id: gate
+        env:
+          PREDEPLOY_ALLOW_BIG_CHANGE: ${{ inputs.allow_big_change && '1' || '0' }}
+        run: |
+          set -o pipefail
+          python3 -I tools/ci/content_gate.py advisory app/src/main/assets/advisory.json "${ADVISORY_PREVIOUS:-$RUNNER_TEMP/no-live-advisory.json}" --github-output "$GITHUB_OUTPUT" 2>&1 | tee -a "$RUNNER_TEMP/build.log"
+
+      - name: Content gate held - publish the live advisory.json again
+        if: steps.gate.outputs.hold == 'true'
+        env:
+          REASON: ${{ steps.gate.outputs.reason }}
+        run: |
+          cp "$ADVISORY_PREVIOUS" app/src/main/assets/advisory.json
+          echo "::warning::Advisory content gate held this publication ($REASON); the live advisory.json was published again."
+          { echo "### Advisory publication held"; echo '```'; grep -A45 'CONTENT GATE HELD' "$RUNNER_TEMP/build.log" | cut -c1-300; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Assemble the site with the live visa files
         run: |
           set -o pipefail  # make_site.py's exit code must survive the tee
@@ -134,6 +164,24 @@ jobs:
           RC=0
           python3 -I tools/datasets/carry_live.py datasets https://riedel-david.github.io/Beyond-Borders "$RUNNER_TEMP/site" 2>&1 | tee -a "$RUNNER_TEMP/build.log" || RC=$?
           if [ "$RC" != 0 ] && [ "$RC" != 3 ]; then exit 1; fi
+
+      # The signed datasets manifest also vouches for advisory.json (the root file, the one apps that predate
+      # signing read unsigned), so a new advisory.json must ship with a manifest that lists and signs it: one
+      # deploy, or the two would disagree for a while. Only the advisory entry changes; the five datasets are
+      # carried as published. Exit 3 = no datasets.json is live yet (datasets-publish.yml lists the advisory
+      # when it first runs). The key never reaches the log (tools/visa/sign_manifest.sh).
+      - name: List and sign the advisory in datasets.json
+        env:
+          MANIFEST_SIGNING_KEY: ${{ secrets.MANIFEST_SIGNING_KEY }}
+        run: |
+          set -o pipefail
+          RC=0
+          python3 -I tools/datasets/with_advisory.py "$RUNNER_TEMP/site" 2>&1 | tee -a "$RUNNER_TEMP/build.log" || RC=$?
+          if [ "$RC" = 0 ]; then
+            bash tools/visa/sign_manifest.sh "$RUNNER_TEMP/site" datasets.json
+          elif [ "$RC" != 3 ]; then
+            exit 1
+          fi
 
       - name: Pre-deploy gate (datasets)
         run: |
@@ -312,13 +360,14 @@ jobs:
   # closes is worse than none. The token is widened here only, not for the job that deploys.
   notify:
     needs: [publish, pull-request]
-    if: ${{ always() && github.event_name == 'schedule' && (needs.publish.result == 'failure' || needs.pull-request.result == 'failure') }}
+    if: ${{ always() && github.event_name == 'schedule' && (needs.publish.result == 'failure' || needs.pull-request.result == 'failure' || needs.publish.outputs.held == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       issues: write
     steps:
       - name: Open or update the failure issue
+        if: ${{ needs.publish.result == 'failure' || needs.pull-request.result == 'failure' }}
         env:
           GH_TOKEN: ${{ github.token }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
@@ -342,6 +391,24 @@ jobs:
           N="$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$TITLE\" in:title" --json number,title --jq '.[] | select(.title == "'"$TITLE"'") | .number' | head -n 1)"
           if [ -z "$N" ]; then
             gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body "$BODY Steps: docs/DATA.md."
+          else
+            gh issue comment "$N" --repo "$GITHUB_REPOSITORY" --body "$BODY"
+          fi
+
+      # The publish job did not fail: the content gate refused to ship a large change or a multi-level stance
+      # fall and published the live file again. Nothing is broken, but the new data is not live.
+      - name: Open or update the held-publication issue
+        if: ${{ needs.publish.outputs.held == 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          REASON: ${{ needs.publish.outputs.held_reason }}
+        run: |
+          TITLE="Advisory data publication held"
+          BODY="The content gate held this week's advisory publication ($REASON): $RUN_URL. The live advisory.json was published again unchanged. Read the run summary for the entries; if the change is real, run Advisory data refresh by hand with allow_big_change, otherwise do nothing (next Monday judges again). Close this issue when resolved."
+          N="$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$TITLE\" in:title" --json number,title --jq '.[] | select(.title == "'"$TITLE"'") | .number' | head -n 1)"
+          if [ -z "$N" ]; then
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body "$BODY"
           else
             gh issue comment "$N" --repo "$GITHUB_REPOSITORY" --body "$BODY"
           fi
