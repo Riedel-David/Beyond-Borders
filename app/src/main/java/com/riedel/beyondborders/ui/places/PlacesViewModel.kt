@@ -158,6 +158,12 @@ class PlacesViewModel(
         combine(_visa, _secondVisa) { visa, second -> VisaViews(visa, second, null) }
             .stateIn(viewModelScope, SharingStarted.Eagerly, VisaViews(null, null, null))
 
+    /** The user's own primary registry even in partner mode, where [visa] is the pair. Passport strength ranks this one. */
+    val ownVisa: StateFlow<VisaRegistry?> =
+        ownVisas.map { it.visa }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    val ownSecondVisa: StateFlow<VisaRegistry?> =
+        ownVisas.map { it.second }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
     val visa: StateFlow<VisaRegistry?> =
         viewVisas.map { it.visa }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
     val secondVisa: StateFlow<VisaRegistry?> =

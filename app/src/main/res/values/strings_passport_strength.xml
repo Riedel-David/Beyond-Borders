@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="passport_strength_title">Passport strength</string>
+    <string name="passport_strength_rank">Rank %1$d of %2$d</string>
+    <string name="passport_strength_score">%1$d places without a visa appointment (visa-free, eTA or on arrival)</string>
+    <string name="passport_strength_footer">Based on the visa data on this device as of %1$s. Ranked by this dataset, not an official index.</string>
+    <string name="passport_strength_footer_undated">Based on the visa data on this device. Ranked by this dataset, not an official index.</string>
+    <string name="passport_strength_tab_overview">Overview</string>
+    <string name="passport_strength_view_ranking">Ranking</string>
+    <string name="passport_strength_view_add">Add a passport</string>
+    <string name="passport_strength_row_cd">%1$s, rank %2$d, %3$d places</string>
+    <string name="passport_strength_row_cd_you">%1$s, your passport, rank %2$d, %3$d places</string>
+    <string name="passport_strength_gain_cd">%1$s would add %2$d visa-free places</string>
+    <string name="passport_strength_with_second">On top of your second passport, %1$s</string>
+    <string name="passport_strength_no_gains">No other passport would add visa-free places.</string>
+    <string name="passport_strength_unavailable">Passport strength is not available right now.</string>
+    <string name="passport_strength_adding">Adding %1$s: +%2$d places</string>
+    <string name="passport_strength_close">Close</string>
+</resources>

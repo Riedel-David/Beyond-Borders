@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="passport_strength_title">Passstärke</string>
+    <string name="passport_strength_rank">Platz %1$d von %2$d</string>
+    <string name="passport_strength_score">%1$d Orte ohne Visumtermin (visumfrei, eTA oder bei Ankunft)</string>
+    <string name="passport_strength_footer">Auf Basis der Visumdaten auf diesem Gerät, Stand %1$s. Rangfolge nach diesem Datensatz, kein offizieller Index.</string>
+    <string name="passport_strength_footer_undated">Auf Basis der Visumdaten auf diesem Gerät. Rangfolge nach diesem Datensatz, kein offizieller Index.</string>
+    <string name="passport_strength_tab_overview">Überblick</string>
+    <string name="passport_strength_view_ranking">Rangliste</string>
+    <string name="passport_strength_view_add">Pass hinzufügen</string>
+    <string name="passport_strength_row_cd">%1$s, Platz %2$d, %3$d Orte</string>
+    <string name="passport_strength_row_cd_you">%1$s, dein Pass, Platz %2$d, %3$d Orte</string>
+    <string name="passport_strength_gain_cd">%1$s würde %2$d visumfreie Orte hinzufügen</string>
+    <string name="passport_strength_with_second">Zusätzlich zu deinem zweiten Pass, %1$s</string>
+    <string name="passport_strength_no_gains">Kein weiterer Pass würde visumfreie Orte hinzufügen.</string>
+    <string name="passport_strength_unavailable">Die Passstärke ist gerade nicht verfügbar.</string>
+    <string name="passport_strength_adding">Mit %1$s: +%2$d Orte</string>
+    <string name="passport_strength_close">Schließen</string>
+</resources>

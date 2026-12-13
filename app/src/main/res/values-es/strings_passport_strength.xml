@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="passport_strength_title">Fuerza del pasaporte</string>
+    <string name="passport_strength_rank">Puesto %1$d de %2$d</string>
+    <string name="passport_strength_score">%1$d lugares sin cita para visado (sin visado, eTA o a la llegada)</string>
+    <string name="passport_strength_footer">Según los datos de visados de este dispositivo, a fecha de %1$s. Clasificación según este conjunto de datos, no un índice oficial.</string>
+    <string name="passport_strength_footer_undated">Según los datos de visados de este dispositivo. Clasificación según este conjunto de datos, no un índice oficial.</string>
+    <string name="passport_strength_tab_overview">Resumen</string>
+    <string name="passport_strength_view_ranking">Clasificación</string>
+    <string name="passport_strength_view_add">Añadir un pasaporte</string>
+    <string name="passport_strength_row_cd">%1$s, puesto %2$d, %3$d lugares</string>
+    <string name="passport_strength_row_cd_you">%1$s, tu pasaporte, puesto %2$d, %3$d lugares</string>
+    <string name="passport_strength_gain_cd">%1$s añadiría %2$d lugares sin visado</string>
+    <string name="passport_strength_with_second">Además de tu segundo pasaporte, %1$s</string>
+    <string name="passport_strength_no_gains">Ningún otro pasaporte añadiría lugares sin visado.</string>
+    <string name="passport_strength_unavailable">La fuerza del pasaporte no está disponible ahora.</string>
+    <string name="passport_strength_adding">Añadiendo %1$s: +%2$d lugares</string>
+    <string name="passport_strength_close">Cerrar</string>
+</resources>
