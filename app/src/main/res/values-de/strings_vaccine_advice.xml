@@ -3,8 +3,7 @@
     <string name="vaccine_dengue">Dengue</string>
     <string name="vaccine_chikungunya">Chikungunya</string>
     <string name="vaccine_tuberculosis">Tuberkulose</string>
-    <string name="vaccine_adv_summary_all">Alle empfohlenen Impfungen angehakt</string>
-    <string name="vaccine_adv_summary_missing">Empfohlene Impfungen nicht angehakt: %1$d</string>
+    <string name="vaccine_adv_summary_count">Empfohlene Impfungen angehakt: %1$d von %2$d</string>
     <string name="vaccine_adv_tier_required">Impfnachweis kann verlangt werden</string>
     <string name="vaccine_adv_tier_most">Für die meisten Reisenden empfohlen</string>
     <string name="vaccine_adv_tier_some">Zu erwägen, je nach Reise</string>

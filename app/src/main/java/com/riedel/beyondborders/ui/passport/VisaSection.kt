@@ -673,7 +673,9 @@ internal fun VisaDetail(
             Text(note, style = MaterialTheme.typography.bodyMedium)
         }
         entryLink?.let { EntryLinkRow(it) }
-        vaccineAdvice?.let { VaccineRowBlock(it, vaccinesTicked) }
+        if (source !== visa) {
+            source.sourceUrl?.let { LinkText(stringResource(R.string.visa_source_link, source.passport), it) }
+        }
         requirement.confidence?.let { confidence ->
             if (confidence == VisaConfidence.LOW) {
                 // labelSmall is the bottom of the type scale, so there is no
@@ -713,6 +715,10 @@ internal fun VisaDetail(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+        // Advice about travelling to your own country is not for you; the partner's country still gets it.
+        val ownPassports = ownPassportCodes(visa.passport, secondVisa?.passport, partnerSources?.own?.map { it.passport })
+        if (includeAdvisory && showsAdvisory(row.place.code, ownPassports)) AdvisorySection(row.place.code)
+        vaccineAdvice?.let { VaccineRowBlock(it, vaccinesTicked) }
         if (includeFooter) {
             val rowAsOf = visaAsOfOf(visa, secondVisa, partnerSources)
             Text(
@@ -743,12 +749,6 @@ internal fun VisaDetail(
                 )
             }
         }
-        if (source !== visa) {
-            source.sourceUrl?.let { LinkText(stringResource(R.string.visa_source_link, source.passport), it) }
-        }
-        // Advice about travelling to your own country is not for you; the partner's country still gets it.
-        val ownPassports = ownPassportCodes(visa.passport, secondVisa?.passport, partnerSources?.own?.map { it.passport })
-        if (includeAdvisory && showsAdvisory(row.place.code, ownPassports)) AdvisorySection(row.place.code)
     }
 }
 

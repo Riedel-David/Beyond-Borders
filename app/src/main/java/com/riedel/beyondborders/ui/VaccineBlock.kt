@@ -41,7 +41,6 @@ import androidx.compose.ui.unit.dp
 import com.riedel.beyondborders.R
 import com.riedel.beyondborders.data.info.VaccineAdvice
 import com.riedel.beyondborders.data.info.VaccineChip
-import com.riedel.beyondborders.data.info.VaccineSummary
 import com.riedel.beyondborders.data.info.VaccineTier
 import com.riedel.beyondborders.data.info.showsGenericCertificateHint
 import com.riedel.beyondborders.data.info.vaccineChips
@@ -53,11 +52,12 @@ import com.riedel.beyondborders.ui.settings.vaccineLabelRes
 /** The summary line, from the pure [vaccineSummary]; null when the place lists nothing in the recommended tiers. */
 @Composable
 internal fun vaccineSummaryText(advice: VaccineAdvice, ticked: Set<VaccineId>): String? =
-    when (val s = vaccineSummary(advice, ticked)) {
-        null -> null
-        VaccineSummary.AllTicked -> stringResource(R.string.vaccine_adv_summary_all)
-        is VaccineSummary.NotTicked -> stringResource(R.string.vaccine_adv_summary_missing, s.count)
-    }
+    vaccineSummary(advice, ticked)?.let { stringResource(R.string.vaccine_adv_summary_count, it.ticked, it.total) }
+
+/** "Advice varies by region", shown as the subtitle under the heading; such places have no count, so it never competes with one. */
+@Composable
+private fun regionalSubtitle(advice: VaccineAdvice): String? =
+    if (advice.place.regional) stringResource(R.string.vaccine_adv_regional) else null
 
 /** The credit line for the one footer (or under a Passport row's as-of), shown only where the vaccine block is. */
 @Composable
@@ -70,7 +70,7 @@ internal fun VaccineSection(advice: VaccineAdvice, ticked: Set<VaccineId>) {
     SheetSection(
         title = stringResource(R.string.vaccines_title),
         state = SheetState.Available,
-        summary = vaccineSummaryText(advice, ticked),
+        summary = vaccineSummaryText(advice, ticked) ?: regionalSubtitle(advice),
     ) { VaccineBody(advice, ticked) }
 }
 
@@ -80,7 +80,7 @@ internal fun VaccineRowBlock(advice: VaccineAdvice, ticked: Set<VaccineId>, modi
     Column(modifier.fillMaxWidth().padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Column(Modifier.semantics(mergeDescendants = true) { }) {
             Text(stringResource(R.string.vaccines_title), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Medium)
-            vaccineSummaryText(advice, ticked)?.let {
+            (vaccineSummaryText(advice, ticked) ?: regionalSubtitle(advice))?.let {
                 Text(it, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
             }
         }
@@ -96,19 +96,12 @@ private fun VaccineBody(advice: VaccineAdvice, ticked: Set<VaccineId>) {
     val chips = remember(advice, ticked, locale) {
         vaccineChips(advice, ticked, { resources.getString(vaccineLabelRes(it)) }, locale)
     }
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (advice.place.regional) {
-            Text(
-                stringResource(R.string.vaccine_adv_regional),
-                style = MaterialTheme.typography.bodySmall,
-                fontWeight = FontWeight.Medium,
-            )
-        }
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         VaccineTier.entries.forEach { tier ->
             val inTier = chips.filter { it.tier == tier }
             if (inTier.isEmpty()) return@forEach
             val tierText = stringResource(tierLabelRes(tier))
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(tierText, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
                 if (tier == VaccineTier.REQUIRED) {
                     if (showsGenericCertificateHint(advice)) {
@@ -126,7 +119,7 @@ private fun VaccineBody(advice: VaccineAdvice, ticked: Set<VaccineId>) {
                         }
                     }
                 } else {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         inTier.forEach { VaccineChipView(it, tierText) }
                     }
                 }

@@ -6,7 +6,7 @@
     <string name="advisory_none">No advisory data for this place.</string>
     <string name="advisory_no_data">No data</string>
     <string name="advisory_tags">Risk tags: %1$s</string>
-    <string name="advisory_updated">Updated %1$s</string>
+    <string name="advisory_updated">Source updated %1$s</string>
     <string name="advisory_open_source">Open source</string>
     <string name="advisory_open_source_for">Open source, %1$s</string>
     <string name="advisory_as_of">Data as of %1$s</string>

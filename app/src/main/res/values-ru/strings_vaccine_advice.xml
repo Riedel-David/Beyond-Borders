@@ -3,8 +3,7 @@
     <string name="vaccine_dengue">Лихорадка денге</string>
     <string name="vaccine_chikungunya">Чикунгунья</string>
     <string name="vaccine_tuberculosis">Туберкулёз</string>
-    <string name="vaccine_adv_summary_all">Все рекомендованные прививки отмечены</string>
-    <string name="vaccine_adv_summary_missing">Рекомендованные прививки без отметки: %1$d</string>
+    <string name="vaccine_adv_summary_count">Рекомендованные прививки отмечены: %1$d из %2$d</string>
     <string name="vaccine_adv_tier_required">Может потребоваться сертификат</string>
     <string name="vaccine_adv_tier_most">Рекомендуется большинству путешественников</string>
     <string name="vaccine_adv_tier_some">Стоит рассмотреть, зависит от поездки</string>

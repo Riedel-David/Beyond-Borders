@@ -30,12 +30,11 @@ enum class VaccineTier { REQUIRED, MOST, SOME }
 /** One vaccine of a place as shown: its tier, and whether the user ticked it in Settings (then it is drawn green, in the same position). */
 data class VaccineChip(val id: VaccineId, val tier: VaccineTier, val ticked: Boolean)
 
-/** The summary line above the chips; counts only the certificate and most-travellers tiers, never the grey one. */
-sealed interface VaccineSummary {
-    data object AllTicked : VaccineSummary
-
-    data class NotTicked(val count: Int) : VaccineSummary
-}
+/**
+ * The summary line above the chips: how many of the certificate and most-travellers tiers (never the grey one) the
+ * user ticked. A bare count on purpose: even a full count is the user's own record, not a statement that they are covered.
+ */
+data class VaccineSummary(val ticked: Int, val total: Int)
 
 /** Longest the file may be old before the whole section is hidden: vaccine advice that has aged out is worse than none. */
 const val VACCINE_MAX_AGE_DAYS = 180L
@@ -96,12 +95,15 @@ fun vaccineChips(advice: VaccineAdvice, ticked: Set<VaccineId>, labelOf: (Vaccin
         tier(advice.place.some, VaccineTier.SOME)
 }
 
-/** Null when the place lists nothing in the two recommended tiers, so there is nothing to sum up. */
+/**
+ * Null when the place lists nothing in the two recommended tiers, and also when its advice varies by region: a count
+ * of ticks against a country-wide list would read as "done" where the real advice depends on where the trip goes.
+ */
 fun vaccineSummary(advice: VaccineAdvice, ticked: Set<VaccineId>): VaccineSummary? {
+    if (advice.place.regional) return null
     val recommended = advice.place.required + advice.place.most
     if (recommended.isEmpty()) return null
-    val missing = recommended.count { it !in ticked }
-    return if (missing == 0) VaccineSummary.AllTicked else VaccineSummary.NotTicked(missing)
+    return VaccineSummary(recommended.count { it in ticked }, recommended.size)
 }
 
 /**
