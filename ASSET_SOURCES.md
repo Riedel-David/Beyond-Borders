@@ -10,8 +10,8 @@ from. SHA-256 and byte size were computed from the files in the repo (`shasum -a
 The `glyphs/` directory is covered in its own section below; the full third-party
 licence texts are in `THIRD_PARTY_NOTICES.md`. `licenses/` holds three files: `Inter-OFL.txt`
 (see the app font section), `maplibre-gl-android-LICENSE.txt` (provenance in its own header) and
-`THIRD_PARTY_NOTICES.txt`, a verbatim copy of `THIRD_PARTY_NOTICES.md` (7031 bytes, sha256
-`2dcfd776edcfda136b9032ad50ebfc9815423e9d83fb5fcbdc3e9616a6b591ec`); regenerate it with `cp` whenever the
+`THIRD_PARTY_NOTICES.txt`, a verbatim copy of `THIRD_PARTY_NOTICES.md` (11056 bytes, sha256
+`06deeef873d3c98ce58de94ddce9460e48467dd7005ace4b009f88a3987f3156`); regenerate it with `cp` whenever the
 `.md` changes. Nothing in the app code reads it.
 
 ## Map geometry — `tools/geo/build_geo.py`
@@ -172,7 +172,12 @@ and in `THIRD_PARTY_NOTICES.md`.
 Inter, Version 4.001 (`git-9221beed3`) per the fonts' name tables, Copyright 2016 The
 Inter Project Authors (<https://github.com/rsms/inter>). They replace the platform
 default (Roboto) and are loaded in `ui/theme/Type.kt`. The download URL and file hashes
-were not recorded when they were added. Licence: SIL Open Font License 1.1, which
+were not recorded when they were added. The shipped files are subsets of those originals
+(1,669,112 bytes down to 811,988): Latin, Latin Extended, combining marks, Cyrillic, general
+punctuation, currency, arrows and maths blocks, with only the layout features Compose uses plus
+`tnum`, `pnum` and `case`; hinting is kept. Reproduce with `tools/glyphs/fonts/subset_inter.sh`
+(fonttools in a venv outside the repo), check with `tools/glyphs/fonts/check_font_coverage.py`,
+which fails if any string-resource or bundled-asset character lacks a glyph. Licence: SIL Open Font License 1.1, which
 permits bundling; the notice is in `THIRD_PARTY_NOTICES.md` and the licence text ships as
 `app/src/main/assets/licenses/Inter-OFL.txt`, downloaded 2026-11-04 from
 <https://raw.githubusercontent.com/rsms/inter/master/LICENSE.txt> (sha256 `262481e844521b326f5ecd053e59b98c8b2da78c8ee1bdbb6e8174305e54935a`).
