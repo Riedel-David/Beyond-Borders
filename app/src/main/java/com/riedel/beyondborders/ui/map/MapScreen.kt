@@ -722,7 +722,7 @@ fun MapScreen(
                 // one. Goes through the same combined lookup the map's own paint
                 // uses (bandCodes unions both passports), so the card can never
                 // show an answer that contradicts the colour the place is drawn in.
-                // Looked up whichever lens is on: the collapsed card hides it again (see
+                // Looked up whichever lens is on: the collapsed card shows it only under the lens (see
                 // countryCardSections), the expanded sheet shows it regardless.
                 // Keyed on the collected registries so a passport switch with the card open recomputes it.
                 val combined = remember(place.code, visa, secondVisa, partnerSources) {

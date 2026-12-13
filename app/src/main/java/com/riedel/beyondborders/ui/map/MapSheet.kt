@@ -368,9 +368,8 @@ internal fun SelectedPlaceCard(
     ) {
 
         // Declared ahead of the bodies so the sheet can lead with them while the collapsed
-        // card keeps them last, as it always did. The visa lens is answering "can I go", not
-        // "have I been", so the collapsed card shows one question or the other; the expanded
-        // sheet is where everything about the country lives and shows both.
+        // card pins them last. The collapsed card shows them under either lens (marking a
+        // place is one tap); under the visa lens the visa answer sits above them.
         @Composable
         fun StatusChips() {
             FlowRow(
@@ -527,13 +526,17 @@ internal fun SelectedPlaceCard(
         @Composable
         fun Body(open: Boolean, active: Boolean) {
             val sections = countryCardSections(lens, open, advisoryApplies, sheetInfo.sections())
+            // Collapsed, the status chips are pinned below the scrolling part so a tall visa
+            // answer can never push them off the card; expanded, they lead the scrolling list.
+            val pinned = !open && SheetSectionId.STATUS in sections
             Column(
                 Modifier
                     .then(if (active) Modifier else Modifier.clearAndSetSemantics {})
-                    .padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
-                    .verticalScroll(bodyScroll),
+                    .padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
             ) {
+              Column(Modifier.weight(1f, fill = false).verticalScroll(bodyScroll)) {
                 sections.forEach { id ->
+                    if (pinned && id == SheetSectionId.STATUS) return@forEach
                     when (id) {
                         SheetSectionId.VISA -> VisaBlock(open)
                         SheetSectionId.ADVISORY -> AdvisorySection(place.code)
@@ -551,6 +554,8 @@ internal fun SelectedPlaceCard(
                         SheetSectionId.FOOTER -> FooterBlock(SheetSectionId.ADVISORY in sections)
                     }
                 }
+              }
+                if (pinned) StatusChips()
             }
         }
         SheetLayout(
