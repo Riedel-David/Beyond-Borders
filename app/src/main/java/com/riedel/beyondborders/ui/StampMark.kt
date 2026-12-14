@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -92,12 +93,13 @@ internal fun StampMark(
             // "KONTINENTE") is shown whole instead of cut with an ellipsis.
             val measurer = androidx.compose.ui.text.rememberTextMeasurer()
             val density = LocalDensity.current
+            val baseStyle = LocalTextStyle.current
             val maxWidthPx = with(density) { (size * 0.7f).toPx() }
             val basePx = with(density) { (size * 0.11f).toPx() }
-            val fontPx = remember(caption, size, density) {
+            val fontPx = remember(caption, size, density, baseStyle) {
                 val w = measurer.measure(
                     caption,
-                    androidx.compose.ui.text.TextStyle(fontSize = with(density) { basePx.toSp() }, fontWeight = FontWeight.Bold),
+                    baseStyle.merge(androidx.compose.ui.text.TextStyle(fontSize = with(density) { basePx.toSp() }, fontWeight = FontWeight.Bold)),
                     maxLines = 1,
                     softWrap = false,
                 ).size.width
