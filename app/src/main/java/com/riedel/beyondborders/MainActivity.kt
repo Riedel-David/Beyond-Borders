@@ -8,6 +8,10 @@ import android.os.SystemClock
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.os.LocaleListCompat
+import com.riedel.beyondborders.ui.settings.AppLanguage
+import com.riedel.beyondborders.widget.WidgetPrefs
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.getValue
@@ -41,6 +45,17 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // A language picked in an earlier version that shipped more of them (es, fr, pt, uk) is
+        // still stored by AppCompat; without strings for it the app would show English even on
+        // a German phone. Clearing it hands the choice back to the system language. It has to
+        // happen here, after super.onCreate: AppCompat reads the stored locale through an
+        // attached activity delegate (the framework LocaleManager from API 33, its own restored
+        // copy below), so in Application.onCreate the list always reads empty. The clear
+        // recreates nothing twice: afterwards the tags are empty and isStale is false.
+        if (AppLanguage.isStale(AppCompatDelegate.getApplicationLocales().toLanguageTags())) {
+            AppCompatDelegate.setApplicationLocales(LocaleListCompat.getEmptyLocaleList())
+            WidgetPrefs.setLanguageTags(this, "")
+        }
         enableEdgeToEdge()
         applyOrientationPolicy()
 

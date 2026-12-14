@@ -1,58 +1,49 @@
 package com.riedel.beyondborders.ui.settings
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AppLanguageTest {
 
     @Test
-    fun `the language picker maps application locale tags to options and back`() {
+    fun `the language picker maps application locale tags to options`() {
         assertEquals(AppLanguage.SYSTEM, AppLanguage.fromTags(""))
         assertEquals(AppLanguage.ENGLISH, AppLanguage.fromTags("en"))
         assertEquals(AppLanguage.GERMAN, AppLanguage.fromTags("de-DE"))
         assertEquals(AppLanguage.GERMAN, AppLanguage.fromTags("de,en"))
-        assertEquals(AppLanguage.SYSTEM, AppLanguage.fromTags("ja"))
-        assertEquals(AppLanguage.SPANISH, AppLanguage.fromTags("es-MX"))
-        assertEquals(AppLanguage.SPANISH, AppLanguage.fromTags("es,en"))
-        assertEquals("de", AppLanguage.GERMAN.tag)
-        assertEquals("es", AppLanguage.SPANISH.tag)
-        assertEquals(AppLanguage.FRENCH, AppLanguage.fromTags("fr-CA"))
-        assertEquals(AppLanguage.PORTUGUESE, AppLanguage.fromTags("pt-BR"))
-        assertEquals(AppLanguage.PORTUGUESE, AppLanguage.fromTags("pt-PT"))
-        assertEquals(AppLanguage.PORTUGUESE, AppLanguage.fromTags("pt-PT,en"))
-        assertEquals(AppLanguage.UKRAINIAN, AppLanguage.fromTags("uk"))
         assertEquals(AppLanguage.RUSSIAN, AppLanguage.fromTags("ru-RU"))
+        assertEquals("de", AppLanguage.GERMAN.tag)
     }
 
     @Test
-    fun `Portuguese asks for pt-PT on a phone set to Portugal and plain pt elsewhere`() {
-        assertEquals("pt-PT", AppLanguage.PORTUGUESE.localeTag("PT"))
-        assertEquals("pt", AppLanguage.PORTUGUESE.localeTag("BR"))
-        assertEquals("pt", AppLanguage.PORTUGUESE.localeTag(""))
-        assertEquals("de", AppLanguage.GERMAN.localeTag("PT"))
+    fun `a language the picker does not offer reads as the system choice`() {
+        assertEquals(AppLanguage.SYSTEM, AppLanguage.fromTags("ja"))
     }
 
     @Test
-    fun `European Portuguese is chosen when any system locale is Portuguese in Portugal`() {
-        assertEquals("PT", AppLanguage.portugueseRegion(listOf("en" to "GB", "pt" to "PT")))
-        assertEquals("PT", AppLanguage.portugueseRegion(listOf("pt" to "PT")))
+    fun `each removed language falls back to the system choice`() {
+        for (tag in listOf("es", "es-MX", "fr", "fr-CA", "pt", "pt-BR", "pt-PT", "pt-PT,en", "uk", "uk-UA", "es,en")) {
+            assertEquals(tag, AppLanguage.SYSTEM, AppLanguage.fromTags(tag))
+            assertTrue(tag, AppLanguage.isStale(tag))
+        }
     }
 
     @Test
-    fun `a Portuguese locale from Brazil or an empty list does not select pt-PT`() {
-        assertEquals("BR", AppLanguage.portugueseRegion(listOf("pt" to "BR", "en" to "GB")))
-        assertEquals("", AppLanguage.portugueseRegion(emptyList()))
+    fun `the widget ignores tags it has no strings for and keeps the ones it has`() {
+        assertEquals("", AppLanguage.supportedTags("es"))
+        assertEquals("", AppLanguage.supportedTags("pt-PT,en"))
+        assertEquals("", AppLanguage.supportedTags(""))
+        assertEquals("de-DE", AppLanguage.supportedTags("de-DE"))
+        assertEquals("ru", AppLanguage.supportedTags("ru"))
     }
 
     @Test
-    fun `the first locale region is kept when no Portuguese Portugal entry exists`() {
-        assertEquals("PT", AppLanguage.portugueseRegion(listOf("en" to "PT")))
-    }
-
-    @Test
-    fun `the first Portuguese locale decides between Brazil and Portugal`() {
-        assertEquals("BR", AppLanguage.portugueseRegion(listOf("pt" to "BR", "en" to "GB", "pt" to "PT")))
-        assertEquals("PT", AppLanguage.portugueseRegion(listOf("pt" to "PT", "pt" to "BR")))
-        assertEquals("", AppLanguage.portugueseRegion(listOf("en" to "PT", "pt" to "")))
+    fun `a stored locale is only stale when this build has no strings for it`() {
+        assertFalse(AppLanguage.isStale(""))
+        assertFalse(AppLanguage.isStale("en"))
+        assertFalse(AppLanguage.isStale("de-DE"))
+        assertFalse(AppLanguage.isStale("ru"))
     }
 }

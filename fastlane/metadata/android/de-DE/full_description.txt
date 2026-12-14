@@ -44,7 +44,7 @@ DEINE DATEN BLEIBEN DEINE
 • Alles wird auf deinem Gerät gespeichert. Bei aktivem Android-Auto-Backup ist eine Momentaufnahme deiner Orte im Geräte-Backup enthalten und wird nach einer Neuinstallation angeboten.
 
 SPRACHEN UND DESIGN
-• English, Deutsch, Español, Français, Português, Русский, Українська
+• English, Deutsch, Русский
 • Hell, dunkel und reines Schwarz
 
 Freie Open-Source-Software unter der GPL-3.0. Quellcode und Issue-Tracker: https://github.com/Riedel-David/Beyond-Borders

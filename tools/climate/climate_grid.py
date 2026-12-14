@@ -29,7 +29,7 @@ PERIODS = ("1991.2000", "2001.2010", "2011.2020")  # the three decade files = 19
 YEARS = 30
 NCOL, NROW, STEP = 720, 360, 0.5
 LON0, LAT0 = -179.75, -89.75           # centre of cell (0, 0); the file is south-first
-LANGS = ("de", "es", "fr", "pt", "ru", "uk")  # name_xx fields Natural Earth fills for ~all units
+LANGS = ("de", "ru")  # name_xx fields Natural Earth fills for ~all units
 
 # A country figure against the grid mean of the same country: annual mean temperature within
 # TOL_T_ANNUAL degrees, annual precipitation within max(TOL_P_REL of it, TOL_P_ABS mm). Wide enough

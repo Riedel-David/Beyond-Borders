@@ -47,8 +47,8 @@ class AdvisoryResourcesTest {
     }
 
     @Test
-    fun `all eight shipped locales carry advisory strings`() {
-        assertEquals(setOf("values-de", "values-es", "values-fr", "values-pt", "values-pt-rPT", "values-ru", "values-uk"),
+    fun `both translated locales carry advisory strings`() {
+        assertEquals(setOf("values-de", "values-ru"),
             locales().filter { File(it, "strings_advisory.xml").isFile }.map { it.name }.toSet())
     }
 }

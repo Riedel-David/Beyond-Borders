@@ -97,15 +97,15 @@ only, survives *Delete everything* and is not part of the JSON export.
 
 ## Language
 
-Settings → **Language** switches the app between English, German, Spanish, French,
-Portuguese (Brazilian, and European on a phone set to Portugal), Ukrainian and Russian, or follows the
-phone. The choice is Android's per-app locale, so it also appears under the system's
+Settings → **Language** switches the app between English, German and Russian, or follows the
+phone; a language chosen in an earlier version that is no longer offered is dropped at startup, so the
+phone's own language applies (English when that is not one of the three). The choice is Android's per-app locale, so it also appears under the system's
 App languages and the app keeps no setting of its own. Every string has a translation in each
 of them, a test fails if a key or a placeholder exists in only one language, and
 place, continent, region and grouping names come from the platform's own country names
 (English where it has none, such as for several territories). Search and the sorted
-lists use the localised names, so "Deutschland" finds Germany and sorts under D, and Ukrainian and Russian
-keep their own alphabets in the A–Z sections. The
+lists use the localised names, so "Deutschland" finds Germany and sorts under D, and Russian
+keeps its own alphabet in the A–Z sections. The
 widget follows the language too. The change applies at once,
 without restarting the app.
 

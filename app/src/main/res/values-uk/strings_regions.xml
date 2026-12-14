@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="sheet_region_whole">Вся країна</string>
-    <string name="sheet_region_pick_note">Виберіть кліматичну зону, щоб побачити місцеві значення.</string>
-    <string name="sheet_zone_map_desc">Карта кліматичних зон. Показано: %1$s</string>
-</resources>

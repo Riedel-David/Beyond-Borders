@@ -387,10 +387,6 @@ fun SettingsScreen(
                 AppLanguage.SYSTEM -> stringResource(R.string.settings_language_system)
                 AppLanguage.ENGLISH -> "English"
                 AppLanguage.GERMAN -> "Deutsch"
-                AppLanguage.SPANISH -> "Español"
-                AppLanguage.FRENCH -> "Français"
-                AppLanguage.PORTUGUESE -> "Português"
-                AppLanguage.UKRAINIAN -> "Українська"
                 AppLanguage.RUSSIAN -> "Русский"
             }
             var showLanguageMenu by remember { mutableStateOf(false) }
@@ -410,24 +406,15 @@ fun SettingsScreen(
                             AppLanguage.SYSTEM -> stringResource(R.string.settings_language_system)
                             AppLanguage.ENGLISH -> "English"
                             AppLanguage.GERMAN -> "Deutsch"
-                            AppLanguage.SPANISH -> "Español"
-                            AppLanguage.FRENCH -> "Français"
-                            AppLanguage.PORTUGUESE -> "Português"
-                            AppLanguage.UKRAINIAN -> "Українська"
                             AppLanguage.RUSSIAN -> "Русский"
                         }
                     },
                     onSelect = { option ->
                         showLanguageMenu = false
-                        if (option != language || option == AppLanguage.PORTUGUESE) {
+                        if (option != language) {
                             AppCompatDelegate.setApplicationLocales(
                                 if (option == AppLanguage.SYSTEM) LocaleListCompat.getEmptyLocaleList()
-                                else LocaleListCompat.forLanguageTags(option.localeTag(
-                                    AppLanguage.portugueseRegion(
-                                        android.content.res.Resources.getSystem().configuration.locales
-                                            .let { l -> (0 until l.size()).map { l[it].language to l[it].country } },
-                                    ),
-                                )),
+                                else LocaleListCompat.forLanguageTags(option.tag),
                             )
                             TravelWidgetProvider.requestUpdate(context.applicationContext)
                         }
