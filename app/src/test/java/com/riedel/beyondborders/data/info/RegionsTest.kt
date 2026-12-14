@@ -17,11 +17,10 @@ class RegionsTest {
         ClimateZone(id, name, names, List(12) { 20.0 }, List(12) { 50 }, emptyList())
 
     @Test
-    fun `a zone reads in the locale language, pt covers both Portuguese locales, and English is the fallback`() {
-        val z = zone("N", "North", mapOf("de" to "Norden", "pt" to "Norte"))
+    fun `a zone reads in the locale language and English is the fallback`() {
+        val z = zone("N", "North", mapOf("de" to "Norden"))
         assertEquals("Norden", zoneLabel(z, Locale.GERMAN))
-        assertEquals("Norte", zoneLabel(z, Locale.forLanguageTag("pt-PT")))
-        assertEquals("Norte", zoneLabel(z, Locale.forLanguageTag("pt-BR")))
+        assertEquals("North", zoneLabel(z, Locale.forLanguageTag("pt-PT")))
         assertEquals("North", zoneLabel(z, Locale.FRENCH))
         assertEquals("North", zoneLabel(z, Locale.ENGLISH))
     }

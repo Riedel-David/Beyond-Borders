@@ -37,16 +37,8 @@ NAMES = {
            "NE": "Northeast", "NW": "Northwest", "SE": "Southeast", "SW": "Southwest"},
     "de": {"N": "Norden", "S": "Süden", "E": "Osten", "W": "Westen", "C": "Mitte",
            "NE": "Nordosten", "NW": "Nordwesten", "SE": "Südosten", "SW": "Südwesten"},
-    "es": {"N": "Norte", "S": "Sur", "E": "Este", "W": "Oeste", "C": "Centro",
-           "NE": "Noreste", "NW": "Noroeste", "SE": "Sureste", "SW": "Suroeste"},
-    "fr": {"N": "Nord", "S": "Sud", "E": "Est", "W": "Ouest", "C": "Centre",
-           "NE": "Nord-Est", "NW": "Nord-Ouest", "SE": "Sud-Est", "SW": "Sud-Ouest"},
-    "pt": {"N": "Norte", "S": "Sul", "E": "Leste", "W": "Oeste", "C": "Centro",
-           "NE": "Nordeste", "NW": "Noroeste", "SE": "Sudeste", "SW": "Sudoeste"},
     "ru": {"N": "Север", "S": "Юг", "E": "Восток", "W": "Запад", "C": "Центр",
            "NE": "Северо-восток", "NW": "Северо-запад", "SE": "Юго-восток", "SW": "Юго-запад"},
-    "uk": {"N": "Північ", "S": "Південь", "E": "Схід", "W": "Захід", "C": "Центр",
-           "NE": "Північний схід", "NW": "Північний захід", "SE": "Південний схід", "SW": "Південний захід"},
 }
 
 

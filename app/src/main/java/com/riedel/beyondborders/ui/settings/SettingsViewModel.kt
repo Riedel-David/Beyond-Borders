@@ -641,41 +641,29 @@ internal enum class AppLanguage(val tag: String) {
     SYSTEM(""),
     ENGLISH("en"),
     GERMAN("de"),
-    SPANISH("es"),
-    FRENCH("fr"),
-    PORTUGUESE("pt"), // values-pt is Brazilian, values-pt-rPT European; see localeTag
-    UKRAINIAN("uk"),
     RUSSIAN("ru");
-
-    /**
-     * The tag handed to Android. A bare "pt" always resolves to the Brazilian values-pt,
-     * so a phone set to Portugal asks for "pt-PT" and gets values-pt-rPT; everyone else,
-     * and every other language, keeps the plain tag.
-     */
-    fun localeTag(systemRegion: String): String =
-        if (this == PORTUGUESE && systemRegion == "PT") "pt-PT" else tag
 
     companion object {
         /**
-         * The region to hand [localeTag]: the region of the *first Portuguese* system locale, so a
-         * phone ordered "English, Português (Portugal)" gets European Portuguese while "pt-BR,
-         * ..., pt-PT" stays Brazilian. With no Portuguese locale at all, the first locale's own
-         * region, as before (a phone set to Portugal asks for pt-PT). Each locale is a
-         * (language, country) pair; kept pure so it needs no Resources on the host JVM.
-         */
-        fun portugueseRegion(systemLocales: List<Pair<String, String>>): String =
-            (systemLocales.firstOrNull { (lang, _) -> lang == "pt" } ?: systemLocales.firstOrNull())
-                ?.second.orEmpty()
-
-        /**
          * Maps the language tags of the current application locales ("" when unset,
-         * possibly "de-DE") onto an option. A language the picker does not offer, such
-         * as one chosen in the system's own screen, reads as [SYSTEM].
+         * possibly "de-DE") onto an option. A language the picker does not offer, whether
+         * chosen in the system's own screen or picked here in an earlier version that shipped
+         * Spanish, French, Portuguese or Ukrainian, reads as [SYSTEM].
          */
         fun fromTags(tags: String): AppLanguage {
             val language = tags.substringBefore(',').substringBefore('-').lowercase()
             return entries.firstOrNull { it != SYSTEM && it.tag == language } ?: SYSTEM
         }
+
+        /**
+         * True when AppCompat still holds a per-app locale this build has no strings for. Left
+         * alone it would pin the app to English even on a German phone, so the app clears it at
+         * startup and the system language (or English, when that is not shipped) applies.
+         */
+        /** [tags] if this build has strings for them, else "" (the system language), for the widget. */
+        fun supportedTags(tags: String): String = if (fromTags(tags) == SYSTEM) "" else tags
+
+        fun isStale(tags: String): Boolean = tags.isNotBlank() && fromTags(tags) == SYSTEM
     }
 }
 

@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="sheet_region_whole">País inteiro</string>
-    <string name="sheet_region_pick_note">Escolha uma zona climática para ver valores locais.</string>
-    <string name="sheet_zone_map_desc">Mapa das zonas climáticas. A mostrar: %1$s</string>
-</resources>

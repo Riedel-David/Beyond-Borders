@@ -67,7 +67,8 @@ data class Place(
      * letter together, since both now come off the same string.
      *
      * Latin diacritics are folded, but Cyrillic letters keep their identity (see
-     * [foldForSort]) so Ukrainian І/Ї/Є/Ґ and Й sort and file as letters of their own.
+     * [foldForSort]) so Cyrillic І/Ї/Є/Ґ and Й sort and file as letters of their own (the Ukrainian ones are kept
+     * deliberately, although no Ukrainian locale ships now, so adding one needs no sort change).
      */
     val sortKey: String = name.foldForSort()
 }
@@ -90,7 +91,8 @@ fun String.foldForSearch(): String =
 private val DIACRITICS = "\\p{Mn}+".toRegex()
 
 /**
- * The Cyrillic letters we order, in one merged Russian + Ukrainian alphabet. The two
+ * The Cyrillic letters we order, in one merged Russian + Ukrainian alphabet. Only
+ * Russian ships; the Ukrainian letters stay so a future Ukrainian locale needs no sort change. The two
  * languages never disagree on relative order: the letters only one of them has (ё ъ ы э
  * for Russian, ґ є і ї for Ukrainian) never compete for the same slot, and shared й sits
  * after и/ї and before к in both.
@@ -171,7 +173,7 @@ internal fun localizePlaces(
  * blanks. Grows together with the glyph set; a test checks every name in every language
  * listed here against the shipped ranges.
  */
-internal val LOCALIZED_LANGUAGES = setOf("de", "es", "fr", "pt", "uk", "ru")
+internal val LOCALIZED_LANGUAGES = setOf("de", "ru")
 
 /**
  * Sovereign strings in the bundled data that are not any place's English name

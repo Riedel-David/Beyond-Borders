@@ -55,8 +55,7 @@ class StringParityTest {
 
     /** Quantities beyond one/other that a language's CLDR rules use; lint demands them only when the app needs them. */
     private val extraQuantities = mapOf(
-        "de" to emptySet<String>(), "es" to setOf("many"), "fr" to setOf("many"), "pt" to setOf("many"), "pt-rPT" to setOf("many"),
-        "uk" to setOf("few", "many"), "ru" to setOf("few", "many"),
+        "de" to emptySet<String>(), "ru" to setOf("few", "many"),
     )
 
     private fun placeholders(s: String): List<String> =
@@ -85,30 +84,6 @@ class StringParityTest {
             "widget_cfg_background_transparent",
             "vaccine_hepatitis_a", "vaccine_hepatitis_b", "vaccine_cholera", "vaccine_polio", // same words in German
             "geo_group_benelux", "geo_group_maghreb", "geo_group_indochina",
-        ),
-        "es" to setOf(
-            "settings_units_imperial", // "Imperial (°F, in)" reads the same
-            "geo_group_benelux", "geo_group_indochina", // proper nouns
-            "geo_continent_asia", "geo_region_melanesia", "geo_region_micronesia", // spelled the same in Spanish
-            "visa_category_e_visa", // "eVisa" is the official label
-            "vaccine_hepatitis_a", "vaccine_hepatitis_b", "vaccine_tuberculosis", // same in Spanish
-        ),
-        "fr" to setOf(
-            "sheet_role_police", "sheet_role_ambulance", // spelled the same in French
-            "geo_continent_europe", "geo_group_benelux", "geo_group_levant", "geo_group_maghreb", "geo_group_balkans",
-            "map_lens_visa", "share_tile_continents", "widget_label_continents", "widget_cfg_metric_continents",
-            "stats_continents", "badge_group_continents", "widget_cfg_background_transparent",
-            "settings_hue_rose", "settings_hue_violet", "visa_licence_link", // spelled the same in French
-        ),
-        "pt" to setOf(
-            "settings_units_imperial", // "Imperial (°F, in)" reads the same
-            "geo_continent_oceania", "geo_group_benelux", "geo_group_indochina", "passport_status_chip_desc",
-            "settings_about_backup_title", // same word in Portuguese
-        ),
-        "pt-rPT" to setOf(
-            "settings_units_imperial", // "Imperial (°F, in)" reads the same
-            "geo_continent_oceania", "geo_group_benelux", "geo_group_indochina", "passport_status_chip_desc",
-            "settings_about_backup_title",
         ),
     )
 

@@ -47,17 +47,15 @@ class LocalizePlacesTest {
     }
 
     @Test
-    fun `spanish names replace the english ones too`() {
-        val es = mapOf("DE" to "Alemania", "AT" to "Austria")
+    fun `a language the app no longer localizes keeps the english names`() {
+        val es = mapOf("DE" to "Alemania")
         val byCode = localizePlaces(places, Locale.forLanguageTag("es"), { c, _ -> es[c] }).associateBy { it.code }
-        assertEquals("Alemania", byCode.getValue("DE").name)
-        assertEquals("Germany", byCode.getValue("DE").englishName)
-        assertEquals("Egypt", byCode.getValue("EG").name)
+        assertEquals("Germany", byCode.getValue("DE").name)
     }
 
     @Test
-    fun `russian and ukrainian names replace the english ones now the glyphs cover cyrillic`() {
-        val names = mapOf("ru" to "Германия", "uk" to "Німеччина")
+    fun `russian names replace the english ones now the glyphs cover cyrillic`() {
+        val names = mapOf("ru" to "Германия")
         for ((tag, expected) in names) {
             val byCode = localizePlaces(places, Locale.forLanguageTag(tag), { c, _ -> if (c == "DE") expected else null })
                 .associateBy { it.code }

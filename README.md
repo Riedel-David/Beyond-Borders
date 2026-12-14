@@ -55,7 +55,7 @@ so a cascade is not a bug that was fixed, it is a thing the code cannot express.
   Settings; *Check now* still works.
 - **Share** (three image styles), a configurable **home-screen widget**, a rating prompt
   (once or twice), JSON export / import, restore from Android's backup, themes (including
-  pure black for OLED) and seven languages.
+  pure black for OLED) and three languages (English, German, Russian).
 
 How each of these works: [docs/FEATURES.md](docs/FEATURES.md).
 
