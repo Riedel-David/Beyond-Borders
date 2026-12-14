@@ -34,6 +34,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.dp
 import com.riedel.beyondborders.R
 import com.riedel.beyondborders.data.place.PlaceStatus
@@ -115,6 +116,26 @@ internal fun FlagThumb(code: String, modifier: Modifier = Modifier) {
                 modifier = Modifier.size(width = 40.dp, height = 28.dp),
             )
         }
+    }
+}
+
+/**
+ * Width the three options need side by side, measured with the real labels (bold, the widest
+ * state) so a longer language or a larger font moves the row to the stacked layout instead of
+ * squeezing the name. Mirrors the chip's own padding, minimum size and 4 dp gaps.
+ */
+@Composable
+internal fun statusGroupWidth(): androidx.compose.ui.unit.Dp {
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    val style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
+    val labels = StatusAction.entries.map { stringResource(actionLabelRes(it)) }
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    return remember(labels, style, density) {
+        val chips = labels.sumOf { label ->
+            val textPx = measurer.measure(label, style, maxLines = 1, softWrap = false).size.width
+            maxOf(48f, with(density) { textPx.toDp().value + 20f }).toDouble()
+        }
+        (chips + 4.0 * (labels.size - 1)).toFloat().dp
     }
 }
 
