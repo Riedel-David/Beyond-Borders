@@ -89,7 +89,7 @@ private fun parseRings(arr: org.json.JSONArray?): List<List<Int>> {
     return out
 }
 
-/** The zone's name in [locale]'s language where the file has one (pt-PT and pt-BR both read "pt"), else the English name. */
+/** The zone's name in [locale]'s language where the file has one (only de and ru ship zone names), else the English name. */
 internal fun zoneLabel(zone: ClimateZone, locale: Locale): String =
     zone.names[locale.language]?.takeIf { it.isNotBlank() } ?: zone.name
 

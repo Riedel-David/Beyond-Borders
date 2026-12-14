@@ -36,8 +36,12 @@ so a cascade is not a bug that was fixed, it is a thing the code cannot express.
 
 - **Travel map**: 252 places, tap to select, Been / Lived / Want, a visa lens and a
   region-completion heatmap.
-- **Passport list and stats**: search, filters, a stats screen with per-continent bars,
-  your least-covered continent, the next milestone and achievement badges.
+- **Passport list and stats**: search, filters, one-tap Been / Lived / Want pills on every row, a
+  stats screen with per-continent bars, your least-covered continent, the next milestone and
+  achievement badges.
+- **Next trip** and **passport strength**: your wishlist ordered by how easy the visa is, what
+  governments advise and the weather in a month you pick (a rough order, not a safety rating); and how
+  your passport ranks by visa-free places in the bundled visa data, with what a second passport would add.
 - **Passport visas**: where any of about 200 passports goes, offline; DE gets a full
   252-place curated answer. A snapshot that can be out of date: confirm entry rules with
   [the official source](#data-and-licences) before you travel.
@@ -47,7 +51,7 @@ so a cascade is not a bug that was fixed, it is a thing the code cannot express.
   with its own date and a link to its country page.
 - **Country sheet**: weather (monthly temperature and rainfall, regional for 64 countries, metric or
   imperial), vaccination advice from UKHSA TravelHealthPro compared with ticks you set in Settings (stored
-  only on the phone, not in backups; not medical advice), the official entry portal for 45 destinations,
+  only on the phone, not in backups; not medical advice), the official entry portal for 45 destinations, each destination's own minimum passport validity where the UK FCDO states one,
   emergency numbers with roles, plug types, currency, languages, time zone with local time, driving side,
   calling code and public holidays, all offline.
 - **Updater**: a weekly check on an unmetered network for newer visa files, advisories and country
@@ -55,7 +59,7 @@ so a cascade is not a bug that was fixed, it is a thing the code cannot express.
   Settings; *Check now* still works.
 - **Share** (three image styles), a configurable **home-screen widget**, a rating prompt
   (once or twice), JSON export / import, restore from Android's backup, themes (including
-  pure black for OLED) and seven languages.
+  pure black for OLED) and three languages (English, German, Russian).
 
 How each of these works: [docs/FEATURES.md](docs/FEATURES.md).
 

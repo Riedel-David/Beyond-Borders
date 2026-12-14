@@ -97,15 +97,15 @@ only, survives *Delete everything* and is not part of the JSON export.
 
 ## Language
 
-Settings → **Language** switches the app between English, German, Spanish, French,
-Portuguese (Brazilian, and European on a phone set to Portugal), Ukrainian and Russian, or follows the
-phone. The choice is Android's per-app locale, so it also appears under the system's
+Settings → **Language** switches the app between English, German and Russian, or follows the
+phone; a language chosen in an earlier version that is no longer offered is dropped at startup, so the
+phone's own language applies (English when that is not one of the three). The choice is Android's per-app locale, so it also appears under the system's
 App languages and the app keeps no setting of its own. Every string has a translation in each
 of them, a test fails if a key or a placeholder exists in only one language, and
 place, continent, region and grouping names come from the platform's own country names
 (English where it has none, such as for several territories). Search and the sorted
-lists use the localised names, so "Deutschland" finds Germany and sorts under D, and Ukrainian and Russian
-keep their own alphabets in the A–Z sections. The
+lists use the localised names, so "Deutschland" finds Germany and sorts under D, and Russian
+keeps its own alphabet in the A–Z sections. The
 widget follows the language too. The change applies at once,
 without restarting the app.
 
@@ -133,11 +133,11 @@ continents widgets open the stats screen.
 
 ## The passport list
 
-Each row shows the place's flag as a thumbnail and one status chip: the current status
-(Been, Lived or Want to) filled in that status's map colour, or a muted "+" when there
-is none. Tapping it opens a menu
-with the three statuses; tapping the one already selected clears it. TalkBack reads a
-row as one item and offers the same choices as actions. The search field is a rounded
+Each row shows the place's flag as a thumbnail, the name, and three pills: Been, Lived and Want. One tap
+sets that status and the filled pill is in that status's map colour; tapping the filled one clears it. The
+pills sit beside the name, and drop beneath it when the name would get under about 104 dp (a narrow phone,
+a large font or a longer language). TalkBack reads a row as one item and offers the same choices as
+actions. The search field is a rounded
 filled bar with a clear button, and the visa summary shows a short disclaimer with the data date; the
 credit, licence and source links are behind its info button. When a visa passport is set, the Passport tab's modes are a tab row, and the
 grouping (continent, region, A-Z) sits behind a sort button beside the search field.
@@ -184,6 +184,11 @@ only where the data has something for that place:
 - **Entry**: for the 45 destinations that have one, a link under the visa line to the government's
   own entry portal (e-visa, ETA or online registration). Only the address is stored; nothing is
   checked on the page.
+- **Passport validity**: under the visa line, a small line such as "Passport must be valid 6 months
+  after arrival" for the destinations whose UK FCDO page states one in a strict, parseable form (about
+  160 of 222 pages; the rest keep the generic 6-month hint in Settings). It turns into a warning when
+  the expiry date you set in Settings falls short today. The data is built by the entry workflow, not
+  by hand; see docs/DATA.md.
 - **Vaccinations**: general advice from the UK Health Security Agency's TravelHealthPro in three tiers
   (certificate may be required, recommended for most travellers, consider depending on your trip),
   with a note when the advice varies by region. The vaccines you ticked in Settings → *Vaccinations*
@@ -242,6 +247,19 @@ sources advise against travel to the whole country (US Level 4, UK all or all-bu
 snapshot, bundled with each release and refreshed weekly (see below), with its "as of" date
 shown; confirm with the official source before you travel. The expanded visa row no longer links to the official visa source or the IATA Travel Centre (deliberately removed: the advisory block has its own per-source links), though the data model still carries `officialUrl` and `iataUrl`. Settings → *Data sources and
 licences* names the three advisory sources and every other data source, with their licences and links.
+
+## Next trip and passport strength
+
+**Next trip** (a chip on the Passport tab) orders your wishlist by three things: how easy the visa
+answer is for your passport (with a second passport set, the easier of the two answers counts), what the
+governments' advisories say, and how comfortable the weather is in the month you pick (whole-country
+averages, not the zone). An own-passport country takes no advisory score, and a feed older than the
+advisory sheet's strong-outdated limit counts as "no data" rather than "calm". It is a rough order,
+not a safety rating.
+
+**Passport strength** ranks passports by how many places they reach without a visa appointment
+(visa-free, eTA or on arrival) in the visa data on the device, and shows which passport would add the
+most places on top of yours. It is ranked by this dataset, not by an official index.
 
 ## Visa data updates
 

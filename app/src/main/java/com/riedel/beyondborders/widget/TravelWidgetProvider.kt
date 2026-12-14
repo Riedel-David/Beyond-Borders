@@ -6,6 +6,7 @@ import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.content.Intent
 import androidx.appcompat.app.AppCompatDelegate
+import com.riedel.beyondborders.ui.settings.AppLanguage
 import com.riedel.beyondborders.BeyondBordersApp
 import com.riedel.beyondborders.MainActivity
 import com.riedel.beyondborders.R
@@ -135,7 +136,7 @@ class TravelWidgetProvider : AppWidgetProvider() {
         /** [context] with the app's chosen language applied. The application context follows
          * the system locale below API 33, so the widget text was in the wrong language. */
         private fun localizedContext(context: Context): Context {
-            val tags = WidgetPrefs.languageTags(context)
+            val tags = AppLanguage.supportedTags(WidgetPrefs.languageTags(context))
             if (tags.isEmpty()) return context
             val config = android.content.res.Configuration(context.resources.configuration)
             config.setLocales(android.os.LocaleList.forLanguageTags(tags))
@@ -148,7 +149,7 @@ class TravelWidgetProvider : AppWidgetProvider() {
         fun requestUpdate(context: Context) {
             // Main thread, so the in-app language is accurate here; the receiver cannot
             // read it itself below API 33 (see WidgetPrefs.languageTags).
-            val tags = AppCompatDelegate.getApplicationLocales().toLanguageTags()
+            val tags = AppLanguage.supportedTags(AppCompatDelegate.getApplicationLocales().toLanguageTags())
             if (tags != WidgetPrefs.languageTags(context)) WidgetPrefs.setLanguageTags(context, tags)
             // getAppWidgetIds is a synchronous binder call and this is invoked from
             // Activity.onPause, on the main thread, whether or not a widget is even

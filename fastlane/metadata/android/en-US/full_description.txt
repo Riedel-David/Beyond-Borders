@@ -44,7 +44,7 @@ YOUR DATA STAYS YOURS
 • Everything is stored on your device. If Android's Auto Backup is on, a snapshot of your places is included in your device backup and offered back after a reinstall.
 
 LANGUAGES AND LOOK
-• English, Deutsch, Español, Français, Português, Русский, Українська
+• English, Deutsch, Русский
 • Light, dark and pure black
 
 Free and open source software, GPL-3.0. Source and issue tracker: https://github.com/Riedel-David/Beyond-Borders
