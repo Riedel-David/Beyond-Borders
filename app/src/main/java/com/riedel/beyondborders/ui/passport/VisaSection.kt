@@ -171,7 +171,7 @@ internal fun LazyListScope.visaSection(
                     Text(
                         stringResource(R.string.map_partner_mode),
                         style = MaterialTheme.typography.bodyLarge,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f).padding(end = 12.dp),
                     )
@@ -521,7 +521,7 @@ private fun BandBar(
                             stringResource(R.string.visa_legend_item, label, count),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
                     }

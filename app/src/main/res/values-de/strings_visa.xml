@@ -74,12 +74,12 @@
     <string name="picker_search">Suche</string>
 
     <string name="visa_partner_you">Du: %1$s</string>
-    <string name="visa_partner_partner">Reisebegleitung: %1$s</string>
+    <string name="visa_partner_partner">Reisepartner: %1$s</string>
     <string name="visa_partner_blocker_you">Dein Reisepass setzt hier die Grenze</string>
-    <string name="visa_partner_blocker_partner">Der Reisepass deiner Reisebegleitung setzt hier die Grenze</string>
+    <string name="visa_partner_blocker_partner">Der Reisepass deines Reisepartners setzt hier die Grenze</string>
     <string name="visa_partner_blocker_none">Für euch beide gleich</string>
     <string name="visa_partner_caveat">Nur Pässe; Aufenthaltstitel und EU-/Schengen-Familienregeln bleiben unberücksichtigt.</string>
-    <string name="visa_partner_toggle">Reisebegleitung: wohin wir beide können</string>
+    <string name="visa_partner_toggle">Reisepartner: wohin wir beide können</string>
     <string name="visa_summary_partner">Beide Pässe kombiniert</string>
     <string name="visa_as_of_notice_partner">Gemeinsame Antwort für beide Reisepässe, Stand %1$s – vor der Buchung bei offiziellen Regierungsstellen prüfen</string>
     <string name="visa_outdated_strong">Diese Daten sind über ein Jahr alt. Prüfe vor der Reise die offizielle Quelle.</string>

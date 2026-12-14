@@ -297,7 +297,9 @@ fun PassportScreen(
                         Tab(
                             selected = option == mode,
                             onClick = { viewModel.setMode(option) },
-                            text = { Text(option.text.asString()) },
+                            // Two centred lines at most: "Wohin ich reisen kann" wraps in de/ru, and centred text keeps
+                            // the one-line tab visually level with it.
+                            text = { Text(option.text.asString(), maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
                         )
                     }
                 }

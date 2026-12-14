@@ -247,9 +247,9 @@
     <string name="review_never">Nicht mehr fragen</string>
     <string name="settings_rate_play">Bei Google Play bewerten</string>
 
-    <string name="settings_partner_passport">Reisepass der Reisebegleitung</string>
-    <string name="settings_add_partner_passport">Reisepass der Reisebegleitung hinzufügen</string>
-    <string name="settings_remove_partner_passport">Reisepass der Reisebegleitung entfernen</string>
+    <string name="settings_partner_passport">Reisepass des Reisepartners</string>
+    <string name="settings_add_partner_passport">Reisepass des Reisepartners hinzufügen</string>
+    <string name="settings_remove_partner_passport">Reisepass des Reisepartners entfernen</string>
     <string name="settings_partner_hint">Zeigt auf Karte und Visa-Liste, wohin ihr beide leicht reisen könnt. Wähle den Partnerpass, der für die Reise am wenigsten einschränkt; Pässe werden nicht kombiniert. Aufenthaltstitel und EU/Schengen-Familienregeln sind nicht berücksichtigt.</string>
     <string name="settings_expiry_hint">Bleibt auf diesem Handy, nicht in Sicherungen. Viele Länder verlangen mindestens 6 Monate Gültigkeit. Prüf die Regel des jeweiligen Ziels.</string>
     <string name="settings_expiry_hint_sheet">Die Regel des jeweiligen Landes steht in dessen Infoblatt, wo die App sie kennt.</string>

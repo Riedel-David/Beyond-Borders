@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,6 +20,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.runtime.remember
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -87,17 +89,33 @@ internal fun StampMark(
             modifier = if (caption != null) Modifier.offset(y = -(size * 0.06f)) else Modifier,
         )
         if (caption != null) {
+            // Shrink to fit the inner ring (down to 60%) so a long caption ("CONTINENTS",
+            // "KONTINENTE") is shown whole instead of cut with an ellipsis.
+            val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+            val density = LocalDensity.current
+            val baseStyle = LocalTextStyle.current
+            val maxWidthPx = with(density) { (size * 0.7f).toPx() }
+            val basePx = with(density) { (size * 0.11f).toPx() }
+            val fontPx = remember(caption, size, density, baseStyle) {
+                val w = measurer.measure(
+                    caption,
+                    baseStyle.merge(androidx.compose.ui.text.TextStyle(fontSize = with(density) { basePx.toSp() }, fontWeight = FontWeight.Bold)),
+                    maxLines = 1,
+                    softWrap = false,
+                ).size.width
+                if (w <= maxWidthPx) basePx else maxOf(basePx * 0.6f, basePx * maxWidthPx / w)
+            }
             Text(
                 caption,
                 color = color,
                 fontWeight = FontWeight.Bold,
-                fontSize = with(LocalDensity.current) { (size * 0.11f).toSp() },
+                fontSize = with(density) { fontPx.toSp() },
                 maxLines = 1,
                 softWrap = false,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
                 // Inside the inner ring: a long translation ellipsizes rather than crossing it.
-                modifier = Modifier.align(Alignment.BottomCenter).offset(y = -(size * 0.2f)).width(size * 0.66f),
+                modifier = Modifier.align(Alignment.BottomCenter).offset(y = -(size * 0.2f)).width(size * 0.7f),
             )
         }
     }

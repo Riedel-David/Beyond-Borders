@@ -3,7 +3,6 @@ package com.riedel.beyondborders.ui.passport
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -226,8 +225,7 @@ internal fun SectionHeader(text: String, collapsed: Boolean, onClick: () -> Unit
     }
 }
 
-private const val STATUS_GROUP_DP = 164
-private const val NAME_MIN_DP = 104
+private const val NAME_MIN_DP = 120
 
 @Composable
 internal fun PlaceListRow(row: PlaceRow, onSet: (PlaceStatus) -> Unit, modifier: Modifier = Modifier) {
@@ -246,10 +244,9 @@ internal fun PlaceListRow(row: PlaceRow, onSet: (PlaceStatus) -> Unit, modifier:
         FlagThumb(row.place.code)
         // The three options sit beside the name when the name keeps at least NAME_MIN_DP of
         // width, and fall back to beneath it otherwise (a narrow phone, a large font scale, or
-        // a language whose labels are longer). The pills are ~160 dp at 1x and grow with the
-        // font, so the estimate scales with it.
+        // a language whose labels are longer). The group's width is measured from the real labels.
         BoxWithConstraints(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-            val beside = maxWidth - STATUS_GROUP_DP.dp * LocalDensity.current.fontScale >= NAME_MIN_DP.dp
+            val beside = maxWidth - statusGroupWidth() >= NAME_MIN_DP.dp
             @Composable
             fun NameBlock(modifier: Modifier, maxLines: Int) {
                 Column(modifier) {
