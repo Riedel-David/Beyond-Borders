@@ -3,21 +3,24 @@ Beyond Borders is a travel tracker and visited countries map with a built-in pas
 Tap Denmark and you get only Denmark: Greenland, French Guiana and other territories are separate places, so nothing cascades by accident.
 
 TRAVEL MAP
-• Country tracker for 252 places on a world map: tap to select, mark each as Been, Lived or Want, also a bucket list
-• Swipe a country card up for its status, the full visa answer, advisories and trip facts
-• Quick add: tick off the 15 most visited countries in one go
-• Region-completion heatmap shows where you have the most left to see
+• Country tracker for 252 places on a world map: tap a place, mark it Been, Lived or Want
+• Swipe a country card up for status, visa answer, advisories and trip facts
+• Quick add: tick the 15 most visited countries
+• Region heatmap: where most is left to see
 
 VISA LENS
 • See where your passport goes, from almost 200 passports
-• Colour the map by entry requirement: visa-free, travel authorisation, visa on arrival, e-visa, visa required, check requirements
+• Colour the map by entry requirement: visa-free, authorisation, on arrival, e-visa, visa required, check requirements
 • Hold two passports and the easier of the two answers wins
-• Add a travel partner's passport and see where you can both go: the stricter answer wins
+• Add a travel partner's passport: the stricter answer wins
 • Travel advisories of the US State Department, the UK FCDO and the German Auswärtiges Amt side by side
+• Passport strength ranking, plus the best second passport
+• Passport-validity rule per destination, with an early-expiry warning
+• Next trip: wishlist ranked for a month by visa, advisory, weather
 • Visa answers are per passport, for citizens only (no residence permits or EU/Schengen family rules). Data is a snapshot, not legal advice, and can be outdated: check the official source.
 
 TRIP FACTS FOR EACH COUNTRY
-• Weather: monthly temperature and rainfall, regional for 64 countries, metric or imperial
+• Weather: monthly temperature and rain by climate zone for 64 countries, best months, metric or imperial
 • Vaccination advice in tiers, compared with the vaccines you tick off in Settings (your ticks stay on your device, not in backups)
 • Link to the official entry portal for 45 destinations
 • Emergency numbers, plug types, currency, languages, time zone with local time, driving side, calling code, public holidays
@@ -41,7 +44,7 @@ MORE
 YOUR DATA STAYS YOURS
 • Export and import your history as JSON
 • One-tap "Delete everything" reset
-• Everything is stored on your device. If Android's Auto Backup is on, a snapshot of your places is included in your device backup and offered back after a reinstall.
+• Everything is stored on your device. If Auto Backup is on, a snapshot of your places goes into your device backup and is offered after a reinstall.
 
 LANGUAGES AND LOOK
 • English, Deutsch, Русский

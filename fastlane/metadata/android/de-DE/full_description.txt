@@ -3,21 +3,24 @@ Beyond Borders ist ein Reisetracker und eine Karte besuchter Länder mit Visa-Ch
 Tippst du auf Dänemark, bekommst du nur Dänemark: Grönland, Französisch-Guayana und andere Gebiete sind getrennte Orte, nichts wird versehentlich mitgewählt.
 
 REISEKARTE
-• Länder-Tracker mit 252 Orten auf einer Weltkarte: zum Auswählen antippen, jeden Ort als Besucht, Gelebt oder Wunsch markieren
-• Länderkarte nach oben wischen: Status, Visa-Antwort, Reisehinweise und Reisefakten
-• Schnell eintragen: Hake die 15 meistbesuchten Länder auf einmal ab
-• Regionen-Heatmap: wo du noch am meisten vor dir hast
+• Länder-Tracker mit 252 Orten auf einer Weltkarte: antippen, Orte als Besucht, Gelebt oder Wunsch markieren
+• Länderkarte hochwischen: Status, Visa-Antwort, Hinweise, Reisefakten
+• Schnell eintragen: 15 meistbesuchte Länder abhaken
+• Regionen-Heatmap: wo noch am meisten offen ist
 
 VISA-LENS
-• Sieh, wohin dein Reisepass dich bringt (fast 200 Pässe)
-• Karte nach Einreisebestimmung einfärben: visumfrei, Reisegenehmigung, Visum bei Ankunft, eVisum, Visum erforderlich, Bestimmungen prüfen
+• Sieh, wohin dein Pass dich bringt (fast 200 Pässe)
+• Karte nach Einreisebestimmung einfärben: visumfrei, Genehmigung, bei Ankunft, eVisum, Visum nötig, Bestimmungen prüfen
 • Mit zwei Reisepässen gilt die einfachere Antwort
-• Füge den Reisepass einer Reisebegleitung hinzu und sieh, wohin ihr beide reisen könnt: Es gilt die strengere Antwort
+• Reisepass einer Begleitung hinzufügen: Es gilt die strengere Antwort
 • Reisehinweise des US-Außenministeriums, des britischen FCDO und des Auswärtigen Amts nebeneinander
+• Passstärke-Rangliste, dazu der beste zweite Pass
+• Passgültigkeits-Regel je Ziel, mit Warnung bei frühem Ablauf
+• Nächste Reise: Wunschliste pro Monat nach Visum, Hinweis, Wetter
 • Visa-Antworten gelten pro Reisepass, nur für Staatsangehörige (ohne Aufenthaltstitel, EU/Schengen-Familienregeln). Momentaufnahme, keine Rechtsberatung: bei der offiziellen Stelle prüfen.
 
 REISEFAKTEN ZU JEDEM LAND
-• Wetter: Temperatur und Niederschlag je Monat, für 64 Länder nach Region, metrisch oder imperial
+• Wetter: Temperatur und Regen je Monat nach Klimazone für 64 Länder, beste Monate, metrisch oder imperial
 • Impfhinweise in Stufen, verglichen mit den Impfungen, die du in den Einstellungen abhakst (die Haken bleiben auf deinem Gerät, nicht im Backup)
 • Link zum offiziellen Einreiseportal für 45 Reiseziele
 • Notrufnummern, Steckertypen, Währung, Sprachen, Zeitzone mit Ortszeit, Fahrtrichtung, Vorwahl, Feiertage
@@ -41,7 +44,7 @@ MEHR
 DEINE DATEN BLEIBEN DEINE
 • Verlauf als JSON exportieren und importieren
 • "Alles löschen" setzt mit einem Fingertipp zurück
-• Alles wird auf deinem Gerät gespeichert. Bei aktivem Android-Auto-Backup ist eine Momentaufnahme deiner Orte im Geräte-Backup enthalten und wird nach einer Neuinstallation angeboten.
+• Alles wird auf deinem Gerät gespeichert. Bei aktivem Auto-Backup liegt eine Momentaufnahme deiner Orte im Geräte-Backup und wird nach einer Neuinstallation angeboten.
 
 SPRACHEN UND DESIGN
 • English, Deutsch, Русский
