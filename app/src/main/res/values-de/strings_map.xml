@@ -128,7 +128,7 @@
     <string name="widget_cfg_add">Widget hinzufügen</string>
     <string name="map_quick_add">Schnell eintragen</string>
 
-    <string name="map_partner_mode">Reisebegleitung</string>
+    <string name="map_partner_mode">Partner-Modus</string>
     <string name="map_partner_state_on">An</string>
     <string name="map_partner_state_off">Aus</string>
     <string name="map_legend_partner">Wohin ihr beide könnt</string>
