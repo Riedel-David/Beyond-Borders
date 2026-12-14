@@ -1,0 +1,7 @@
+- Next trip: pick a month, see your wishlist ranked by visa, advisory and weather.
+- Passport strength: full ranking, and the second passport that opens the most countries.
+- Visa answers show the passport-validity rule and warn if yours expires too early.
+- Weather by climate zone, with best months.
+- One-tap status on the map and in the passport list.
+- Plugs for Brazil and South Africa.
+- Languages: English, Deutsch, Русский. Français, Español, Português, Українська removed.

@@ -1,0 +1,7 @@
+- Nächste Reise: Monat wählen, Wunschliste nach Visum, Reisehinweis und Wetter sortiert.
+- Passstärke: volle Rangliste, dazu der zweite Pass mit den meisten neuen Ländern.
+- Visa-Antworten zeigen die Passgültigkeits-Regel und warnen bei zu früh ablaufendem Pass.
+- Wetter nach Klimazone, beste Monate.
+- Status mit einem Tipp auf Karte und in der Pass-Liste.
+- Steckertypen für Brasilien und Südafrika.
+- Nur noch English, Deutsch, Русский (Français, Español, Português, Українська weg).
