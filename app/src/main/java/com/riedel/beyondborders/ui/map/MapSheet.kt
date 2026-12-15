@@ -92,6 +92,7 @@ import com.riedel.beyondborders.ui.MAX_CONTENT_WIDTH_DP
 import com.riedel.beyondborders.ui.passport.AdvisorySection
 import com.riedel.beyondborders.ui.passport.VisaDetail
 import com.riedel.beyondborders.ui.passport.visaAsOfNotice
+import com.riedel.beyondborders.ui.LocalSheetPanel
 import com.riedel.beyondborders.ui.SheetSection
 import com.riedel.beyondborders.ui.SheetState
 import com.riedel.beyondborders.ui.BasicsBlock
@@ -535,11 +536,12 @@ internal fun SelectedPlaceCard(
                     .padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
             ) {
               Column(Modifier.weight(1f, fill = false).verticalScroll(bodyScroll)) {
+                CompositionLocalProvider(LocalSheetPanel provides true) {
                 sections.forEach { id ->
                     if (pinned && id == SheetSectionId.STATUS) return@forEach
                     when (id) {
                         SheetSectionId.VISA -> VisaBlock(open)
-                        SheetSectionId.ADVISORY -> AdvisorySection(place.code)
+                        SheetSectionId.ADVISORY -> AdvisorySection(place.code, showAsOf = false)
                         SheetSectionId.STATUS -> StatusChips()
                         SheetSectionId.VACCINES -> sheetInfo.vaccines?.let { VaccineSection(it, vaccines) }
                         SheetSectionId.WEATHER -> sheetInfo.weather?.let { WeatherBlock(it, place.code, unitSystem) { picked -> regionPicked = picked } }
@@ -553,6 +555,7 @@ internal fun SelectedPlaceCard(
                         SheetSectionId.HOLIDAYS -> sheetInfo.holidays?.let { HolidaysBlock(it, place.code) }
                         SheetSectionId.FOOTER -> FooterBlock(SheetSectionId.ADVISORY in sections)
                     }
+                }
                 }
               }
                 if (pinned) StatusChips()

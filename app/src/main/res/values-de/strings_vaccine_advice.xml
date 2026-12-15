@@ -7,7 +7,6 @@
     <string name="vaccine_adv_tier_required">Impfnachweis kann verlangt werden</string>
     <string name="vaccine_adv_tier_most">Für die meisten Reisenden empfohlen</string>
     <string name="vaccine_adv_tier_some">Zu erwägen, je nach Reise</string>
-    <string name="vaccine_adv_required_hint">z. B. Gelbfieber-Nachweis bei Einreise aus einem Risikoland; Nachweise für Polio und Meningokokken können bei der Ausreise oder für Pilger gelten</string>
     <string name="vaccine_adv_note_yellow_fever">Bei Einreise aus einem Gelbfieber-Risikoland</string>
     <string name="vaccine_adv_note_other">Ein Impfnachweis kann verlangt werden, siehe die offizielle Seite</string>
     <string name="vaccine_adv_regional">Empfehlung je nach Region verschieden</string>

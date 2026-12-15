@@ -2,16 +2,21 @@ package com.riedel.beyondborders.ui
 
 import androidx.annotation.StringRes
 import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -55,14 +60,33 @@ internal fun sheetStateFor(
 }
 
 /**
+ * Whether the sections below sit on a neutral panel. The country sheet turns it on for its stack,
+ * so every section there is panelled without each call site saying so; the same sections shown
+ * elsewhere (the passport list's advisory) keep their plain look.
+ */
+internal val LocalSheetPanel = compositionLocalOf { false }
+
+/**
+ * Behind each panel: near-black with a hint of the flag showing through at the rim of its alpha.
+ * Dark enough that the fixed badge palettes (advisoryPalette, vaccineChipColors) are judged against
+ * this and not against whatever colour the flag is: a red pill on a red flag has no edge, on this it does.
+ */
+internal val SHEET_PANEL_COLOR = Color(0xD912161B)
+
+/** The gap between two panels, and the panel's own padding. */
+private val SHEET_PANEL_GAP = 12.dp
+
+/**
  * One block of the expanded country sheet: a heading with its one-line answer, the content, and
- * a single source line for the as-of date and the "check the official source" wording that used
- * to be repeated under every block.
+ * the stale note when the data is old. The "check the official source" wording and the as-of dates
+ * live once in the sheet's footer rather than under every block.
  *
- * TalkBack gets the title and summary as one heading stop and the age note plus source line as
- * one stop; the content slot keeps its own semantics (it holds links). A size change animates,
- * so a block that arrives late eases the sheet's height rather than snapping it, and [loadingHeight]
- * holds its place until then. Nothing here is gated on a measured value.
+ * On the country sheet ([LocalSheetPanel]) the block is a rounded panel, so where one ends and the
+ * next starts is clear and the badges inside are read against the panel, not the flag. TalkBack gets
+ * the title and summary as one heading stop and the age note as one stop; the content slot keeps its
+ * own semantics (it holds links). A size change animates, so a block that arrives late eases the
+ * sheet's height rather than snapping it, and [loadingHeight] holds its place until then. Nothing
+ * here is gated on a measured value.
  */
 @Composable
 internal fun SheetSection(
@@ -70,12 +94,19 @@ internal fun SheetSection(
     state: SheetState,
     modifier: Modifier = Modifier,
     summary: String? = null,
-    sourceLine: String? = null,
     loadingHeight: Dp = 0.dp,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val panel = LocalSheetPanel.current
+    val frame = if (panel) {
+        Modifier
+            .padding(top = SHEET_PANEL_GAP)
+            .clip(RoundedCornerShape(12.dp))
+            .background(SHEET_PANEL_COLOR)
+            .padding(SHEET_PANEL_GAP)
+    } else Modifier.padding(top = 8.dp)
     Column(
-        modifier.fillMaxWidth().padding(top = 8.dp).animateContentSize(),
+        modifier.fillMaxWidth().then(frame).animateContentSize(),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Column(Modifier.semantics(mergeDescendants = true) { heading() }) {
@@ -99,10 +130,9 @@ internal fun SheetSection(
             SheetState.Available, is SheetState.Stale -> {
                 content()
                 val note = (state as? SheetState.Stale)?.note?.let { stringResource(it) }
-                if (note != null || sourceLine != null) {
-                    // Newlines inside one Text keep it a single TalkBack stop.
+                if (note != null) {
                     Text(
-                        listOfNotNull(sourceLine, note).joinToString("\n"),
+                        note,
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 2.dp),

@@ -1,6 +1,7 @@
 package com.riedel.beyondborders.ui.passport
 
 import com.riedel.beyondborders.R
+import com.riedel.beyondborders.data.advisory.AdvisoryEntry
 import com.riedel.beyondborders.data.advisory.Agreement
 import java.util.Locale
 import org.junit.Assert.assertNull
@@ -155,5 +156,34 @@ class AdvisorySectionTest {
         val own = ownPassportCodes("de", null, listOf("Fr"))
         assertEquals(false, showsAdvisory("DE", own))
         assertEquals(false, showsAdvisory("fr", own))
+    }
+
+    private fun entry(stance: Int) = AdvisoryEntry(stance, "x", "2026-12-01", "https://example.org")
+
+    @Test
+    fun `the rows open on their own when any source says do not travel`() {
+        assertEquals(true, advisoryAutoOpen(mapOf("US" to entry(1), "DE" to entry(3))))
+        assertEquals(true, advisoryAutoOpen(mapOf("UK" to entry(3))))
+    }
+
+    @Test
+    fun `the rows stay closed below stance 3 and for a place with no entries`() {
+        assertEquals(false, advisoryAutoOpen(mapOf("US" to entry(0), "UK" to entry(1), "DE" to entry(2))))
+        assertEquals(false, advisoryAutoOpen(emptyMap()))
+    }
+
+    @Test
+    fun `a place with no data from any source has no toggle and one with some data has`() {
+        assertEquals(false, advisoryHasDetails(Agreement(withData = 0, against = 0)))
+        assertEquals(true, advisoryHasDetails(Agreement(withData = 1, against = 0)))
+    }
+
+    @Test
+    fun `each stance has its own short chip label and an unknown one points at the details`() {
+        val ids = (0..3).map { advisoryChipLabelRes(it) }
+        assertEquals(4, ids.toSet().size)
+        assertEquals(R.string.advisory_chip_level_unknown, advisoryChipLabelRes(7))
+        assertEquals(R.string.advisory_chip_level_unknown, advisoryChipLabelRes(-1))
+        assertNotEquals(R.string.advisory_chip_level_unknown, ids.first())
     }
 }
