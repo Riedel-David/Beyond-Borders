@@ -263,7 +263,8 @@ jobs:
         run: |
           changed="$(python3 -I tools/advisory/data_pr.py changed "$RUNNER_TEMP/main-advisory.json" app/src/main/assets/advisory.json)"
           # The build may also have added auto-allowed hashes to de_reviewed.json; a week with only those still
-          # opens a PR so they are reviewed, and a stale data PR is not closed over them.
+          # opens a PR so they are reviewed, and a stale data PR is not closed over them. (German reason
+          # paragraphs are judged by a stateless rule and add no hashes.)
           if [ -n "$(git status --porcelain tools/advisory/de_reviewed.json)" ]; then
             changed=true
           fi
