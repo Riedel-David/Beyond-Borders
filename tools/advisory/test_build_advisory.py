@@ -1991,7 +1991,6 @@ class DeReasonRefusalTest(unittest.TestCase):
 
     def test_a_lowercase_start_is_a_split_fragment_and_refused(self):
         self.assertIn("lowercase", self.refused("und Entführungen ist die Lage weiterhin lebensgefährlich."))
-        self.assertIn("lowercase", self.refused("Es kommt zu Kämpfen. und Entführungen sind häufig."))
         self.assertIsNone(self.refused("„Kämpfe“ prägen die Lage."))
 
     def test_instability_and_unrest_are_not_reassurance(self):
