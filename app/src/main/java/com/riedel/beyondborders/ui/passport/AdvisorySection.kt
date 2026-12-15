@@ -19,6 +19,8 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.materialIcon
+import androidx.compose.material.icons.materialPath
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -120,11 +122,13 @@ internal fun AdvisorySection(countryCode: String, modifier: Modifier = Modifier,
         outdated = R.string.advisory_outdated_soft,
         veryOutdated = R.string.advisory_outdated_strong,
     )
-    // Closed by default, open from the start when a source says do not travel. Not persisted: a
-    // fresh look at a place starts from the same rule, and it is keyed on the place so a sheet
-    // reused for the next country does not keep the last one's choice.
+    // Closed by default, open when a source says do not travel. Not persisted: a fresh look at a
+    // place starts from the same rule. The user's own toggle, once made, wins over the rule, so a
+    // data refresh that changes the rule never undoes it; keyed on the place so a sheet reused for
+    // the next country does not keep the last one's choice.
     val autoOpen = advisoryAutoOpen(entries)
-    var expanded by remember(countryCode, autoOpen) { mutableStateOf(autoOpen) }
+    var toggled by remember(countryCode) { mutableStateOf<Boolean?>(null) }
+    val expanded = toggled ?: autoOpen
     SheetSection(
         title,
         state,
@@ -134,7 +138,7 @@ internal fun AdvisorySection(countryCode: String, modifier: Modifier = Modifier,
     ) {
         AdvisoryChips(advisory, entries)
         if (advisoryHasDetails(agreement)) {
-            AdvisoryToggle(expanded) { expanded = !expanded }
+            AdvisoryToggle(expanded) { toggled = !expanded }
             if (expanded) {
                 ADVISORY_SOURCES.forEach { key ->
                     AdvisoryRow(key, advisory.sourceLabels[key] ?: key, entries[key])
@@ -176,9 +180,10 @@ private val ADVISORY_CHIP_GAP = 4.dp
 /**
  * What the collapsed block holds under its title while the data is read: one chip row, the gap
  * and the toggle, 80 dp, all from the constants above so nothing is measured. The title and the
- * panel padding belong to the section itself, so a late arrival (one chip row and the toggle
- * come in at the same height) does not move the sheet. A place with no data at all has no toggle
- * and settles 52 dp shorter; a second chip row at a large font scale adds about a chip.
+ * panel padding belong to the section itself. A late arrival with data (one chip row and the
+ * toggle) settles at this height; a place with no data at all has no toggle, so it settles 52 dp
+ * shorter and the sheet does move by that much. A second chip row at a large font scale adds
+ * about a chip.
  */
 private val ADVISORY_RESERVED_HEIGHT = ADVISORY_CHIP_HEIGHT + ADVISORY_CHIP_GAP + ADVISORY_TOGGLE_HEIGHT
 
@@ -217,7 +222,12 @@ private fun AdvisoryChip(key: String, source: String, entry: AdvisoryEntry?) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Icon(advisoryIcon(tone), contentDescription = null, tint = content, modifier = Modifier.size(14.dp))
+        Icon(
+            if (entry == null) NoDataIcon else advisoryIcon(tone),
+            contentDescription = null,
+            tint = content,
+            modifier = Modifier.size(14.dp),
+        )
         Text(
             buildAnnotatedString {
                 withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(key) }
@@ -376,6 +386,11 @@ internal fun advisoryChipLabelRes(stance: Int): Int = when (stance) {
     2 -> R.string.advisory_chip_level_2
     3 -> R.string.advisory_chip_level_3
     else -> R.string.advisory_chip_level_unknown
+}
+
+/** A plain dash for "no data": the core icon set has none, and every tone icon already means something. */
+private val NoDataIcon: ImageVector = materialIcon(name = "NoData") {
+    materialPath { moveTo(5f, 11f); horizontalLineTo(19f); verticalLineToRelative(2f); horizontalLineTo(5f); close() }
 }
 
 /** A mark per tone besides its colour: outlined info (no flag), filled info, warning triangle, cross. */

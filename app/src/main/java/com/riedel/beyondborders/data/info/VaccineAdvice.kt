@@ -105,10 +105,3 @@ fun vaccineSummary(advice: VaccineAdvice, ticked: Set<VaccineId>): VaccineSummar
     if (recommended.isEmpty()) return null
     return VaccineSummary(recommended.count { it in ticked }, recommended.size)
 }
-
-/**
- * The generic certificate line (yellow fever, polio and meningococcal examples) is shown unless yellow fever is
- * the only certificate vaccine: its own row already says exactly when the certificate applies.
- */
-fun showsGenericCertificateHint(advice: VaccineAdvice): Boolean =
-    advice.place.required.any { it != VaccineId.YELLOW_FEVER }
