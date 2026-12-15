@@ -94,7 +94,7 @@
     <string name="settings_visa_title">Визы и рекомендации</string>
     <string name="settings_visa_detail">Загружает небольшие публичные файлы с GitHub; ничего о тебе не отправляется. Переключатель задаёт еженедельную автоматическую проверку (только в сети без ограничений трафика). «Проверить сейчас» всегда обновляет всё, при любом соединении.</string>
     <string name="settings_visa_checking">Проверка…</string>
-    <string name="settings_visa_result_current">Всё уже актуально.</string>
+    <string name="settings_visa_result_current">Визовые требования уже актуальны.</string>
     <string name="settings_visa_result_updated">Данные обновлены.</string>
     <string name="settings_visa_result_offline">Не удалось связаться с сервером. Проверь подключение.</string>
     <string name="settings_visa_result_unavailable">Обновление сейчас недоступно.</string>
@@ -104,6 +104,7 @@
     <string name="settings_visa_advisory_as_of_old">Рекомендации для путешественников: данные на %1$s (больше месяца)</string>
     <string name="settings_visa_advisory_as_of_very_old">Рекомендации для путешественников: данные на %1$s (устарели)</string>
     <string name="settings_advisory_result_current">Рекомендации для путешественников уже актуальны.</string>
+    <string name="settings_check_result_all_current">Всё актуально.</string>
     <string name="settings_advisory_result_not_published">Обновления рекомендаций пока нет.</string>
     <string name="settings_advisory_result_updated">Рекомендации для путешественников обновлены.</string>
     <string name="settings_advisory_result_failed">Не удалось обновить рекомендации для путешественников.</string>

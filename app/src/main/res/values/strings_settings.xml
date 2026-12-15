@@ -92,7 +92,7 @@
     <string name="settings_visa_title">Visa &amp; travel advice</string>
     <string name="settings_visa_detail">Downloads small public files from GitHub; nothing about you is sent. The switch sets the weekly automatic check (unmetered network only). Check now always updates everything, on any connection.</string>
     <string name="settings_visa_checking">Checking…</string>
-    <string name="settings_visa_result_current">Everything is already up to date.</string>
+    <string name="settings_visa_result_current">Visa requirements are already up to date.</string>
     <string name="settings_visa_result_updated">Data updated.</string>
     <string name="settings_visa_result_offline">Couldn\'t reach the server. Check your connection.</string>
     <string name="settings_visa_result_unavailable">Update unavailable right now.</string>
@@ -102,6 +102,7 @@
     <string name="settings_visa_advisory_as_of_old">Travel advisories: data from %1$s (over a month old)</string>
     <string name="settings_visa_advisory_as_of_very_old">Travel advisories: data from %1$s (out of date)</string>
     <string name="settings_advisory_result_current">Travel advisories are already up to date.</string>
+    <string name="settings_check_result_all_current">Everything is up to date.</string>
     <string name="settings_advisory_result_not_published">No advisory update published yet.</string>
     <string name="settings_advisory_result_updated">Travel advisories updated.</string>
     <string name="settings_advisory_result_failed">Couldn\'t refresh travel advisories.</string>
