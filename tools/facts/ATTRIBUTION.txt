@@ -12,7 +12,7 @@ Unicode CLDR (currencyData.json; https://github.com/unicode-org/cldr-json)
 
 Wikidata (https://www.wikidata.org; properties P2853, P1622 via query.wikidata.org)
   CC0 1.0 Universal: no attribution required, given here anyway. Community edited: every run is compared
-  with the published file and a change to a plug type is held for human review.
+  with the published file and a change to a plug type or driving side is held for human review.
 
 Plug types for Brazil and South Africa (IEC World Plugs list, https://www.iec.ch/world-plugs; ABNT NBR 14136,
 SANS 164-1/164-2). Wikidata cannot give these two, so build_facts.py carries a fixed table (PLUG_OVERRIDES),

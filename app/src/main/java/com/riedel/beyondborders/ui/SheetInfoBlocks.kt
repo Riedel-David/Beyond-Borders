@@ -57,7 +57,6 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.riedel.beyondborders.R
 import com.riedel.beyondborders.data.info.BestMonths
 import com.riedel.beyondborders.data.info.NoComfortReason
@@ -327,13 +326,20 @@ internal fun PlugsBlock(plugs: List<String>, hint: PlugHint?) {
                     Modifier.widthIn(min = 40.dp).clearAndSetSemantics { contentDescription = desc },
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    plugIcon(letter)?.let {
+                    val icon = plugIcon(letter)
+                    if (icon != null) {
                         Box {
-                            Icon(painterResource(it), contentDescription = null, modifier = Modifier.size(32.dp), tint = MaterialTheme.colorScheme.onSurface)
+                            Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(32.dp), tint = MaterialTheme.colorScheme.onSurface)
                             if (letter in flagged) PlugFlag(Modifier.align(Alignment.BottomEnd))
                         }
+                        Text(letter, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                    } else {
+                        // A letter without an icon (type O) still gets the badge, so the sighted view agrees with the TalkBack text.
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(letter, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                            if (letter in flagged) PlugFlag(Modifier)
+                        }
                     }
-                    Text(letter, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
                 }
             }
         }

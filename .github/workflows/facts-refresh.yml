@@ -10,7 +10,7 @@ name: Facts data refresh
 # older open one, and arms auto-merge (tools/ci/enable_auto_merge.sh) unless the PR looks unusual. Merging
 # does NOT release anything. Nothing is published to Pages: the app only reads the bundled copy.
 #
-# The review gate (tools/facts/gate.py): a changed or removed plug type, more than five
+# The review gate (tools/facts/gate.py): a changed or removed plug type or driving side, more than five
 # countries with a changed Wikidata value, a coverage drop of more than three in a field, a currency missing
 # from ISO 4217, or no previous file at all makes the build exit 3. The file is still written and the PR still
 # opens, but the build leaves a hold marker and the PR is held for a human. A source that is unreachable or
