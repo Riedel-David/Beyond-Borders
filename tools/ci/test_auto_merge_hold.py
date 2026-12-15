@@ -188,9 +188,58 @@ class SidecarBaseline(unittest.TestCase):
         b = _rec_baseline([self.GM])
         self.assertIn("new", h.advisory_hold("1 change(s)", [self.GM, dict(self.GM, code="GR")], "", b))
 
-    def test_a_changed_hash_for_the_same_code_counts_as_new(self):
+    def test_a_reworded_sentence_for_an_already_withheld_country_does_not_hold(self):
         b = _rec_baseline([self.GM])
-        self.assertIn("new", h.advisory_hold("1 change(s)", [dict(self.GM, sha="b" * 40)], "", b))
+        self.assertIsNone(h.advisory_hold("1 change(s)", [dict(self.GM, sha="b" * 40)], "", b))
+
+    def test_withheld_to_sibling_and_sibling_to_withheld_hold(self):
+        sib = dict(self.GM, siblingPublished=True)
+        self.assertIn("new", h.advisory_hold("1 change(s)", [dict(sib, sha="b" * 40)], "", _rec_baseline([self.GM])))
+        self.assertIn("new", h.advisory_hold("1 change(s)", [dict(self.GM, sha="b" * 40)], "", _rec_baseline([sib])))
+        # a reworded sibling sentence stands behind a published German entry, so it is seen
+        self.assertIn("new", h.advisory_hold("1 change(s)", [dict(sib, sha="b" * 40)], "", _rec_baseline([sib])))
+        self.assertIsNone(h.advisory_hold("1 change(s)", [sib], "", _rec_baseline([sib])))
+
+    def test_a_second_distinct_sentence_for_a_known_code_holds(self):
+        b = _rec_baseline([self.GM])
+        two = [dict(self.GM, sha="b" * 40), dict(self.GM, sha="c" * 40)]
+        self.assertIn("new", h.advisory_hold("1 change(s)", two, "", b))
+        self.assertIn("new", h.advisory_hold("1 change(s)", [self.GM, dict(self.GM, sha="c" * 40)], "", b))
+
+    def test_two_baseline_sentences_both_reworded_do_not_hold(self):
+        b = _rec_baseline([self.GM, dict(self.GM, sha="d" * 40)])
+        two = [dict(self.GM, sha="b" * 40), dict(self.GM, sha="c" * 40)]
+        self.assertIsNone(h.advisory_hold("1 change(s)", two, "", b))
+
+    def test_a_hashless_record_needs_an_exact_match_on_either_side(self):
+        hashless = dict(self.GM, sha="", sentence="no page text")
+        self.assertIn("new", h.advisory_hold("1 change(s)", [hashless], "", _rec_baseline([self.GM])))
+        self.assertIn("new", h.advisory_hold("1 change(s)", [dict(self.GM, sha="b" * 40)], "", _rec_baseline([hashless])))
+        self.assertIsNone(h.advisory_hold("1 change(s)", [hashless], "", _rec_baseline([hashless])))
+
+    def test_the_pr_body_tags_match_what_the_hold_decided(self):
+        b = _rec_baseline([self.GM])
+        two = [dict(self.GM, sha="b" * 40), dict(self.GM, sha="c" * 40)]
+        text, _ = h.warning_report([], b, "2026-12-10", h.record_pairs(two))
+        self.assertEqual(text.count("- NEW:"), 2)
+
+    def test_a_country_joining_the_withheld_list_holds(self):
+        b = _rec_baseline([self.GM])
+        self.assertIn("new", h.advisory_hold("1 change(s)", [self.GM, dict(self.GM, code="GR", sha="c" * 40)], "", b))
+
+    def test_a_new_skipped_or_carried_record_still_holds(self):
+        b = _rec_baseline([self.GM, self.UK])
+        self.assertIn("new", h.advisory_hold("1 change(s)", [self.GM, dict(self.UK, code="Nowhere")], "", b))
+        carried = dict(self.UK, code="GM", carried=True)  # same code as a withheld one, different kind
+        self.assertIn("new", h.advisory_hold("1 change(s)", [self.GM, carried], "", b))
+
+    def test_a_reworded_sentence_keeps_the_long_standing_date_and_is_tagged_known(self):
+        b = _rec_baseline([self.GM], since="2026-10-01")
+        reworded = dict(self.GM, sha="b" * 40)
+        text, since = h.warning_report([], b, "2026-12-10", h.record_pairs([reworded]))
+        self.assertIn("long-standing, unchanged since 2026-10-01", text)
+        self.assertNotIn("- NEW:", text)
+        self.assertEqual(list(since.values()), ["2026-10-01"])
 
     def test_an_overdue_carry_always_holds(self):
         r = dict(self.GM, carriedForward=True, carryOverdue=True, previousStance=2, ageDays=40)

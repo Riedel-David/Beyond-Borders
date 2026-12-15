@@ -23,6 +23,7 @@ is written. A partial file would make the app show "no data" for a country that 
 import argparse
 import copy
 import datetime
+import difflib
 import hashlib
 import html
 import json
@@ -251,6 +252,65 @@ def resolve(name: str, index: dict, aliases: dict) -> list:
     return index.get(key, [])
 
 
+# Auto-mapping of a feed name that is in neither the alias table nor places.json. A wrong mapping would
+# publish another country's advisory, while a skipped row only shows "No data", so this is deliberately
+# narrow: one place within FUZZY_MIN of the name, nothing else within FUZZY_MARGIN of it, and none of the
+# words that tell sibling territories apart (Guinea / Papua New Guinea, Sudan / South Sudan, Congo / the
+# Democratic Republic of the Congo, Samoa / American Samoa, Dominica / the Dominican Republic) among the
+# words on which the two names differ. The 0.92 floor is measured, not picked: the closest two real
+# places in places.json score 0.897 (Falkland Islands / Aland Islands; Niger / Nigeria only 0.833), so two
+# different places never reach it, while for names of 12 or more letters it still admits one letter of typo.
+FUZZY_MIN = 0.92
+FUZZY_MARGIN = 0.05
+FUZZY_MIN_LEN = 10
+FUZZY_FILLER = {"the", "of", "and"}
+FUZZY_MARKERS = {"north", "south", "east", "west", "northern", "southern", "eastern", "western", "central",
+                 "new", "papua", "equatorial", "american", "democratic", "dem", "republic", "people", "peoples",
+                 "guinea", "sudan", "congo", "korea", "samoa", "dominica", "dominican", "niger", "nigeria",
+                 "saint", "st", "sint", "british", "french", "dutch", "united", "us", "upper", "lower",
+                 "greater", "little", "great", "ii", "iii", "virgin", "u", "s"}  # u, s: "U.S." as a token pair
+
+
+def _fuzzy_tokens(name: str) -> list:
+    return [t for t in norm(name).split() if t not in FUZZY_FILLER]
+
+
+def fuzzy_resolve(name: str, index: dict):
+    """(codes, matched place name) for an unmapped feed name, or ([], None). Only for use when resolve()
+    found nothing; see FUZZY_MIN for why it is this strict."""
+    mine = _fuzzy_tokens(name)
+    text = " ".join(mine)
+    if len(text) < FUZZY_MIN_LEN or any(c.isdigit() for c in text):
+        return [], None
+    scored = sorted(((difflib.SequenceMatcher(None, text, " ".join(_fuzzy_tokens(n))).ratio(), n)
+                     for n in index), reverse=True)
+    if not scored or scored[0][0] < FUZZY_MIN:
+        return [], None
+    best, place = scored[0]
+    if len(scored) > 1 and scored[1][0] > best - FUZZY_MARGIN:
+        return [], None
+    if len(index[place]) != 1 or (set(mine) ^ set(_fuzzy_tokens(place))) & FUZZY_MARKERS:
+        return [], None
+    return index[place], place
+
+
+def guess_codes(name: str, index: dict, source: str, table: str) -> list:
+    """The fuzzy fallback for a name nobody has mapped yet. Every guess is logged: the line is a build
+    warning, so the first week holds the data PR for a look and later weeks, the same line being known,
+    do not. Adding the name to `table` makes the guess permanent and silences the line. Callers run it
+    only for a row that is otherwise valid, so a row skipped anyway logs no guess."""
+    codes, place = fuzzy_resolve(name, index)
+    if codes:
+        warn(f"AUTO-MAPPED {source} name {name!r} to places.json {place!r} ({', '.join(codes)}); "
+             f"check it, then add it to {table} to make it permanent")
+    return codes
+
+
+def resolve_or_guess(name: str, index: dict, aliases: dict, source: str, table: str) -> list:
+    """resolve(), then guess_codes() when nothing matched."""
+    return resolve(name, index, aliases) or guess_codes(name, index, source, table)
+
+
 def iso_date(ts: str) -> str:
     m = re.match(r"\d{4}-\d{2}-\d{2}", ts) if isinstance(ts, str) else None
     if not m:
@@ -376,13 +436,11 @@ def parse_us(feed, index: dict, skipped: list = None) -> dict:
         name, _, label = title.rpartition(" - ")
         name = re.sub(r"\s+Travel Advisory$", "", name)
         m = re.match(r"Level ([1-4])\b", label)
-        codes = resolve(name, index, US_ALIASES)
+        codes = resolve(name, index, US_ALIASES)  # exact only here; the guess waits until the row is otherwise valid
         link = e.get("Link")
         why = None
         if not m:
             why = f"no 'Level 1-4' rating in {title!r}"
-        elif not codes:
-            why = "no ISO mapping, add the name to US_ALIASES"
         elif not isinstance(link, str) or not link:
             why = "entry has no Link"
         else:
@@ -390,6 +448,10 @@ def parse_us(feed, index: dict, skipped: list = None) -> dict:
                 updated = iso_date(e.get("Updated") or e.get("Published"))
             except BadDate as exc:
                 why = str(exc)
+        if not why and not codes:
+            codes = guess_codes(name, index, "US", "US_ALIASES")
+            if not codes:
+                why = "no ISO mapping, add the name to US_ALIASES"
         if why:
             skip(skipped, "US", name or title, why, codes)
             dead.update(codes)
@@ -485,25 +547,30 @@ def parse_uk(pages: dict, index: dict, skipped: list = None, dead_codes=(), carr
     out, dead = {}, set(dead_codes)
     for slug, page in sorted(pages.items()):
         if not isinstance(page, dict) or not isinstance(page.get("details") or {}, dict):
+            # exact only, never a guess: this page is skipped and kills its codes, so a wrong guess would
+            # drop another country's row
             codes = resolve(slug.replace("-", " "), index, UK_ALIASES)
             skip(skipped, "UK", slug, "page is not an object with details", codes, carryable=carry)
             dead.update(codes)
             continue
         d = page.get("details") or {}
         name = (d.get("country") or {}).get("name") or page.get("title", slug)
-        codes = resolve(name, index, UK_ALIASES)
+        codes = resolve(name, index, UK_ALIASES)  # exact only here; the guess waits until the row is otherwise valid
         flags = d.get("alert_status")
         why, carryable = None, False
         if not isinstance(flags, list):
             why = "page has no alert_status list"
-        elif not codes:
-            why = "no ISO mapping, add the name to UK_ALIASES"
         else:
             try:
                 stance = uk_stance(flags)  # an unknown flag could be a stronger warning: never guess a stance
                 updated = iso_date(page.get("public_updated_at") or d.get("updated_at"))
             except (UnknownFlag, BadDate) as exc:
-                why, carryable = str(exc), isinstance(exc, UnknownFlag)  # the other causes are the page's shape or our tables
+                # the other causes are the page's shape or our tables; a name without a mapping has nothing to carry
+                why, carryable = str(exc), isinstance(exc, UnknownFlag) and bool(codes)
+        if not why and not codes:
+            codes = guess_codes(name, index, "UK", "UK_ALIASES")
+            if not codes:
+                why = "no ISO mapping, add the name to UK_ALIASES"
         if why:
             skip(skipped, "UK", name, why, codes, carryable=carry and carryable)
             dead.update(codes)
