@@ -42,7 +42,6 @@ import com.riedel.beyondborders.R
 import com.riedel.beyondborders.data.info.VaccineAdvice
 import com.riedel.beyondborders.data.info.VaccineChip
 import com.riedel.beyondborders.data.info.VaccineTier
-import com.riedel.beyondborders.data.info.showsGenericCertificateHint
 import com.riedel.beyondborders.data.info.vaccineChips
 import com.riedel.beyondborders.data.info.vaccineSummary
 import com.riedel.beyondborders.settings.VaccineId
@@ -104,13 +103,6 @@ private fun VaccineBody(advice: VaccineAdvice, ticked: Set<VaccineId>) {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(tierText, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
                 if (tier == VaccineTier.REQUIRED) {
-                    if (showsGenericCertificateHint(advice)) {
-                        Text(
-                            stringResource(R.string.vaccine_adv_required_hint),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
                     inTier.forEach { chip ->
                         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             VaccineChipView(chip, tierText)
@@ -147,10 +139,13 @@ private fun VaccineChipView(chip: VaccineChip, tierText: String) {
     val (container, content) = vaccineChipColors(chip.tier, chip.ticked, dark)
     val name = stringResource(vaccineLabelRes(chip.id))
     val description = stringResource(if (chip.ticked) R.string.vaccine_adv_chip_ticked else R.string.vaccine_adv_chip_not_ticked, name, tierText)
+    val shape = RoundedCornerShape(8.dp)
     Row(
         Modifier
-            .clip(RoundedCornerShape(8.dp))
+            .clip(shape)
             .background(container)
+            // A thin rim of the chip's own ink, so the fill has an edge on any panel behind it.
+            .border(1.dp, content.copy(alpha = 0.45f), shape)
             .padding(horizontal = 8.dp, vertical = 4.dp)
             .semantics(mergeDescendants = true) { contentDescription = description },
         verticalAlignment = Alignment.CenterVertically,

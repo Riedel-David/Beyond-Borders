@@ -1,13 +1,28 @@
 package com.riedel.beyondborders.ui.passport
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Dangerous
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.materialIcon
+import androidx.compose.material.icons.materialPath
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -20,20 +35,26 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.intl.LocaleList
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.riedel.beyondborders.BeyondBordersApp
@@ -54,8 +75,13 @@ import java.time.format.FormatStyle
 import java.util.Locale
 
 /**
- * What the three governments say about one place, side by side. There is no blended number
- * and no "safe" colour: stance 0 is a neutral grey, the colour only escalates from there.
+ * What the three governments say about one place, side by side: three compact chips (source,
+ * level) that are always shown, and the full rows (label, notes, tags) behind a toggle. The chips
+ * replace the old always-open rows; the sheet stays short and the rows are one tap away, always
+ * closed to start with (a preview note under the chips carries the warning). There is no blended number
+ * and no "safe" colour: stance 0 is a neutral grey, the colour only escalates from there, and a
+ * source without data is an outlined chip, never a calm one.
+ * [showAsOf] adds one "Data as of" line, for the passport list, which has no sheet footer to carry it.
  * Looked up by the place's own ISO code and nothing else, so a territory shows what the data
  * has for that exact code (usually nothing), never its sovereign's rating.
  *
@@ -64,7 +90,7 @@ import java.util.Locale
  * data simply does not cover, which says "no data".
  */
 @Composable
-internal fun AdvisorySection(countryCode: String, modifier: Modifier = Modifier) {
+internal fun AdvisorySection(countryCode: String, modifier: Modifier = Modifier, showAsOf: Boolean = true) {
     val repo = (LocalContext.current.applicationContext as? BeyondBordersApp)?.container?.advisory
     val title = stringResource(R.string.advisory_title)
     if (repo == null) {
@@ -98,21 +124,36 @@ internal fun AdvisorySection(countryCode: String, modifier: Modifier = Modifier)
         outdated = R.string.advisory_outdated_soft,
         veryOutdated = R.string.advisory_outdated_strong,
     )
+    // Always closed to start with: the chips and the preview note carry the warning, the rows are for
+    // the curious. Not persisted; keyed on the place so a sheet reused for the next country does not
+    // keep the last one's choice.
+    var expanded by remember(countryCode) { mutableStateOf(false) }
     SheetSection(
         title,
         state,
         modifier,
         summary = advisoryHeadline(agreement)?.let { (resId, args) -> stringResource(resId, *args) },
+        loadingHeight = ADVISORY_RESERVED_HEIGHT,
     ) {
-        if (agreement.withData in 1 until ADVISORY_SOURCES.size) {
+        AdvisoryChips(advisory, entries)
+        // Only while collapsed: the open rows quote every note, so the preview would repeat itself.
+        if (!expanded) {
+            advisoryPreviewNote(entries)?.let { (key, note) -> AdvisoryPreview(key, note) }
+        }
+        if (advisoryHasDetails(agreement)) {
+            AdvisoryToggle(expanded) { expanded = !expanded }
+            if (expanded) {
+                ADVISORY_SOURCES.forEach { key ->
+                    AdvisoryRow(key, advisory.sourceLabels[key] ?: key, entries[key])
+                }
+            }
+        }
+        if (showAsOf) {
             Text(
-                stringResource(R.string.advisory_partial_data, agreement.withData, ADVISORY_SOURCES.size),
-                style = MaterialTheme.typography.bodySmall,
+                stringResource(R.string.advisory_as_of, formatAdvisoryDate(asOf, locale)),
+                style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-        }
-        ADVISORY_SOURCES.forEach { key ->
-            AdvisoryRow(key, advisory.sourceLabels[key] ?: key, entries[key], locale)
         }
     }
 }
@@ -132,13 +173,137 @@ internal fun rememberAdvisoryAsOfDay(enabled: Boolean): LocalDate? {
 }
 
 /**
- * Three source rows of about 64 dp (name 16, badge 24, date 16, gap above 8), 192 dp, plus about 24 dp for the section
- * title, held while the data is read so a late arrival eases the sheet instead of jumping it.
+ * A chip's minimum height: the source line and one level line (the 16 dp line height of
+ * `labelMedium` each) between [ADVISORY_CHIP_PADDING_V] above and below, 6 + 16 + 16 + 6. A level
+ * word that wraps, or a large font scale, makes all three chips taller together.
  */
-private val ADVISORY_RESERVED_HEIGHT = 216.dp
+private val ADVISORY_CHIP_HEIGHT = 44.dp
+
+private val ADVISORY_CHIP_PADDING_V = 6.dp
+
+/** The toggle's touch target: the 48 dp minimum. */
+private val ADVISORY_TOGGLE_HEIGHT = 48.dp
+
+private val ADVISORY_CHIP_GAP = 4.dp
+
+/**
+ * What the collapsed block holds under its title while the data is read: one chip row, the gap
+ * and the toggle, 96 dp (44 + 4 + 48), all from the constants above so nothing is measured. The
+ * title and the panel padding belong to the section itself. A late arrival with data settles at
+ * this height when no level word wraps; a place with no data at all has no toggle, so it settles
+ * 52 dp shorter and the sheet does move by that much. A wrapped level word adds one text line
+ * (about 16 dp) to the row. The collapsed preview note (see [advisoryPreviewNote]) is full,
+ * uncut text of any length, so the settled height varies by its line count and cannot be reserved
+ * from constants; the placeholder stays the preview-free height and the sheet may grow by the note.
+ */
+private val ADVISORY_RESERVED_HEIGHT = ADVISORY_CHIP_HEIGHT + ADVISORY_CHIP_GAP + ADVISORY_TOGGLE_HEIGHT
+
+/** Always three equal cells side by side, whatever the words: a row never wraps into two. */
+@Composable
+private fun AdvisoryChips(advisory: AdvisoryData, entries: Map<String, AdvisoryEntry>) {
+    Row(
+        Modifier.fillMaxWidth().height(IntrinsicSize.Max),
+        horizontalArrangement = Arrangement.spacedBy(ADVISORY_CHIP_GAP),
+    ) {
+        ADVISORY_SOURCES.forEach { key ->
+            AdvisoryChip(key, advisory.sourceLabels[key] ?: key, entries[key], Modifier.weight(1f).fillMaxHeight())
+        }
+    }
+}
+
+/**
+ * Source, icon and short level in one chip: colour is never the only cue. A source without data is
+ * outlined with no fill, so it cannot be mistaken for the neutral grey of "no warning". The key and
+ * icon sit on the top line and the level word under it, so the longest words fit a third of the row.
+ */
+@Composable
+private fun AdvisoryChip(key: String, source: String, entry: AdvisoryEntry?, modifier: Modifier) {
+    val tone = advisoryTone(entry?.stance ?: 0)
+    val (container, content) = if (entry == null) {
+        Color.Transparent to MaterialTheme.colorScheme.onSurfaceVariant
+    } else advisoryColors(tone)
+    val level = stringResource(if (entry == null) R.string.advisory_no_data else advisoryChipLabelRes(entry.stance))
+    val description = stringResource(R.string.advisory_chip_desc, source, level)
+    val shape = RoundedCornerShape(8.dp)
+    Column(
+        modifier
+            .heightIn(min = ADVISORY_CHIP_HEIGHT)
+            .background(container, shape)
+            .border(1.dp, content.copy(alpha = if (entry == null) 0.5f else 0.45f), shape)
+            .padding(horizontal = 4.dp, vertical = ADVISORY_CHIP_PADDING_V)
+            .semantics(mergeDescendants = true) { contentDescription = description },
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Icon(
+                if (entry == null) NoDataIcon else advisoryIcon(tone),
+                contentDescription = null,
+                tint = content,
+                modifier = Modifier.size(14.dp),
+            )
+            Text(
+                key,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = content,
+            )
+        }
+        Text(
+            level,
+            style = MaterialTheme.typography.labelMedium,
+            color = content,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+/**
+ * The first note of the strongest source, shown under the chips while the rows are collapsed, so a
+ * regional warning is visible without a tap. Never truncated or ellipsized (no maxLines): the
+ * Auswärtiges Amt's terms forbid showing its text cut, so it wraps in full at any font scale.
+ * The source key is plain text and only the quoted sentence carries its language tag.
+ */
+@Composable
+private fun AdvisoryPreview(key: String, note: String) {
+    val quoted = quoteAdvisoryNote(key, note)
+    Text(
+        buildAnnotatedString {
+            append("$key: ")
+            withStyle(SpanStyle(localeList = sourceLocaleList(key))) { append(quoted) }
+        },
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+    )
+}
+
+/** The chevron-and-label row that opens the full rows; its state is spoken, not just drawn. */
+@Composable
+private fun AdvisoryToggle(expanded: Boolean, onToggle: () -> Unit) {
+    val label = stringResource(if (expanded) R.string.advisory_details_hide else R.string.advisory_details_show)
+    val state = stringResource(if (expanded) R.string.advisory_state_expanded else R.string.advisory_state_collapsed)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = ADVISORY_TOGGLE_HEIGHT)
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(role = Role.Button, onClick = onToggle)
+            .semantics { stateDescription = state },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
+        Icon(
+            Icons.Filled.KeyboardArrowDown,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.graphicsLayer { rotationZ = if (expanded) 180f else 0f },
+        )
+    }
+}
 
 @Composable
-private fun AdvisoryRow(key: String, source: String, entry: AdvisoryEntry?, locale: Locale) {
+private fun AdvisoryRow(key: String, source: String, entry: AdvisoryEntry?) {
     val uriHandler = LocalUriHandler.current
     val openLabel = stringResource(R.string.advisory_open_source_for, source)
     // One TalkBack stop per source (name, stance, notes, date). With an entry the whole block is the
@@ -165,22 +330,28 @@ private fun AdvisoryRow(key: String, source: String, entry: AdvisoryEntry?, loca
             Text(stringResource(R.string.advisory_no_data), style = MaterialTheme.typography.bodyMedium)
             return@Column
         }
-        val updatedText = stringResource(R.string.advisory_updated, formatAdvisoryDate(entry.updated, locale))
-        val (container, content) = advisoryColors(advisoryTone(entry.stance))
+        val tone = advisoryTone(entry.stance)
+        val (container, content) = advisoryColors(tone)
         val translated = advisoryLabelRes(entry.labelKey, entry.notes.isNotEmpty())?.let { stringResource(it) }
         Column(Modifier.semantics(mergeDescendants = true) {}) {
-            Text(
-                // The feed's own wording (US always; UK/DE only when no label key is known) is in the
-                // source's language, whatever the app's, so it is tagged for TalkBack's pronunciation.
-                if (translated != null) AnnotatedString(translated) else sourceLanguageText(key, entry.label),
-                style = MaterialTheme.typography.bodyMedium,
-                color = content,
-                modifier = Modifier
-                    .background(container, RoundedCornerShape(8.dp))
+            val pill = RoundedCornerShape(8.dp)
+            Row(
+                Modifier
+                    .background(container, pill)
+                    .border(1.dp, content.copy(alpha = 0.45f), pill)
                     .padding(horizontal = 8.dp, vertical = 2.dp),
-            )
-            // The entry's own day sits right under its label, so a calm label is never read without its age.
-            Text(updatedText, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Icon(advisoryIcon(tone), contentDescription = null, tint = content, modifier = Modifier.size(16.dp))
+                Text(
+                    // The feed's own wording (US always; UK/DE only when no label key is known) is in the
+                    // source's language, whatever the app's, so it is tagged for TalkBack's pronunciation.
+                    if (translated != null) AnnotatedString(translated) else sourceLanguageText(key, entry.label),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = content,
+                )
+            }
         }
         // A source's own sentences, quoted as published. The Auswärtiges Amt's are German in every
         // app locale and the US and UK ones English, so each is tagged with its own language for
@@ -239,6 +410,46 @@ internal const val GERMAN_SOURCE = "DE"
 /** German sentences in German quotes, English ones in English quotes. */
 internal fun quoteAdvisoryNote(sourceKey: String, note: String): String =
     if (sourceKey == GERMAN_SOURCE) "„$note“" else "“$note”"
+
+/**
+ * (source key, first note) of the entry with the highest stance that has any notes, ties going to
+ * US, UK, DE in that order; null when no entry has notes. Stance 0 qualifies (a German "advised
+ * against" sentence sits there). The note is returned exactly as published, never cut.
+ */
+internal fun advisoryPreviewNote(entries: Map<String, AdvisoryEntry>): Pair<String, String>? {
+    var best: Pair<String, AdvisoryEntry>? = null
+    for (key in ADVISORY_SOURCES) {
+        val e = entries[key] ?: continue
+        if (e.notes.isEmpty()) continue
+        if (best == null || e.stance > best.second.stance) best = key to e
+    }
+    return best?.let { (key, e) -> key to e.notes.first() }
+}
+
+/** The rows have something to show only when at least one source has data; all "No data" is not worth a toggle. */
+internal fun advisoryHasDetails(a: Agreement): Boolean = a.withData > 0
+
+/** The short level wording for a chip, by stance; an unknown stance points at the details rather than guessing. */
+internal fun advisoryChipLabelRes(stance: Int): Int = when (stance) {
+    0 -> R.string.advisory_chip_level_0
+    1 -> R.string.advisory_chip_level_1
+    2 -> R.string.advisory_chip_level_2
+    3 -> R.string.advisory_chip_level_3
+    else -> R.string.advisory_chip_level_unknown
+}
+
+/** A plain dash for "no data": the icon sets have no plain one, and every tone icon already means something. */
+private val NoDataIcon: ImageVector = materialIcon(name = "NoData") {
+    materialPath { moveTo(5f, 11f); horizontalLineTo(19f); verticalLineToRelative(2f); horizontalLineTo(5f); close() }
+}
+
+/** A mark per tone besides its colour: outlined info (no flag), filled info, warning triangle, danger octagon. */
+internal fun advisoryIcon(tone: AdvisoryTone): ImageVector = when (tone) {
+    AdvisoryTone.NEUTRAL -> Icons.Outlined.Info
+    AdvisoryTone.CAUTION -> Icons.Filled.Info
+    AdvisoryTone.WARNING -> Icons.Filled.Warning
+    AdvisoryTone.DANGER -> Icons.Filled.Dangerous
+}
 
 /**
  * The agreement line, or null when it should not be shown: with no data at all the "none" line,
