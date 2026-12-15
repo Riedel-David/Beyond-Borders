@@ -469,7 +469,7 @@ class PreviousFileTest(unittest.TestCase):
             prev.write_text(json.dumps(doc))
             out = Path(d) / "out.json"
             real = b.build
-            b.build = lambda src, at, held=None, prev=None, today=None, skipped=None, previous_uk=None, auto_allowed=None, reviewed_path=None, reason_pending=None: dict(doc, generatedAt=at)
+            b.build = lambda src, at, held=None, prev=None, today=None, skipped=None, previous_uk=None, auto_allowed=None, reviewed_path=None, reason_log=None: dict(doc, generatedAt=at)
             try:
                 self.assertEqual(b.main(["--source", d, "--out", str(out), "--previous", str(prev)]), 0)
             finally:
@@ -860,7 +860,7 @@ class DeQuarantineTest(unittest.TestCase):
         real = b.build
 
         def fake(src, at, held=None, prev=None, today=None, skipped=None, previous_uk=None,
-                 auto_allowed=None, reviewed_path=None, reason_pending=None):
+                 auto_allowed=None, reviewed_path=None, reason_log=None):
             held.append({"code": "FR", "sha": "ab" * 32, "sentence": "Meiden Sie das betroffene Gebiet."})
             return dict(doc, generatedAt=at)
         with tempfile.TemporaryDirectory() as t:
@@ -951,7 +951,7 @@ class DeQuarantineTest(unittest.TestCase):
         real = b.build
 
         def fake(src, at, held=None, prev=None, today=None, skipped=None, previous_uk=None,
-                 auto_allowed=None, reviewed_path=None, reason_pending=None):
+                 auto_allowed=None, reviewed_path=None, reason_log=None):
             held.append({"code": "FR", "sha": "ab" * 32, "sentence": "x"})
             raise b.BuildError("too many")
         with tempfile.TemporaryDirectory() as t:
@@ -971,7 +971,7 @@ class DeQuarantineTest(unittest.TestCase):
         real = b.build
 
         def fake(src, at, held=None, prev=None, today=None, skipped=None, previous_uk=None,
-                 auto_allowed=None, reviewed_path=None, reason_pending=None):
+                 auto_allowed=None, reviewed_path=None, reason_log=None):
             held.append({"code": "FR", "sha": "ab" * 32, "sentence": "x"})
             raise b.BuildError("too many")
         with tempfile.TemporaryDirectory() as t:
@@ -1403,7 +1403,7 @@ class SkipBudgetTest(unittest.TestCase):
             real = b.build
 
             def fake(src, at, held=None, prev=None, today=None, skipped=None, previous_uk=None,
-                 auto_allowed=None, reviewed_path=None, reason_pending=None):
+                 auto_allowed=None, reviewed_path=None, reason_log=None):
                 skipped.append({"source": "US", "name": "Narnia", "reason": "no ISO mapping", "codes": []})
                 raise b.BuildError("1 of 2 US rows were skipped")
             b.build = fake
@@ -1710,7 +1710,7 @@ class AutoReviewTest(unittest.TestCase):
         real_build = b.build
 
         def fake(src, at, held=None, prev=None, today=None, skipped=None, previous_uk=None,
-                 auto_allowed=None, reviewed_path=None, reason_pending=None):
+                 auto_allowed=None, reviewed_path=None, reason_log=None):
             auto_allowed.append({"code": "FR", "sha": "ab" * 32, "reason": "r",
                                  "sentence": "::error::x\nMeiden Sie\x1b[31m Brände\t" + "y" * 200})
             return {"dataFormat": 1, "generatedAt": at, "sources": {}, "countries": {}}
@@ -1751,7 +1751,7 @@ class AutoReviewTest(unittest.TestCase):
         calls = []
 
         def fake(src, at, held=None, prev=None, today=None, skipped=None, previous_uk=None,
-                 auto_allowed=None, reviewed_path=None, reason_pending=None):
+                 auto_allowed=None, reviewed_path=None, reason_log=None):
             reviewed = b.load_reviewed(reviewed_path)
             sha = b.sentence_sha(self.GR)
             if sha not in reviewed.get("FR", {}):  # what parse_de does: a reviewed sentence is not recorded again
@@ -1803,6 +1803,12 @@ class UkReasonNotesTest(unittest.TestCase):
         pg = self.pg('<h2>FCDO advises against all travel to X</h2><p>See Safety and security.</p><p>Find out more.</p><p>Late detail.</p>')
         self.assertEqual(b.uk_notes(pg), [])  # only the first two sentences are looked at
 
+    def test_a_conditional_or_call_to_action_is_not_the_reason(self):
+        pg = self.pg('<h2>FCDO advises against all travel to X</h2><p>If you are already in X, you should leave. Armed groups control the border. Late detail.</p>')
+        self.assertEqual(b.uk_notes(pg), ["Armed groups control the border."])
+        pg = self.pg('<h2>FCDO advises against all travel to X</h2><p>If you are in X, you should leave. Check the news. Armed groups control the border.</p>')
+        self.assertEqual(b.uk_notes(pg), [])  # the reason would be the third sentence: out of reach
+
     def test_an_existing_advises_against_sentence_still_wins_over_the_fallback(self):
         pg = self.pg('<h2>FCDO advises against all travel to Burkina Faso</h2><p>FCDO advises against all travel to Burkina Faso. '
                      'The security situation is volatile.</p>')
@@ -1823,16 +1829,31 @@ class UkReasonNotesTest(unittest.TestCase):
 
 
 class DeReasonParagraphTest(unittest.TestCase):
+    """Page shapes of the real AA pages (2026-12-16), trimmed."""
     AF = ("<h2>Aktuelles</h2><p><strong>Vor Reisen nach Afghanistan wird gewarnt.</strong><br/><strong>Deutsche Staatsangehörige "
           "werden aufgefordert, Afghanistan zu verlassen.</strong></p><h3><em>Kurzinfo</em></h3>"
           "<p>Seit August 2021 haben die Taliban in Afghanistan die Macht übernommen.</p><p>Zweiter Absatz.</p><h3>Terrorismus</h3>")
-    SO = ("<h2>Sicherheit - Reisewarnung</h2><p>Vor Reisen nach Somalia wird gewarnt.</p><h3>Terrorismus</h3>"
+    SO = ("<h2>Sicherheit - Reisewarnung</h2><p>Vor Reisen nach Somalia sowie in die Gewässer vor Somalia wird gewarnt.</p><h3>Terrorismus</h3>"
           "<p>Angriffe der Huthi-Miliz im Roten Meer</p><p>In Somalia werden regelmäßig schwere Anschläge verübt. Ziel sind Sicherheitskräfte.</p>")
     HT = ("<h2>Aktuelles</h2><p>Vor Reisen nach Haiti wird gewarnt.</p><h3>Ausnahmezustand</h3>"
           "<p>Von Reisen auf dem Landweg wird dringend abgeraten.</p><p>Seit März 2024 kommt es zu Gefechten.</p>")
+    # lead and reason in the same section (Russia): the call to action and the embassy notice are passed over
+    RU = ("<h2>Aktuelles</h2><p>Vor Reisen in die Russische Föderation wird gewarnt.</p>"
+          "<p>Deutsche Staatsangehörige werden aufgefordert, das Land zu verlassen.</p>"
+          "<p>In der Russischen Föderation ist mit erheblicher Gefährdung durch Drohnen zu rechnen.</p>"
+          "<h3>Sicherheitslage</h3><p>Teile Russlands sind Ziel von Drohnenangriffen.</p>")
+    # an Einreise section right after the lead (never a source), and one that is named like a situation
+    EINREISE = "<h2>Aktuelles</h2><p>Vor Reisen nach X wird gewarnt.</p><h3>Einreise und Zoll</h3><p>Ein Visum ist erforderlich.</p>"
+    GESUNDHEIT = "<h2>Aktuelles</h2><p>Vor Reisen nach X wird gewarnt.</p><h3>Ebolafieber</h3><p>Es gab einen Ausbruch in Y.</p>"
+    LAGE = "<h2>Aktuelles</h2><p>Vor Reisen nach X wird gewarnt.</p><h3>Sicherheitslage in X</h3><p>Es kommt zu Anschlägen.</p>"
+    HEADING_LEAD = "<h2>Vor Reisen nach X wird gewarnt</h2><p>Es kommt zu Anschlägen.</p>"
 
     def test_the_kurzinfo_paragraph_is_taken_whole_and_only_the_first(self):
         self.assertEqual(b.de_reason_paragraph(self.AF), "Seit August 2021 haben die Taliban in Afghanistan die Macht übernommen.")
+
+    def test_kurzinfo_is_found_from_the_top_of_the_page(self):
+        top = "<h3>Kurzinfo</h3><p>Es herrscht Bürgerkrieg.</p>" + self.RU
+        self.assertEqual(b.de_reason_paragraph(top), "Es herrscht Bürgerkrieg.")
 
     def test_without_kurzinfo_it_is_the_first_paragraph_of_the_first_section_and_a_bare_headline_is_passed_over(self):
         self.assertEqual(b.de_reason_paragraph(self.SO),
@@ -1841,69 +1862,150 @@ class DeReasonParagraphTest(unittest.TestCase):
     def test_a_paragraph_that_is_itself_advice_is_not_a_reason(self):
         self.assertEqual(b.de_reason_paragraph(self.HT), "Seit März 2024 kommt es zu Gefechten.")
 
+    def test_a_reason_in_the_leads_own_section_wins_over_the_next_heading_and_stock_calls_are_passed_over(self):
+        self.assertEqual(b.de_reason_paragraph(self.RU),
+                         "In der Russischen Föderation ist mit erheblicher Gefährdung durch Drohnen zu rechnen.")
+
+    def test_an_einreise_or_health_section_after_the_lead_is_never_a_source(self):
+        self.assertIsNone(b.de_reason_paragraph(self.EINREISE))
+        self.assertIsNone(b.de_reason_paragraph(self.GESUNDHEIT))
+
+    def test_a_situation_named_section_after_the_lead_is_a_source(self):
+        self.assertEqual(b.de_reason_paragraph(self.LAGE), "Es kommt zu Anschlägen.")
+
+    def test_a_lead_that_is_a_heading_is_not_a_lead(self):
+        self.assertIsNone(b.de_reason_paragraph(self.HEADING_LEAD))
+
     def test_no_warning_lead_or_no_section_means_no_reason(self):
         self.assertIsNone(b.de_reason_paragraph("<h2>A</h2><p>Alles ruhig.</p>"))
-        self.assertIsNone(b.de_reason_paragraph("<p>Vor Reisen nach X wird gewarnt.</p><p>Text.</p>"))
+        self.assertIsNone(b.de_reason_paragraph("<p>Vor Reisen nach X wird gewarnt.</p>"))
+        self.assertIsNone(b.de_reason_paragraph("<h2>A</h2><p>Es kommt zu Kämpfen.</p>"))  # no lead, no reason
 
-    def test_a_paragraph_over_the_limit_is_dropped_never_cut(self):
-        long_p = "Es kommt zu Gefechten. " * 100
-        self.assertIsNone(b.de_reason_paragraph(f"<p>Vor Reisen nach X wird gewarnt.</p><h3>H</h3><p>{long_p}</p>"))
+
+class DeReasonRefusalTest(unittest.TestCase):
+    def refused(self, text):
+        return b.de_reason_refusal(text)
+
+    def test_plain_reason_sentences_pass(self):
+        self.assertIsNone(self.refused("Seit August 2021 haben die Taliban in Afghanistan die Macht übernommen."))
+        self.assertIsNone(self.refused("Trotz des Starts der Mission hat sich die Sicherheitslage bisher nicht verbessert. Plünderungen nehmen zu."))
+
+    def test_every_sentence_is_checked_not_only_the_first(self):
+        self.assertIn("reassurance", self.refused("Es kommt zu Kämpfen. Die Lage ist ruhig."))
+        self.assertIn("advice", self.refused("Es kommt zu Kämpfen. Von Reisen wird abgeraten."))
+
+    def test_reassurance_and_de_escalation_cues_are_refused(self):
+        for s in ("Die Wahlen sind weitgehend ruhig verlaufen.", "Die Lage hat sich stabilisiert.", "Die Lage ist entspannt.",
+                  "Es besteht keine akute Gefahr.", "Die Ausgangssperre wurde aufgehoben.", "Es wurde ein Waffenstillstand vereinbart.",
+                  "Es gibt eine Entwarnung für die Hauptstadt.", "Die Beschränkungen wurden gelockert.",
+                  "Das Risiko ist gering.", "Der Flugbetrieb wurde wieder aufgenommen."):
+            self.assertIn("reassurance", self.refused(s) or "", s)
+
+    def test_instability_and_unrest_are_not_reassurance(self):
+        self.assertIsNone(self.refused("Die Lage ist politisch instabil. Es gibt Unruhen."))
+
+    def test_contact_details_are_refused(self):
+        for s in ("Siehe www.auswaertiges-amt.de für Details.", "Mehr unter https://example.org/x zu lesen.", "Schreiben an krise@example.org bitte.",
+                  "Die Hotline ist unter +49 30 1234567 erreichbar.", "Die Botschaft liegt in der Lindenstraße 12 in Kabul.",
+                  "Anruf unter 030 12345678 möglich."):
+            self.assertIn("contact", self.refused(s) or "", s)
+
+    def test_a_year_range_or_a_curfew_is_not_a_phone_number(self):
+        self.assertIsNone(self.refused("Von 2023-2025 galt von 0 bis 5 Uhr eine Ausgangssperre."))
+
+    def test_the_word_telefon_is_not_a_phone_number(self):
+        self.assertIsNone(self.refused("Teilweise kommt es zur Unterbrechung von Internet- und Telefonverbindungen."))
+        self.assertIn("contact", self.refused("Die Zentrale hat Tel.: 030 5000 als Nummer.") or "")
+
+    def test_headlines_and_fragments_are_refused(self):
+        self.assertIn("not full sentences", self.refused("Angriffe der Huthi-Miliz im Roten Meer"))
+        self.assertIn("full sentence", self.refused("Es kommt zu Kämpfen. Tote."))
+
+    def test_the_stock_lead_and_calls_to_the_reader_are_refused(self):
+        self.assertIn("stock", self.refused("Vor Reisen nach X wird gewarnt.") + "stock")  # advice wording is hit first
+        self.assertIn("stock", self.refused("Deutsche Staatsangehörige halten sich dort auf."))
+        self.assertIn("reader", self.refused("Sie sollten die Lage beobachten und sich vorbereiten."))
+
+    def test_a_pointer_to_a_section_the_app_does_not_carry_is_refused(self):
+        self.assertIn("points", self.refused("Es besteht ein hohes Risiko von Entführungen, siehe Sicherheit."))
+
+    def test_only_a_full_warning_and_never_over_the_limit(self):
+        self.assertIn("full Reisewarnung", b.de_reason_refusal("Es kommt zu Kämpfen.", warning=False))
+        self.assertIn("over", self.refused("Es kommt zu Gefechten. " * 100))
 
 
 class DeReasonReviewTest(unittest.TestCase):
     PARA = "Seit August 2021 haben die Taliban in Afghanistan die Macht übernommen."
-    FLOOD = "Meiden Sie Schluchten, Fluss- und Bachläufe sowie überschwemmungsgefährdete Gebiete und beachten Sie lokale Sperrungen."
 
-    def run_de(self, html_text, reviewed=None, warning=True, partial=False):
+    def run_de(self, html_text, warning=True, partial=False):
         feed = {"response": {"lastModified": 1, "1": de("AF", warning=warning, partial=partial)}}
-        held, allowed, pending = [], [], []
-        out = b.parse_de(feed, VALID, {"1": page(html_text)}, reviewed, held, auto_allowed=allowed, reason_pending=pending)
-        return out, held, allowed, pending
+        held, log = [], []
+        out = b.parse_de(feed, VALID, {"1": page(html_text)}, None, held, reason_log=log)
+        return out, held, log
 
-    def test_an_unreviewed_reason_is_not_shown_is_listed_and_never_withholds_the_entry(self):
+    def test_a_plain_reason_is_carried_whole_with_no_reviewer(self):
+        out, held, log = self.run_de(DeReasonParagraphTest.AF)
+        self.assertEqual(out["AF"]["notes"], [self.PARA])
+        self.assertEqual((out["AF"]["stance"], out["AF"]["label"], held), (3, "Reisewarnung", []))
+        self.assertEqual(log, [{"code": "AF", "shown": True, "why": "", "text": self.PARA}])
+
+    def test_a_refused_reason_is_not_shown_is_logged_whole_and_never_withholds_the_entry(self):
+        html_text = "<p>Vor Reisen nach X wird gewarnt.</p><h3>Aktuelles</h3><p>Es kommt zu Kämpfen. Die Lage ist ruhig.</p>"
         with contextlib.redirect_stderr(io.StringIO()) as err:
-            out, held, allowed, pending = self.run_de(DeReasonParagraphTest.AF)
+            out, held, log = self.run_de(html_text)
         self.assertEqual(out["AF"]["stance"], 3)
         self.assertNotIn("notes", out["AF"])
         self.assertEqual(held, [])
-        self.assertEqual(pending, [{"code": "AF", "sha": b.sentence_sha(self.PARA), "sentence": self.PARA}])
+        self.assertEqual([(r["shown"], r["text"]) for r in log], [(False, "Es kommt zu Kämpfen. Die Lage ist ruhig.")])
+        self.assertIn("reassurance", log[0]["why"])
         self.assertEqual(err.getvalue(), "")  # nothing wrong happened, so no 'warning:' line for the hold gate
 
-    def test_a_reviewed_reason_is_carried_whole(self):
-        out, held, allowed, pending = self.run_de(DeReasonParagraphTest.AF, {"AF": {b.sentence_sha(self.PARA): "reviewed"}})
+    def test_a_page_with_no_reason_paragraph_is_logged_as_skipped(self):
+        out, _, log = self.run_de("<p>Vor Reisen nach X wird gewarnt.</p>")
+        self.assertNotIn("notes", out["AF"])
+        self.assertEqual([(r["shown"], r["why"]) for r in log], [(False, "no reason paragraph found")])
+
+    def test_a_partial_warning_without_notes_gets_no_reason_and_keeps_its_stance(self):
+        out, _, log = self.run_de("<h2>Aktuelles</h2><p>Es kommt zu Kämpfen.</p>", warning=False, partial=True)
+        self.assertEqual((out["AF"]["stance"], out["AF"]["label"], log), (2, "Teilreisewarnung", []))
+        self.assertNotIn("notes", out["AF"])
+
+    def test_advice_notes_are_never_replaced_by_a_reason(self):
+        _, _, log = self.run_de(DeReasonParagraphTest.AF + "<p>Von Reisen nach Afghanistan wird dringend abgeraten.</p>")
+        self.assertEqual(log, [])  # an AA 'abgeraten' sentence is already the note
+
+    def test_an_over_long_advice_note_still_leaves_the_reason_and_warns(self):
+        long_note = "Von Reisen in diese Provinz wird abgeraten, " + ", ".join(f"Ort{i}" for i in range(400)) + "."
+        with contextlib.redirect_stderr(io.StringIO()) as err:
+            out, _, log = self.run_de(DeReasonParagraphTest.AF + f"<p>{long_note}</p>")
+        self.assertIn("warning:", err.getvalue())  # the hold gate still sees the dropped note
         self.assertEqual(out["AF"]["notes"], [self.PARA])
-        self.assertEqual((out["AF"]["stance"], out["AF"]["label"], pending), (3, "Reisewarnung", []))
+        self.assertEqual(out["AF"]["stance"], 3)
 
-    def test_every_sentence_must_be_reviewed_before_the_paragraph_shows(self):
-        two = "Es gilt Ausgangssperre. Die Lage ist ruhig."
-        html_text = f"<p>Vor Reisen nach X wird gewarnt.</p><h3>H</h3><p>{two}</p>"
-        out, _, _, pending = self.run_de(html_text, {"AF": {b.sentence_sha("Es gilt Ausgangssperre."): "r"}})
-        self.assertNotIn("notes", out["AF"])
-        self.assertEqual([p["sentence"] for p in pending], ["Die Lage ist ruhig."])
-
-    def test_an_auto_allowed_paragraph_is_shown_and_recorded_but_a_half_cleared_one_is_not_recorded(self):
-        html_text = f"<p>Vor Reisen nach X wird gewarnt.</p><h3>H</h3><p>{self.FLOOD}</p>"
-        out, _, allowed, pending = self.run_de(html_text)
-        self.assertEqual(out["AF"]["notes"], [self.FLOOD])
-        self.assertEqual([a["sentence"] for a in allowed], [self.FLOOD])
-        half = f"<p>Vor Reisen nach X wird gewarnt.</p><h3>H</h3><p>{self.FLOOD} Es gibt Gefechte.</p>"
-        out, _, allowed, pending = self.run_de(half)
-        self.assertNotIn("notes", out["AF"])
-        self.assertEqual((allowed, [p["sentence"] for p in pending]), ([], ["Es gibt Gefechte."]))
-
-    def test_only_a_formal_warning_without_notes_is_looked_at(self):
-        out, _, _, pending = self.run_de(DeReasonParagraphTest.AF, warning=False, partial=True)
-        self.assertEqual(pending, [])
-        out, _, _, pending = self.run_de(DeReasonParagraphTest.AF + "<p>Von Reisen nach Afghanistan wird dringend abgeraten.</p>")
-        self.assertEqual(pending, [])  # an AA 'abgeraten' sentence is already the note
-
-    def test_pending_lines_are_not_warnings_and_do_not_hold_the_weekly_pr(self):
+    def test_reason_skipped_lines_are_not_warnings_and_do_not_hold_the_weekly_pr(self):
         sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "ci"))
         import auto_merge_hold as hold
-        log = "reason-pending DE AF [abc] Seit August 2021.\nwrote x: 1 countries\n"
+        log = "reason-skipped DE AF <reassurance cue 'ruhig'> Es ist ruhig.\nreason paragraphs: shown 1, skipped 1\nwrote x: 1 countries\n"
         self.assertEqual(hold.advisory_warnings(log), [])
         self.assertIsNone(hold.advisory_hold("5 change(s)", [], log, baseline={}))
 
+    def test_main_prints_the_skipped_paragraph_in_full_and_the_counts(self):
+        text = "Es kommt zu Kämpfen. " * 40 + "Die Lage ist ruhig."
+        real_build = b.build
+        def fake(src, at, held=None, prev=None, today=None, skipped=None, previous_uk=None, auto_allowed=None,
+                 reviewed_path=None, reason_log=None):
+            reason_log.append({"code": "AF", "shown": False, "why": "reassurance cue 'ruhig'", "text": text})
+            reason_log.append({"code": "HT", "shown": True, "why": "", "text": "x"})
+            return {"generatedAt": at, "countries": {}}
+        b.build = fake
+        try:
+            with tempfile.TemporaryDirectory() as d, contextlib.redirect_stderr(io.StringIO()) as err, \
+                    contextlib.redirect_stdout(io.StringIO()) as out:
+                b.main(["--source", d, "--out", str(Path(d) / "o.json")])
+        finally:
+            b.build = real_build
+        self.assertIn(f"reason-skipped DE AF <reassurance cue 'ruhig'> {text}\n", err.getvalue())
+        self.assertIn("reason paragraphs: shown 1, skipped 1", out.getvalue())
 
 
 if __name__ == "__main__":

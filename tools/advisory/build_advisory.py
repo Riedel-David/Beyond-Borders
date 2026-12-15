@@ -397,18 +397,24 @@ def us_notes(summary: str, country: str) -> list:
 # reason ("This is due to ...", "Cuba is experiencing ...").
 _UK_LABEL = re.compile(r"^(?:You should not travel\b|Do not travel\b|You should avoid (?:all )?travel\b)", re.I)
 _UK_POINTER = re.compile(r"^(?:See|Read|Find out more|Check|For more)\b", re.I)
+# Calls to action and conditionals are guidance for the reader, not FCDO's reason. None of them shows up in
+# the first two units of the four real pages that take this path (Afghanistan, Cuba, Niger, North Korea,
+# checked 2026-12-16), so a reason cue is not required (it would only drop 'The level of tension ... remains
+# high.'); this is the guard for the day a page opens with 'If you are already in X, you should leave.'.
+_UK_CALL = re.compile(r"^(?:If you|You should|Check|Read|See|For more|Find out|Make sure)\b", re.I)
 
 
 def _uk_reason(units: list) -> "str | None":
-    """The first sentence of the section that is neither the label sentence ('You should not travel to X.')
-    nor a pointer ('See Safety and security.'), when it comes within the first two sentences: that is FCDO's
-    stated reason, carried whole. Further down a section drifts into unrelated detail, so nothing is taken
-    from there."""
+    """The first sentence of the section's first two units that is neither a label ('You should not travel
+    to X.'), a pointer ('See Safety and security.'), a call to action or conditional, nor the lead-in to a list
+    (ends with a colon): FCDO's stated reason, carried whole. Every sentence of those two units is walked, so a
+    label that shares its unit with the reason does not hide it. Further down a section drifts into unrelated
+    detail, so nothing is taken from there."""
     for u in units[:2]:
-        first = _split_sentences(u.text)[0]
-        if u.text.rstrip().endswith(":") or _UK_LABEL.search(first) or _UK_POINTER.search(first):
-            continue
-        return first
+        for sent in _split_sentences(u.text):
+            if sent.rstrip().endswith(":") or _UK_LABEL.search(sent) or _UK_POINTER.search(sent) or _UK_CALL.search(sent):
+                continue
+            return sent
     return None
 
 
@@ -1036,57 +1042,133 @@ def de_notes(content: str, is_foreign=None, is_own=None, full_warning: bool = Fa
     return [t for _, t in notes[:DE_MAX_NOTES]]
 
 
+# --- the reason paragraph of a Reisewarnung --------------------------------------------------
+# A formal Reisewarnung with no extracted note shows only a headline, so the AA's own first paragraph of
+# reasons is carried with it. No human decides this, and nothing is stored: the rule below is stateless and
+# is applied again every week. It can be this plain because the headline already says the maximum (Reisewarnung,
+# stance 3): a reason paragraph can only explain that, never lower the signal. What has to be refused is text
+# that is not a plain reason, and a refusal costs nothing but the explanation (the entry keeps stance 3).
+# Shown whole, unaltered, attributed as any AA text is and never cut; over DE_NOTE_MAX_CHARS it is dropped.
+# Every sentence must pass every test. Behaviour worth knowing: a warning whose ordinary notes were left out
+# as too long (NoteTooLong) gets a reason paragraph like any other warning without notes, the 'notes left out'
+# warning line still holds the data PR; a Teilreisewarnung (partial only) is never looked at, because all 19
+# of them carry advice notes (checked 2026-12-16) and a reason would be a second, softer headline.
+_SITUATION_HEADING = re.compile(
+    r"Kurzinfo|Aktuell|Sicherheit|\bLage\b|Terror|Konflikt|Krieg|Kampf|Gefecht|Auseinandersetz|Gewalt|Unruhe|Anschl|"
+    r"Entführ|Krise|Putsch|Ausnahmezustand|Spannung|Angriff|Bedrohung|Kriminalität|Ausschreitung", re.I)
+_OTHER_HEADING = re.compile(
+    r"Einreise|Ausreise|Visum|Visa|Zoll|Gesundheit|Impf|Fieber|Krankheit|Reisedokument|Pass\b|Währung|Zahlung|"
+    r"Kreditkarte|Verkehr|Medizin|Ebola|Cholera|Malaria", re.I)
+# Not reasons, so a paragraph that opens with one is passed over when the paragraph is chosen (the first
+# sentence only: Somalia's reason mentions 'Botschaften' further in): what to do and how the embassy stands ('Deutsche Staatsangehörige werden aufgefordert, X zu verlassen.', 'Die Deutsche Botschaft ...').
+_NOT_A_REASON = re.compile(r"aufgefordert|zur Ausreise|Ausreiseaufforderung|Botschaft|Vertretung|Konsulat|Krisenvorsorge|empfohlen", re.I)
+
+
+def _is_reason_candidate(kind: str, text: str) -> bool:
+    return (kind == "p" and text[-1:] in tuple(".!?") and not _ADVICE.search(_split_sentences(text)[0])
+            and not _NOT_A_REASON.search(_split_sentences(text)[0]))
+
+
 def de_reason_paragraph(content: str) -> "str | None":
-    """The AA's own first paragraph of reasons for a formal Reisewarnung, whole and unaltered, or None.
-    The 'Kurzinfo' heading names it where a page has one; otherwise it is the first full paragraph under the
-    first heading after the warning lead ('Vor Reisen nach X wird gewarnt', with the 'Deutsche Staatsangehörige
-    werden aufgefordert ...' lines that follow it). A paragraph that is itself advice ('Von Reisen ... wird
-    abgeraten') or a headline without a full stop ('Angriffe der Huthi-Miliz im Roten Meer') is not a reason and
-    is passed over. Over DE_NOTE_MAX_CHARS the paragraph is dropped, never cut."""
+    """The AA's first paragraph of reasons for a formal Reisewarnung, whole and unaltered, or None. The page
+    must have the warning lead (a paragraph with 'gewarnt': 'Vor Reisen nach X wird gewarnt.'), else None.
+    The paragraph is then, in this order: the first one under a 'Kurzinfo' heading anywhere on the page; the
+    first one after the lead inside the lead's own section (to the next heading); the first one under the next
+    heading, only if that is named like a situation ('Aktuelles', 'Sicherheitslage', 'Terrorismus', ...) and not
+    like Einreise, Visum, Zoll or Gesundheit. A paragraph that is advice ('Von Reisen ... wird abgeraten'), a
+    stock call or embassy notice, or a headline without a full stop ('Angriffe der Huthi-Miliz im Roten Meer')
+    is not a candidate. Whether the chosen paragraph may be shown is de_reason_refusal's decision."""
     blocks = _blocks(content)
-    lead = next((i for i, (_, t) in enumerate(blocks) if re.search(r"\bgewarnt\b", t)), None)
+    lead = next((i for i, (k, t) in enumerate(blocks) if k == "p" and re.search(r"\bgewarnt\b", t)), None)
     if lead is None:
         return None
-    start = next((i for i in range(lead, len(blocks)) if blocks[i][0] == "h" and blocks[i][1].lower() == "kurzinfo"), None)
-    if start is None:
-        start = next((i for i in range(lead, len(blocks)) if blocks[i][0] == "h"), None)
-    if start is None:
+
+    def first_in(start: int) -> "str | None":
+        for kind, text in blocks[start + 1:]:
+            if kind == "h":
+                return None
+            if _is_reason_candidate(kind, text):
+                return text
         return None
-    for kind, text in blocks[start + 1:]:
-        if kind == "h":
-            return None  # the section ended without a paragraph
-        if kind != "p" or text[-1] not in ".!?" or _ADVICE.search(_split_sentences(text)[0]):
-            continue
-        return text if utf16_len(text) <= DE_NOTE_MAX_CHARS else None
+
+    kz = next((i for i, (k, t) in enumerate(blocks) if k == "h" and t.lower() == "kurzinfo"), None)
+    if kz is not None:
+        return first_in(kz)
+    own = first_in(lead)
+    if own is not None:
+        return own
+    nxt = next((i for i in range(lead + 1, len(blocks)) if blocks[i][0] == "h"), None)
+    if nxt is None:
+        return None
+    heading = blocks[nxt][1]
+    if _OTHER_HEADING.search(heading) or not _SITUATION_HEADING.search(heading):
+        return None
+    return first_in(nxt)
+
+
+_REASON_CONTACT = re.compile(
+    r"https?://|www\.|\b[\w-]+(?:\.[\w-]+)*\.(?:de|com|org|net|gov|int|eu|info|ru|ua)\b|[\w.+-]+@[\w-]+"       # URL, e-mail
+    r"|\+\d|\b00\d{2}|\b0\d{2,5}[\s/-]?\d{3,}|\bTel(?:efon|\.)?\s*[:.]?\s*[+(\d]|\bFax\b|\bHotline\b"                       # phone
+    r"|\b[A-ZÄÖÜ][\wäöüß-]*(?:straße|strasse|str\.|weg|allee|platz|gasse|ring|damm)\s+\d+|\bPostfach\b"      # street address
+    r"|\bStreet\b|\bAvenue\b")
+# Reassurance and de-escalation. Read off the 18 real paragraphs and the sentences of all 200 AA pages that
+# carry such words (2026-12-16): 'Die Lage ist insgesamt ruhig', 'hat sich ... stabilisiert', 'beruhigt',
+# 'Waffenstillstand/Waffenruhe', 'aufgehoben', 'Entwarnung'. A paragraph with one is not shown even though it
+# could not lower the headline: the AA's wording is then not a plain reason. 'nicht verbessert' (Haiti: 'hat sich
+# die Sicherheitslage bisher nicht verbessert') says the opposite, so a negated improvement is allowed.
+_REASON_REASSURANCE = re.compile(
+    r"\bruhig\w*|\bberuhig\w*|\bentspann\w*|\bEntspannung|\bentschärf\w*|\bEntschärfung|\bstabil\w*|\bStabilisier\w*"
+    r"|(?<!nicht )\b(?:sich\s+)?verbesser\w*|\bVerbesserung\b|\bWaffenstillstand|\bWaffenruhe|\bFriedensabkommen|\bFriedensvertrag"
+    r"|\bkeine?\w*\s+(?:\w+\s+)?(?:Gefahr|Gefährdung|Risiko|Bedrohung)|\bungefährlich|\bunbedenklich|\bEntwarnung|\bnormalisier\w*"
+    r"|\bNormalisierung|\baufgehoben|\bAufhebung|\bgelockert|\bLockerung|\bnachgelassen|\babgeflaut|\bzurückgegangen|\brückläufig"
+    r"|\bRückgang|\bbeendet\b|\bEnde der (?:Kämpfe|Kampfhandlungen|Ausgangssperre|Gewalt)|\bwieder (?:aufgenommen|geöffnet|möglich|freigegeben)"
+    r"|\b(?:Risiko|Gefahr|Gefährdung|Wahrscheinlichkeit)\b[^.;]{0,40}\bgering\w*|\bgeringe[sn]?\s+(?:Risiko|Gefahr|Gefährdung)"
+    r"|\b(?:gilt|gelten|ist|sind)\s+(?:als\s+|weitgehend\s+|relativ\s+)?sicher\b|\bals sicher\b", re.I)
+_REASON_LEAD = re.compile(r"^(?:Vor Reisen\b|Deutsche\w*\s+Staatsangehörige\w*\b)", re.I)
+_REASON_ADDRESSEE = re.compile(r"\b(?:Sie|Ihnen|Ihr|Ihre[mnrs]?)\b")
+_REASON_POINTER = re.compile(r"\bsiehe\b|\bs\.\s?u\b|\bs\.\s?o\b", re.I)
+
+
+def de_reason_refusal(para: str, warning: bool = True) -> "str | None":
+    """Why this paragraph may not be shown as a reason, or None when it may. Checked on every sentence."""
+    if not warning:
+        return "not a full Reisewarnung"
+    if utf16_len(para) > DE_NOTE_MAX_CHARS:
+        return f"over {DE_NOTE_MAX_CHARS} chars"
+    if para.rstrip()[-1:] not in tuple(".!?"):
+        return "not full sentences (no closing punctuation, a headline)"
+    for sent in _split_sentences(para):
+        if len(sent.split()) < 3 or sent.rstrip()[-1:] not in tuple(".!?"):
+            return f"not a full sentence: {sent[:40]!r}"
+        if _ADVICE.search(sent):
+            return "advice wording (abgeraten/gewarnt)"
+        if _REASON_CONTACT.search(sent):
+            return "contact detail (URL, e-mail, phone or street address)"
+        m = _REASON_REASSURANCE.search(sent)
+        if m:
+            return f"reassurance cue {m.group(0)!r}"
+        if _REASON_LEAD.search(sent):
+            return "stock warning lead"
+        if _REASON_ADDRESSEE.search(sent):
+            return "addresses the reader"
+        if _REASON_POINTER.search(sent):
+            return "points to another section the app does not carry"
     return None
 
 
-def de_reason_notes(code: str, content: str, reviewed: dict, auto_allowed: list = None, pending: list = None) -> list:
-    """[the reason paragraph] when every one of its sentences is reviewed (hash in de_reviewed.json, or cleared
-    by auto_review), else []. Nothing unreviewed is ever shown; the sentences still waiting go to `pending`
-    as {code, sha, sentence}. Unlike the tripwire this never withholds the entry: the formal flag already
-    decides stance and label, and losing the Reisewarnung to hide a reason would be the wrong trade."""
+def de_reason_notes(code: str, content: str, log: list = None) -> list:
+    """[the reason paragraph] when the page has one and every sentence passes de_reason_refusal, else [].
+    `log` receives {code, shown, why, text} per judged paragraph. The entry itself is never touched: the formal
+    flag decides stance and label, and losing the Reisewarnung to hide a reason would be the wrong trade."""
     para = de_reason_paragraph(content)
     if para is None:
+        if log is not None:
+            log.append({"code": code, "shown": False, "why": "no reason paragraph found", "text": ""})
         return []
-    ok, wait, auto = True, [], []
-    for sent in _split_sentences(para):
-        sha = sentence_sha(sent)
-        if sha in (reviewed.get(code) or {}):
-            continue
-        reason = auto_review(sent)
-        if reason:
-            auto.append({"code": code, "sha": sha, "sentence": sent, "reason": reason})
-        else:
-            ok = False
-            wait.append({"code": code, "sha": sha, "sentence": sent})
-    if not ok:
-        if pending is not None:
-            pending.extend(wait)
-        return []
-    if auto_allowed is not None:  # only when the whole paragraph passes: a half-cleared one is not recorded
-        auto_allowed.extend(a for a in auto if all(x["code"] != code or x["sha"] != a["sha"] for x in auto_allowed))
-    return [para]
+    why = de_reason_refusal(para)
+    if log is not None:
+        log.append({"code": code, "shown": why is None, "why": why or "", "text": para})
+    return [] if why else [para]
 
 
 # --- the tripwire -----------------------------------------------------------------------------
@@ -1240,7 +1322,7 @@ def de_label_key(label: str, code: str) -> str:
 
 def parse_de(feed, valid_codes: set, details: dict = None, reviewed: dict = None, quarantined: list = None,
              previous_de: dict = None, today: datetime.date = None, skipped: list = None,
-             auto_allowed: list = None, reason_pending: list = None) -> dict:
+             auto_allowed: list = None, reason_log: list = None) -> dict:
     """details: node id -> detail payload. A country whose flags are all false and whose page is
     missing cannot be told from one with Reiseabraten, and neither can one whose page has an unexplained
     advice-like sentence: that country is quarantined, its DE entry left out (never 'no warning') or, if
@@ -1251,8 +1333,8 @@ def parse_de(feed, valid_codes: set, details: dict = None, reviewed: dict = None
     quarantined: a list that receives {"code", "sha", "sentence"} per withheld sentence, filled before
     the limits are checked so a failed build can still show it.
     auto_allowed: receives {"code", "sha", "sentence", "reason"} per sentence auto_review let through.
-    reason_pending: receives {"code", "sha", "sentence"} per sentence of a Reisewarnung's reason paragraph that
-    nobody has reviewed (that paragraph is then not shown; the entry itself is unaffected)."""
+    reason_log: receives {"code", "shown", "why", "text"} per Reisewarnung without notes whose reason paragraph was
+    judged (see de_reason_refusal); a refused paragraph is not shown and the entry itself is unaffected."""
     resp = feed.get("response") if isinstance(feed, dict) else None
     if not isinstance(resp, dict):
         raise BuildError("DE feed has no 'response' object")
@@ -1317,7 +1399,7 @@ def parse_de(feed, valid_codes: set, details: dict = None, reviewed: dict = None
                     here.append({"code": code, "sha": "", "sentence": f"[no hash, nothing to review] German note too long to carry whole: {exc}. "
                                     "Remedy: raise DE_NOTE_MAX_CHARS (and MAX_ADVISORY_NOTE_CHARS in the app) or change the extractor."})
             if warning and not notes:
-                notes = de_reason_notes(code, content, reviewed, auto_allowed, reason_pending)
+                notes = de_reason_notes(code, content, reason_log)
             if not warning and not partial and not notes and not here:
                 is_foreign = foreign_matcher(code, names)
                 for sent in de_wire_hits(content):
@@ -1612,7 +1694,7 @@ def read_json(path: Path):
 
 def build(src: Path, generated_at: str, quarantined: list = None, previous_de: dict = None,
           today: datetime.date = None, skipped: list = None, previous_uk: dict = None,
-          auto_allowed: list = None, reviewed_path: Path = REVIEWED, reason_pending: list = None) -> dict:
+          auto_allowed: list = None, reviewed_path: Path = REVIEWED, reason_log: list = None) -> dict:
     """auto_allowed: receives what auto_review let through (see parse_de). skipped: receives one {source, name, reason, codes} per row left out (see skip())."""
     if skipped is None:
         skipped = []
@@ -1644,7 +1726,7 @@ def build(src: Path, generated_at: str, quarantined: list = None, previous_de: d
         "US": parse_us(read_json(src / "us.json"), index, skipped),
         "UK": parse_uk(pages, index, skipped, dead_uk, carry=True),
         "DE": parse_de(de_feed, valid, details, load_reviewed(reviewed_path), quarantined, previous_de, today, skipped,
-                    auto_allowed, reason_pending),
+                    auto_allowed, reason_log),
     }
     carry_uk(per_source, skipped, previous_uk or {}, today or datetime.datetime.now(datetime.timezone.utc).date())
     check_urls(per_source, skipped)
@@ -1684,7 +1766,7 @@ def main(argv=None, today: datetime.date = None) -> int:
     ap.add_argument("--reviewed", type=Path, default=REVIEWED, help="the tripwire allowlist; sentences the rule layer "
                     "(auto_review) allows are added to it after a successful build")
     args = ap.parse_args(argv)
-    withheld, skipped, auto_allowed, reason_pending = [], [], [], []
+    withheld, skipped, auto_allowed, reason_log = [], [], [], []
     prev = args.previous or args.out
     old = None
     if prev.is_file():
@@ -1702,7 +1784,7 @@ def main(argv=None, today: datetime.date = None) -> int:
         if src is None:
             download(args.cache)
             src = args.cache
-        doc = build(src, now_iso(), withheld, previous_de, today, skipped, previous_uk, auto_allowed, args.reviewed, reason_pending)
+        doc = build(src, now_iso(), withheld, previous_de, today, skipped, previous_uk, auto_allowed, args.reviewed, reason_log)
         if old is not None:
             warn_on_drift(doc, old)
             doc = keep_if_unchanged(doc, old)
@@ -1721,9 +1803,12 @@ def main(argv=None, today: datetime.date = None) -> int:
             # One line, no control characters, and never a "::" that a CI log could read as a command.
             text = re.sub(r"[\x00-\x1f\x7f]", " ", " ".join(r["sentence"].split())).replace("::", ": :")[:120]
             print(f"auto-allowed DE {r['code']} [{r['sha'][:12]}] {text}", file=sys.stderr)
-    for r in reason_pending:  # not a 'warning:' line: nothing is wrong, a reason is waiting for a reviewer
-        text = re.sub(r"[\x00-\x1f\x7f]", " ", " ".join(r["sentence"].split())).replace("::", ": :")[:200]
-        print(f"reason-pending DE {r['code']} [{r['sha'][:12]}] {text}", file=sys.stderr)
+    for r in reason_log:
+        if not r["shown"]:  # not a 'warning:' line: nothing is wrong, the entry keeps its stance without the explanation
+            text = re.sub(r"[\x00-\x1f\x7f]", " ", " ".join(r["text"].split())).replace("::", ": :")  # whole, never cut
+            print(f"reason-skipped DE {r['code']} <{r['why']}> {text}", file=sys.stderr)
+    n_shown = sum(1 for r in reason_log if r["shown"])
+    print(f"reason paragraphs: shown {n_shown}, skipped {len(reason_log) - n_shown}")
     args.out.write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":"), sort_keys=False) + "\n", encoding="utf-8")
     counts = {s: sum(1 for c in doc["countries"].values() if s in c) for s in SOURCES}
     print(f"wrote {args.out}: {len(doc['countries'])} countries, per source {counts}")
