@@ -20,35 +20,16 @@ data class ClimateData(val places: Map<String, ClimateEntry>)
 /** A fact with the as-of the build stamped on it: a date, or a release name such as "49.0.0" for versioned sources. */
 data class Fact<T>(val value: T, val asOf: String)
 
-data class FactLanguages(val official: List<String>, val regional: List<String>)
-
 /** [monthDay] is "MM-DD"; [name] is stored in the language [FactHolidays.lang]. */
 data class Holiday(val monthDay: String, val name: String)
 
 data class FactHolidays(val lang: String, val years: Map<Int, List<Holiday>>)
 
-/**
- * What a source may say a number is for. Closed on purpose: the build whitelists the same three, and an id
- * this app does not know (a later build's) is dropped rather than shown. Declared in display order.
- */
-enum class EmergencyRole(val id: String) {
-    POLICE("police"), FIRE("fire"), AMBULANCE("ambulance");
-
-    companion object {
-        fun fromId(id: Any?): EmergencyRole? = entries.firstOrNull { it.id == id }
-    }
-}
-
 data class PlaceFacts(
-    val emergency: Fact<List<String>>? = null,
-    /** Roles per number in [emergency], only for numbers the source labels; absent means shown bare. */
-    val emergencyRoles: Map<String, List<EmergencyRole>> = emptyMap(),
     val plugs: Fact<List<String>>? = null,
     val currencies: Fact<List<String>>? = null,
     val timezones: Fact<List<String>>? = null,
     val driving: Fact<String>? = null,
-    val callingCodes: Fact<List<String>>? = null,
-    val languages: Fact<FactLanguages>? = null,
     val holidays: Fact<FactHolidays>? = null,
 )
 
@@ -133,22 +114,6 @@ private fun readHolidays(v: Any): FactHolidays? {
     return FactHolidays(o.optString("lang"), years)
 }
 
-/**
- * The `roles` member of an emergency field: {number: [role ids]}. Defensive in every direction: anything that is
- * not that shape yields no roles at all, a number the list does not contain is dropped (a label never outlives
- * its number), unknown role ids are dropped, and a number left with no role stays bare. Never throws.
- */
-internal fun readEmergencyRoles(roles: Any?, numbers: List<String>): Map<String, List<EmergencyRole>> {
-    val o = roles as? JSONObject ?: return emptyMap()
-    val out = LinkedHashMap<String, List<EmergencyRole>>()
-    for (n in numbers) {
-        val arr = runCatching { o.optJSONArray(n) }.getOrNull() ?: continue
-        val found = (0 until arr.length()).mapNotNull { EmergencyRole.fromId(arr.opt(it)) }.distinct().sorted()
-        if (found.isNotEmpty()) out[n] = found
-    }
-    return out
-}
-
 /** Parses facts.json with the same tolerance as [parseClimate]: a bad field is simply absent. */
 fun parseFacts(text: String): FactsData? = runCatching {
     val root = JSONObject(text)
@@ -160,22 +125,11 @@ fun parseFacts(text: String): FactsData? = runCatching {
         runCatching {
             val p = places.getJSONObject(code)
             out[code.uppercase()] = PlaceFacts(
-                emergency = p.field("emergency") { (it as? JSONArray)?.strings()?.takeIf(List<String>::isNotEmpty) },
-                emergencyRoles = runCatching {
-                    val f = p.fact("emergency")
-                    readEmergencyRoles(f?.opt("roles"), (f?.opt("v") as? JSONArray)?.strings().orEmpty())
-                }.getOrDefault(emptyMap()),
                 plugs = p.field("plugs") { (it as? JSONArray)?.strings()?.takeIf(List<String>::isNotEmpty) },
                 currencies = p.field("currencies") { (it as? JSONArray)?.strings()?.takeIf(List<String>::isNotEmpty) },
                 // The file's key is "timezones".
                 timezones = p.field("timezones") { (it as? JSONArray)?.strings()?.takeIf(List<String>::isNotEmpty) },
                 driving = p.field("driving") { (it as? String)?.takeIf { s -> s == "left" || s == "right" } },
-                callingCodes = p.field("callingCodes") { (it as? JSONArray)?.strings()?.takeIf(List<String>::isNotEmpty) },
-                languages = p.field("languages") { v ->
-                    val o = v as? JSONObject ?: return@field null
-                    val official = o.optJSONArray("official")?.strings().orEmpty()
-                    if (official.isEmpty()) null else FactLanguages(official, o.optJSONArray("regional")?.strings().orEmpty())
-                },
                 holidays = p.field("holidays", ::readHolidays),
             )
         }

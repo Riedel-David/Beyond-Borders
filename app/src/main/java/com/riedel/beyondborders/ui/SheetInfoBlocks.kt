@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -55,11 +56,9 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.riedel.beyondborders.R
 import com.riedel.beyondborders.data.info.BestMonths
-import com.riedel.beyondborders.data.info.COMFORT_MAX_C
-import com.riedel.beyondborders.data.info.COMFORT_MIN_C
-import com.riedel.beyondborders.data.info.EmergencyRole
 import com.riedel.beyondborders.data.info.NoComfortReason
 import com.riedel.beyondborders.data.info.bestMonths
 import com.riedel.beyondborders.data.info.formatMonthRuns
@@ -72,18 +71,15 @@ import com.riedel.beyondborders.settings.UnitSystem
 import com.riedel.beyondborders.settings.formatPrecipitation
 import com.riedel.beyondborders.settings.formatTemperature
 import com.riedel.beyondborders.ui.places.BasicsInfo
-import com.riedel.beyondborders.ui.places.EmergencyRow
 import com.riedel.beyondborders.ui.places.HolidaysInfo
 import com.riedel.beyondborders.ui.places.PlugHint
+import com.riedel.beyondborders.ui.places.flaggedPlugs
 import com.riedel.beyondborders.ui.places.TempBand
 import com.riedel.beyondborders.ui.places.WeatherInfo
 import com.riedel.beyondborders.ui.places.barFractions
 import com.riedel.beyondborders.ui.places.celsiusTenths
 import com.riedel.beyondborders.ui.places.formatHoliday
 import com.riedel.beyondborders.ui.places.holidayCountFor
-import com.riedel.beyondborders.ui.places.showsEmergencyRoles
-import com.riedel.beyondborders.ui.places.holidayLanguageName
-import com.riedel.beyondborders.ui.places.languageNames
 import com.riedel.beyondborders.ui.places.localTimeText
 import com.riedel.beyondborders.ui.places.millisToNextMinute
 import com.riedel.beyondborders.ui.places.monthIndexAt
@@ -169,10 +165,9 @@ internal fun WeatherBlock(country: WeatherInfo, code: String, unit: UnitSystem, 
             )
             Bars(barFractions(info.precipMm.map { it.toDouble() }), months, rainColors, selected) { selected = it }
         }
-        BestMonthsStrip(info, months, locale, unit)
+        BestMonthsStrip(info, months, locale)
         val note = when {
             region != null -> zoneLabel(region, locale)
-            country.zones != null -> stringResource(R.string.sheet_region_pick_note)
             info.regionVaries -> stringResource(R.string.sheet_weather_varies)
             else -> null
         }
@@ -191,7 +186,7 @@ internal fun WeatherBlock(country: WeatherInfo, code: String, unit: UnitSystem, 
  * the chosen zone. Nothing is shown for malformed data; a place with no good month says so and why.
  */
 @Composable
-private fun BestMonthsStrip(info: WeatherInfo, narrow: List<String>, locale: java.util.Locale, unit: UnitSystem) {
+private fun BestMonthsStrip(info: WeatherInfo, narrow: List<String>, locale: java.util.Locale) {
     val result = remember(info) { bestMonths(info.tempC, info.precipMm) }
     if (result == BestMonths.Unknown) return
     val short = remember(locale) { (1..12).map { Month.of(it).getDisplayName(TextStyle.SHORT, locale) } }
@@ -213,11 +208,7 @@ private fun BestMonthsStrip(info: WeatherInfo, narrow: List<String>, locale: jav
         )
         BestMonths.Unknown -> return
     }
-    val note = stringResource(
-        R.string.sheet_best_months_note,
-        formatTemperature(COMFORT_MIN_C.toInt() * 10, unit),
-        formatTemperature(COMFORT_MAX_C.toInt() * 10, unit),
-    )
+    val note = stringResource(R.string.sheet_best_months_note)
     val cellDesc = stringResource(R.string.sheet_best_months_cell, formatMonthRuns(monthRuns(good), short))
     val strip = good.isNotEmpty() && result != BestMonths.AllYear
     Column(
@@ -297,47 +288,10 @@ private fun Bars(fractions: List<Float>, labels: List<String>, colors: List<Colo
     }
 }
 
-/** A block whose whole answer is its one summary line: emergency numbers, currency codes. */
+/** A block whose whole answer is its one summary line: currency codes. */
 @Composable
 internal fun SummaryBlock(title: String, summary: String) {
     SheetSection(title, SheetState.Available, summary = summary) {}
-}
-
-private fun roleLabel(role: EmergencyRole): Int = when (role) {
-    EmergencyRole.POLICE -> R.string.sheet_role_police
-    EmergencyRole.FIRE -> R.string.sheet_role_fire
-    EmergencyRole.AMBULANCE -> R.string.sheet_role_ambulance
-}
-
-/**
- * Emergency numbers. When the source labels none of them this is the flat line it always was; when it labels
- * some, every number gets its own row with the role beside it (secondary text) and the unlabelled ones stay
- * bare. TalkBack reads the number, then the role, as one stop per row.
- */
-@Composable
-internal fun EmergencyBlock(rows: List<EmergencyRow>) {
-    val title = stringResource(R.string.sheet_section_emergency)
-    if (!showsEmergencyRoles(rows)) {
-        SummaryBlock(title, rows.joinToString(", ") { it.number })
-        return
-    }
-    SheetSection(title, SheetState.Available) {
-        rows.forEach { row ->
-            val labels = row.roles.map { stringResource(roleLabel(it)) }.joinToString(", ")
-            Row(
-                Modifier.semantics(mergeDescendants = true) {
-                    contentDescription = if (labels.isEmpty()) row.number else "${row.number}, $labels"
-                },
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(row.number, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                if (labels.isNotEmpty()) {
-                    Text(labels, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-        }
-    }
 }
 
 private fun plugIcon(letter: String): Int? = when (letter) {
@@ -362,16 +316,20 @@ private fun plugIcon(letter: String): Int? = when (letter) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun PlugsBlock(plugs: List<String>, hint: PlugHint?) {
+    val flagged = flaggedPlugs(plugs, hint)
     SheetSection(stringResource(R.string.sheet_section_plugs), SheetState.Available) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             plugs.forEach { letter ->
-                val desc = stringResource(R.string.sheet_plug_type, letter)
+                val desc = stringResource(if (letter in flagged) R.string.sheet_plug_type_flagged else R.string.sheet_plug_type, letter)
                 Column(
                     Modifier.widthIn(min = 40.dp).clearAndSetSemantics { contentDescription = desc },
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     plugIcon(letter)?.let {
-                        Icon(painterResource(it), contentDescription = null, modifier = Modifier.size(32.dp), tint = MaterialTheme.colorScheme.onSurface)
+                        Box {
+                            Icon(painterResource(it), contentDescription = null, modifier = Modifier.size(32.dp), tint = MaterialTheme.colorScheme.onSurface)
+                            if (letter in flagged) PlugFlag(Modifier.align(Alignment.BottomEnd))
+                        }
                     }
                     Text(letter, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
                 }
@@ -395,6 +353,17 @@ internal fun PlugsBlock(plugs: List<String>, hint: PlugHint?) {
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+    }
+}
+
+/** The small red "!" on a destination plug type the home plugs do not cover; the meaning travels in the TalkBack text, so this draws no semantics. */
+@Composable
+private fun PlugFlag(modifier: Modifier) {
+    Box(
+        modifier.size(14.dp).background(Color(0xFFD32F2F), CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text("!", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold, lineHeight = 10.sp)
     }
 }
 
@@ -426,12 +395,6 @@ internal fun BasicsBlock(info: BasicsInfo, code: String) {
                 stringResource(R.string.sheet_basics_driving),
                 stringResource(if (it) R.string.sheet_driving_left else R.string.sheet_driving_right),
             )
-        }
-        if (info.callingCodes.isNotEmpty()) {
-            FactRow(stringResource(R.string.sheet_basics_calling), info.callingCodes.joinToString(", "))
-        }
-        if (info.languageTags.isNotEmpty()) {
-            FactRow(stringResource(R.string.sheet_basics_languages), languageNames(info.languageTags, locale).joinToString(", "))
         }
     }
 }
@@ -515,13 +478,6 @@ internal fun HolidaysBlock(info: HolidaysInfo, code: String) {
                         modifier = Modifier.semantics(mergeDescendants = true) {},
                     )
                 }
-            }
-            holidayLanguageName(info.langTag, locale)?.let {
-                Text(
-                    stringResource(R.string.sheet_holidays_lang, it),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
             }
         }
     }

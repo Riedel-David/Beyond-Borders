@@ -4,7 +4,6 @@
     <string name="sheet_weather_temp_range">Температура: от %1$s до %2$s</string>
     <string name="sheet_weather_rain_range">Осадки за месяц: от %1$s до %2$s</string>
     <string name="sheet_weather_varies">Зависит от региона: это средние значения по стране, в горах, на побережье и в больших странах они могут отличаться.</string>
-    <string name="sheet_section_emergency">Номера экстренных служб</string>
     <string name="sheet_section_plugs">Типы розеток</string>
     <string name="sheet_section_money">Деньги</string>
     <string name="sheet_section_basics">Основное</string>
@@ -13,22 +12,20 @@
     <string name="sheet_basics_driving">Сторона движения</string>
     <string name="sheet_driving_left">Левостороннее</string>
     <string name="sheet_driving_right">Правостороннее</string>
-    <string name="sheet_basics_calling">Телефонный код</string>
-    <string name="sheet_basics_languages">Официальные языки</string>
     <string name="sheet_section_holidays">Государственные праздники</string>
-    <string name="sheet_holidays_lang">Названия праздников указаны на языке: %1$s.</string>
     <string name="sheet_footer_advisory">Рекомендации для путешественников: данные на %1$s</string>
-    <string name="sheet_footer_climate">Климат: Climatic Research Unit, University of East Anglia (CRU-CY v4.10, средние значения за 1991–2020), ODbL 1.0, opendatacommons.org/licenses/odbl/1-0/</string>
-    <string name="sheet_footer_climate_regions">Климат: Climatic Research Unit, University of East Anglia (CRU TS v4.10, средние значения за 1991–2020), ODbL 1.0, opendatacommons.org/licenses/odbl/1-0/</string>
+    <string name="sheet_footer_climate">Климат: Climatic Research Unit (CRU-CY), University of East Anglia, ODbL 1.0</string>
+    <string name="sheet_footer_climate_regions">Климат: Climatic Research Unit (CRU TS), University of East Anglia, ODbL 1.0</string>
     <string name="sheet_weather_readout">%1$s: %2$s, осадки %3$s</string>
     <string name="sheet_holidays_soon">В ближайшие 7 дней</string>
     <string name="sheet_holidays_none">В ближайшие 7 дней праздников нет</string>
     <string name="sheet_holidays_show_all">Показать все праздники этого года (%1$d)</string>
     <string name="sheet_holidays_hide">Скрыть список</string>
     <string name="sheet_plug_type">Тип %1$s</string>
+    <string name="sheet_plug_type_flagged">Тип %1$s, не подходит к вашим вилкам</string>
     <string name="sheet_plug_fits">Ваши вилки подойдут (тип %1$s)</string>
     <string name="sheet_plug_adapter">Скорее всего, понадобится переходник</string>
-    <string name="sheet_plug_voltage">Напряжения и частоты в наших данных нет. Перед подключением убедитесь, что ваши устройства рассчитаны на местное напряжение (на многих зарядках указано 110-240 В).</string>
+    <string name="sheet_plug_voltage">Убедитесь, что ваши устройства рассчитаны на местное напряжение (110–240 В).</string>
     <string name="sheet_tz_local">Местное время %1$s, %2$s</string>
     <string name="sheet_entry_apply">Оформить или зарегистрироваться онлайн</string>
     <string name="sheet_entry_open_desc">Оформить или зарегистрироваться онлайн на %1$s, откроется в браузере</string>
@@ -39,7 +36,7 @@
     <string name="sheet_best_months_cold">Нет явно комфортных месяцев: холодно круглый год</string>
     <string name="sheet_best_months_wet">Нет явно комфортных месяцев: слишком дождливо</string>
     <string name="sheet_best_months_mixed">Нет явно комфортных месяцев: жара, холод или дожди исключают каждый месяц</string>
-    <string name="sheet_best_months_note">Комфортно = от %1$s до %2$s и не слишком дождливо. Средние климатические данные, не прогноз.</string>
+    <string name="sheet_best_months_note">Средние климатические данные, не прогноз.</string>
     <string name="sheet_best_months_cell">Комфортные месяцы: %1$s</string>
     <plurals name="sheet_validity_months_arrival">
         <item quantity="one">Паспорт должен действовать ещё %d месяц после въезда</item>
