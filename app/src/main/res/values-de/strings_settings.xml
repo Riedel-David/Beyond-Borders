@@ -94,7 +94,7 @@
     <string name="settings_visa_title">Visa &amp; Reisehinweise</string>
     <string name="settings_visa_detail">Lädt kleine öffentliche Dateien von GitHub; nichts über dich wird gesendet. Der Schalter steuert die wöchentliche automatische Prüfung (nur im nicht getakteten Netz). „Jetzt prüfen“ aktualisiert immer alles, über jede Verbindung.</string>
     <string name="settings_visa_checking">Prüfe …</string>
-    <string name="settings_visa_result_current">Visa-Bestimmungen sind bereits aktuell.</string>
+    <string name="settings_visa_result_current">Visabestimmungen sind bereits aktuell.</string>
     <string name="settings_visa_result_updated">Daten aktualisiert.</string>
     <string name="settings_visa_result_offline">Server nicht erreichbar. Prüfe deine Verbindung.</string>
     <string name="settings_visa_result_unavailable">Aktualisierung gerade nicht verfügbar.</string>
