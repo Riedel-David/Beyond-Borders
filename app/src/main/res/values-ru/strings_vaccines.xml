@@ -18,4 +18,9 @@
     <string name="vaccine_tdap">Столбняк, дифтерия, коклюш</string>
     <string name="vaccine_covid_19">COVID-19</string>
     <string name="vaccine_influenza">Грипп</string>
+    <!-- The fold toggle on the Vaccinations section (country sheet and passport list) -->
+    <string name="vaccines_show">Показать прививки</string>
+    <string name="vaccines_hide">Скрыть прививки</string>
+    <string name="vaccines_fold_expanded">Развёрнуто</string>
+    <string name="vaccines_fold_collapsed">Свёрнуто</string>
 </resources>

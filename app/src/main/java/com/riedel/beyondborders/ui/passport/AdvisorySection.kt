@@ -59,6 +59,8 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.riedel.beyondborders.BeyondBordersApp
 import com.riedel.beyondborders.R
+import com.riedel.beyondborders.ui.SECTION_TOGGLE_HEIGHT
+import com.riedel.beyondborders.ui.SectionToggle
 import com.riedel.beyondborders.data.advisory.ADVISORY_SOURCES
 import com.riedel.beyondborders.data.advisory.AdvisoryData
 import com.riedel.beyondborders.data.advisory.AdvisoryEntry
@@ -182,7 +184,7 @@ private val ADVISORY_CHIP_HEIGHT = 44.dp
 private val ADVISORY_CHIP_PADDING_V = 6.dp
 
 /** The toggle's touch target: the 48 dp minimum. */
-private val ADVISORY_TOGGLE_HEIGHT = 48.dp
+private val ADVISORY_TOGGLE_HEIGHT = SECTION_TOGGLE_HEIGHT
 
 private val ADVISORY_CHIP_GAP = 4.dp
 
@@ -281,25 +283,14 @@ private fun AdvisoryPreview(key: String, note: String) {
 /** The chevron-and-label row that opens the full rows; its state is spoken, not just drawn. */
 @Composable
 private fun AdvisoryToggle(expanded: Boolean, onToggle: () -> Unit) {
-    val label = stringResource(if (expanded) R.string.advisory_details_hide else R.string.advisory_details_show)
-    val state = stringResource(if (expanded) R.string.advisory_state_expanded else R.string.advisory_state_collapsed)
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = ADVISORY_TOGGLE_HEIGHT)
-            .clip(RoundedCornerShape(8.dp))
-            .clickable(role = Role.Button, onClick = onToggle)
-            .semantics { stateDescription = state },
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
-        Icon(
-            Icons.Filled.KeyboardArrowDown,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.graphicsLayer { rotationZ = if (expanded) 180f else 0f },
-        )
-    }
+    SectionToggle(
+        expanded,
+        R.string.advisory_details_show,
+        R.string.advisory_details_hide,
+        R.string.advisory_state_expanded,
+        R.string.advisory_state_collapsed,
+        onToggle,
+    )
 }
 
 @Composable

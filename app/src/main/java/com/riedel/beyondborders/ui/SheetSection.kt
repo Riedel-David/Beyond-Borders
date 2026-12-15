@@ -3,6 +3,15 @@ package com.riedel.beyondborders.ui
 import androidx.annotation.StringRes
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material3.Icon
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -60,6 +69,53 @@ internal fun sheetStateFor(
 }
 
 /**
+ * A section the user can fold away. [collapsed] is held by the caller (for vaccinations a setting
+ * shared by every screen that shows them), so the section itself keeps no state. Folded, only the
+ * title and the toggle remain; the summary, the content and the stale note come back on unfolding.
+ */
+internal class SheetFold(
+    val collapsed: Boolean,
+    @StringRes val showLabel: Int,
+    @StringRes val hideLabel: Int,
+    @StringRes val expandedState: Int,
+    @StringRes val collapsedState: Int,
+    val onToggle: () -> Unit,
+)
+
+/** The chevron-and-label row that folds a section; its state is spoken, not just drawn. Fixed 48 dp, nothing measured. */
+@Composable
+internal fun SectionToggle(
+    expanded: Boolean,
+    @StringRes showLabel: Int,
+    @StringRes hideLabel: Int,
+    @StringRes expandedState: Int,
+    @StringRes collapsedState: Int,
+    onToggle: () -> Unit,
+) {
+    val label = stringResource(if (expanded) hideLabel else showLabel)
+    val state = stringResource(if (expanded) expandedState else collapsedState)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = SECTION_TOGGLE_HEIGHT)
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(role = Role.Button, onClick = onToggle)
+            .semantics { stateDescription = state },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
+        Icon(
+            Icons.Filled.KeyboardArrowDown,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.graphicsLayer { rotationZ = if (expanded) 180f else 0f },
+        )
+    }
+}
+
+internal val SECTION_TOGGLE_HEIGHT = 48.dp
+
+/**
  * Whether the sections below sit on a neutral panel. The country sheet turns it on for its stack,
  * so every section there is panelled without each call site saying so; the same sections shown
  * elsewhere (the passport list's advisory) keep their plain look.
@@ -95,6 +151,7 @@ internal fun SheetSection(
     modifier: Modifier = Modifier,
     summary: String? = null,
     loadingHeight: Dp = 0.dp,
+    fold: SheetFold? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val panel = LocalSheetPanel.current
@@ -111,9 +168,12 @@ internal fun SheetSection(
     ) {
         Column(Modifier.semantics(mergeDescendants = true) { heading() }) {
             Text(title, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Medium)
-            if (summary != null) {
+            if (summary != null && fold?.collapsed != true) {
                 Text(summary, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
             }
+        }
+        if (fold != null && state is SheetState.Available) {
+            SectionToggle(!fold.collapsed, fold.showLabel, fold.hideLabel, fold.expandedState, fold.collapsedState, fold.onToggle)
         }
         when (state) {
             SheetState.Loading -> Text(
@@ -127,7 +187,7 @@ internal fun SheetSection(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            SheetState.Available, is SheetState.Stale -> {
+            SheetState.Available, is SheetState.Stale -> if (fold?.collapsed != true) {
                 content()
                 val note = (state as? SheetState.Stale)?.note?.let { stringResource(it) }
                 if (note != null) {

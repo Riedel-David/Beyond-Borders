@@ -210,6 +210,7 @@ class SettingsStore(context: Context) {
         _denominator.value = Denominator.UN_MEMBER
         _hapticsEnabled.value = true
         _pureBlack.value = false
+        _vaccinesCollapsed.value = VACCINES_COLLAPSED_DEFAULT
         _hasSeenWelcome.value = false
         _nationality.value = null
         _secondNationality.value = null
@@ -431,6 +432,22 @@ class SettingsStore(context: Context) {
         prefs.edit { putBoolean(KEY_HAPTICS, enabled) }
     }
 
+    /**
+     * Whether the Vaccinations section is folded away. One flag for the whole app, not per country and
+     * not per screen: the country sheet and the passport list both read it, so folding it in one folds
+     * it in the other. Folded until the user opens it. A plain UI preference like [pureBlack]: it lives
+     * in the settings file (so it survives a restart, and, like the rest of that file, is not in Auto
+     * Backup or the JSON export), and [resetAll] removes the key because it is not in [KEPT_KEYS], which
+     * puts it back to folded. Nothing deletes it for being "empty"; absent just reads as the default.
+     */
+    private val _vaccinesCollapsed = MutableStateFlow(prefs.getBoolean(KEY_VACCINES_COLLAPSED, VACCINES_COLLAPSED_DEFAULT))
+    val vaccinesCollapsed: StateFlow<Boolean> = _vaccinesCollapsed.asStateFlow()
+
+    fun setVaccinesCollapsed(collapsed: Boolean) {
+        _vaccinesCollapsed.value = collapsed
+        prefs.edit { putBoolean(KEY_VACCINES_COLLAPSED, collapsed) }
+    }
+
     fun setPureBlack(enabled: Boolean) {
         _pureBlack.value = enabled
         prefs.edit { putBoolean(KEY_PURE_BLACK, enabled) }
@@ -482,6 +499,8 @@ class SettingsStore(context: Context) {
         const val KEY_DENOMINATOR = "denominator"
         const val KEY_HAPTICS = "haptics_enabled"
         const val KEY_PURE_BLACK = "pure_black"
+        const val KEY_VACCINES_COLLAPSED = "vaccines_collapsed"
+        const val VACCINES_COLLAPSED_DEFAULT = true
         const val KEY_HAS_SEEN_WELCOME = "has_seen_welcome"
         const val KEY_NATIONALITY = "nationality"
         const val KEY_SECOND_NATIONALITY = "second_nationality"

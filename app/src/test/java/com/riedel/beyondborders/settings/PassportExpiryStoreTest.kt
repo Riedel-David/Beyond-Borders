@@ -10,7 +10,7 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 /** An in-memory SharedPreferences: there is no Robolectric here, so the store runs on a fake. */
-private class FakePrefs : SharedPreferences {
+internal class FakePrefs : SharedPreferences {
     val map = mutableMapOf<String, Any?>()
     override fun getAll(): MutableMap<String, *> = map.toMutableMap()
     override fun getString(key: String, defValue: String?) = map[key] as? String ?: defValue
@@ -47,7 +47,7 @@ private class FakePrefs : SharedPreferences {
     }
 }
 
-private fun storeOn(prefs: FakePrefs = FakePrefs()): SettingsStore {
+internal fun storeOn(prefs: FakePrefs = FakePrefs()): SettingsStore {
     val context = object : ContextWrapper(null) {
         private val device = FakePrefs()
         override fun getSharedPreferences(name: String?, mode: Int): SharedPreferences =
