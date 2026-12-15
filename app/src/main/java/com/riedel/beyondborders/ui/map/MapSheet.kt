@@ -92,13 +92,13 @@ import com.riedel.beyondborders.ui.MAX_CONTENT_WIDTH_DP
 import com.riedel.beyondborders.ui.passport.AdvisorySection
 import com.riedel.beyondborders.ui.passport.VisaDetail
 import com.riedel.beyondborders.ui.passport.visaAsOfNotice
+import com.riedel.beyondborders.ui.LocalSheetPanel
 import com.riedel.beyondborders.ui.SheetSection
 import com.riedel.beyondborders.ui.SheetState
 import com.riedel.beyondborders.ui.BasicsBlock
 import com.riedel.beyondborders.ui.PlugsBlock
 import com.riedel.beyondborders.ui.HolidaysBlock
 import com.riedel.beyondborders.ui.SheetFooter
-import com.riedel.beyondborders.ui.EmergencyBlock
 import com.riedel.beyondborders.ui.SummaryBlock
 import com.riedel.beyondborders.ui.WeatherBlock
 import com.riedel.beyondborders.ui.VaccineSection
@@ -107,7 +107,6 @@ import com.riedel.beyondborders.data.info.CountryInfoRepository
 import com.riedel.beyondborders.ui.passport.formatAdvisoryDate
 import com.riedel.beyondborders.ui.passport.rememberAdvisoryAsOfDay
 import com.riedel.beyondborders.ui.places.currencyLabels
-import com.riedel.beyondborders.ui.places.emergencyRows
 import com.riedel.beyondborders.ui.places.sheetFooterLines
 import com.riedel.beyondborders.ui.places.sheetInfoFor
 import com.riedel.beyondborders.ui.sheetStateFor
@@ -535,23 +534,24 @@ internal fun SelectedPlaceCard(
                     .padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
             ) {
               Column(Modifier.weight(1f, fill = false).verticalScroll(bodyScroll)) {
-                sections.forEach { id ->
-                    if (pinned && id == SheetSectionId.STATUS) return@forEach
-                    when (id) {
-                        SheetSectionId.VISA -> VisaBlock(open)
-                        SheetSectionId.ADVISORY -> AdvisorySection(place.code)
-                        SheetSectionId.STATUS -> StatusChips()
-                        SheetSectionId.VACCINES -> sheetInfo.vaccines?.let { VaccineSection(it, vaccines) }
-                        SheetSectionId.WEATHER -> sheetInfo.weather?.let { WeatherBlock(it, place.code, unitSystem) { picked -> regionPicked = picked } }
-                        SheetSectionId.EMERGENCY -> EmergencyBlock(emergencyRows(sheetInfo.emergency, sheetInfo.emergencyRoles))
-                        SheetSectionId.PLUGS -> PlugsBlock(sheetInfo.plugs, sheetInfo.plugHint)
-                        SheetSectionId.MONEY -> SummaryBlock(
-                            stringResource(R.string.sheet_section_money),
-                            currencyLabels(sheetInfo.currencies, LocalConfiguration.current.locales[0]).joinToString("\n"),
-                        )
-                        SheetSectionId.BASICS -> sheetInfo.basics?.let { BasicsBlock(it, place.code) }
-                        SheetSectionId.HOLIDAYS -> sheetInfo.holidays?.let { HolidaysBlock(it, place.code) }
-                        SheetSectionId.FOOTER -> FooterBlock(SheetSectionId.ADVISORY in sections)
+                CompositionLocalProvider(LocalSheetPanel provides open) {
+                    sections.forEach { id ->
+                        if (pinned && id == SheetSectionId.STATUS) return@forEach
+                        when (id) {
+                            SheetSectionId.VISA -> VisaBlock(open)
+                            SheetSectionId.ADVISORY -> AdvisorySection(place.code, showAsOf = false)
+                            SheetSectionId.STATUS -> StatusChips()
+                            SheetSectionId.VACCINES -> sheetInfo.vaccines?.let { VaccineSection(it, vaccines) }
+                            SheetSectionId.WEATHER -> sheetInfo.weather?.let { WeatherBlock(it, place.code, unitSystem) { picked -> regionPicked = picked } }
+                            SheetSectionId.PLUGS -> PlugsBlock(sheetInfo.plugs, sheetInfo.plugHint)
+                            SheetSectionId.MONEY -> SummaryBlock(
+                                stringResource(R.string.sheet_section_money),
+                                currencyLabels(sheetInfo.currencies, LocalConfiguration.current.locales[0]).joinToString("\n"),
+                            )
+                            SheetSectionId.BASICS -> sheetInfo.basics?.let { BasicsBlock(it, place.code) }
+                            SheetSectionId.HOLIDAYS -> sheetInfo.holidays?.let { HolidaysBlock(it, place.code) }
+                            SheetSectionId.FOOTER -> FooterBlock(SheetSectionId.ADVISORY in sections)
+                        }
                     }
                 }
               }

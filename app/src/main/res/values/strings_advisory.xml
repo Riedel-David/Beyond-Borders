@@ -2,11 +2,9 @@
 <resources>
     <string name="advisory_title">Government travel advisories</string>
     <string name="advisory_agreement">Sources advising against travel to the whole country: %1$d of %2$d</string>
-    <string name="advisory_partial_data">%1$d of %2$d sources have data.</string>
     <string name="advisory_none">No advisory data for this place.</string>
     <string name="advisory_no_data">No data</string>
     <string name="advisory_tags">Risk tags: %1$s</string>
-    <string name="advisory_updated">Source updated %1$s</string>
     <string name="advisory_open_source_for">Open source, %1$s</string>
     <string name="advisory_as_of">Data as of %1$s</string>
     <string name="advisory_check_official">Check the official source before you travel.</string>
@@ -23,4 +21,15 @@
     <string name="advisory_label_de_warning">Formal travel warning (Reisewarnung)</string>
     <string name="advisory_outdated_soft">Advisories change quickly; this data is over a month old.</string>
     <string name="advisory_outdated_strong">This data is out of date.</string>
+    <string name="advisory_chip_level_0">No warning</string>
+    <string name="advisory_chip_level_1">Caution</string>
+    <string name="advisory_chip_level_2">Warning</string>
+    <string name="advisory_chip_level_3">Do not travel</string>
+    <string name="advisory_chip_level_unknown">See details</string>
+    <string name="advisory_chip_desc">%1$s: %2$s</string>
+    <string name="advisory_details_show">Show details</string>
+    <string name="advisory_details_hide">Hide details</string>
+    <string name="advisory_state_expanded">Expanded</string>
+    <string name="advisory_state_collapsed">Collapsed</string>
+    <string name="advisory_german_original">German original</string>
 </resources>

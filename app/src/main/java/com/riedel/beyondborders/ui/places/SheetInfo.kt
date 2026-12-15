@@ -3,7 +3,6 @@ package com.riedel.beyondborders.ui.places
 import com.riedel.beyondborders.data.info.ClimateZone
 import com.riedel.beyondborders.data.info.ZoneSet
 import com.riedel.beyondborders.data.info.CountryInfoData
-import com.riedel.beyondborders.data.info.EmergencyRole
 import com.riedel.beyondborders.data.info.EntryLink
 import com.riedel.beyondborders.data.info.Fact
 import com.riedel.beyondborders.data.info.Holiday
@@ -18,7 +17,7 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
 
-/** A fact whose as-of is older than this is hidden rather than softened: a wrong emergency number is worse than none. */
+/** A fact whose as-of is older than this is hidden rather than softened: a wrong plug type is worse than none. */
 internal const val FACT_MAX_AGE_MONTHS = 18L
 
 internal data class WeatherInfo(
@@ -40,11 +39,10 @@ internal data class BasicsInfo(
     val zone: ZoneSummary?,
     /** The place's tz ids as the file lists them; the sheet recomputes the offset and the local time from these as the clock moves. */
     val zoneIds: List<String> = emptyList(),
+    /** The destination's driving side, or null when the row should not be shown (see [drivingRowFor]). */
     val drivesLeft: Boolean?,
-    val callingCodes: List<String>,
-    val languageTags: List<String>,
 ) {
-    val isEmpty get() = zone == null && drivesLeft == null && callingCodes.isEmpty() && languageTags.isEmpty()
+    val isEmpty get() = zone == null && drivesLeft == null
 }
 
 internal data class HolidayYear(val year: Int, val days: List<Holiday>)
@@ -54,8 +52,6 @@ internal data class HolidaysInfo(val langTag: String, val years: List<HolidayYea
 /** Everything the sheet shows below the visa and advisory for one place; a null or empty member is an absent section. */
 internal data class SheetInfo(
     val weather: WeatherInfo? = null,
-    val emergency: List<String> = emptyList(),
-    val emergencyRoles: Map<String, List<EmergencyRole>> = emptyMap(),
     val plugs: List<String> = emptyList(),
     val currencies: List<String> = emptyList(),
     val basics: BasicsInfo? = null,
@@ -68,35 +64,14 @@ internal data class SheetInfo(
     fun sections(): List<SheetSectionId> = buildList {
         if (vaccines != null) add(SheetSectionId.VACCINES)
         if (weather != null) add(SheetSectionId.WEATHER)
-        if (emergency.isNotEmpty()) add(SheetSectionId.EMERGENCY)
         if (plugs.isNotEmpty()) add(SheetSectionId.PLUGS)
         if (currencies.isNotEmpty()) add(SheetSectionId.MONEY)
         if (basics != null) add(SheetSectionId.BASICS)
         if (holidays != null) add(SheetSectionId.HOLIDAYS)
     }
 
-    val hasFacts get() = emergency.isNotEmpty() || plugs.isNotEmpty() || currencies.isNotEmpty() || basics != null || holidays != null
+    val hasFacts get() = plugs.isNotEmpty() || currencies.isNotEmpty() || basics != null || holidays != null
 }
-
-/** One line of the emergency list: a number and the roles the source gave that exact number, possibly none. */
-internal data class EmergencyRow(val number: String, val roles: List<EmergencyRole>)
-
-/**
- * The universal general numbers. Wikidata often gives one of them a single role (South Africa's 112 as
- * police, fire and ambulance, Saudi Arabia's 911 as ambulance only, Turkey's 112 as police), which reads
- * as "this is the police number" when it reaches whichever service the country routes it to. A fixed
- * rule rather than a per-country list, so nothing needs upkeep: these four never carry a role label.
- */
-internal val GENERAL_EMERGENCY_NUMBERS = setOf("112", "911", "999", "000")
-
-/** The rows in the file's order. A role is only ever attached to the number it was stated for, and never to a general number. */
-internal fun emergencyRows(numbers: List<String>, roles: Map<String, List<EmergencyRole>>): List<EmergencyRow> =
-    numbers.map {
-        EmergencyRow(it, if (it in GENERAL_EMERGENCY_NUMBERS) emptyList() else roles[it].orEmpty().distinct().sorted())
-    }
-
-/** Roles are shown only when at least one number has one; otherwise the list stays the flat line it always was. */
-internal fun showsEmergencyRoles(rows: List<EmergencyRow>): Boolean = rows.any { it.roles.isNotEmpty() }
 
 /**
  * The day a fact was stamped. Date-stamped fields use their own; versioned ones ("49.0.0", "2026f",
@@ -126,7 +101,11 @@ internal fun sheetInfoFor(
     val base = factsInfoFor(code, data, today, now)
     val home = homeCode?.uppercase()?.takeIf { it != code.uppercase() }
     val homePlugs = home?.let { h -> data?.facts?.let { f -> f.places[h]?.plugs?.takeIf { factIsFresh(it.asOf, f.generatedAt, today) }?.value } }
+    val homeLeft = homeCode?.let { h -> data?.facts?.let { f -> f.places[h.uppercase()]?.driving?.takeIf { factIsFresh(it.asOf, f.generatedAt, today) }?.value } }
+        ?.let { it == "left" }
+    val basics = base.basics?.let { it.copy(drivesLeft = drivingRowFor(it.drivesLeft, homeLeft)) }?.takeUnless { it.isEmpty }
     return base.copy(
+        basics = basics,
         plugHint = plugHint(base.plugs, homePlugs),
         entry = entryLinkFor(code, data, visaCategory, today),
         vaccines = vaccineAdviceFor(code, data, today),
@@ -145,15 +124,10 @@ private fun factsInfoFor(code: String, data: CountryInfoData?, today: LocalDate,
         zone = p.timezones.fresh()?.let { zoneSummary(it, now) },
         zoneIds = p.timezones.fresh().orEmpty(),
         drivesLeft = p.driving.fresh()?.let { it == "left" },
-        callingCodes = p.callingCodes.fresh().orEmpty(),
-        languageTags = p.languages.fresh()?.official.orEmpty(),
     ).takeUnless { it.isEmpty }
 
     return SheetInfo(
         weather = climate,
-        emergency = p.emergency.fresh().orEmpty(),
-        // The roles belong to the emergency fact and go stale with it.
-        emergencyRoles = if (p.emergency.fresh() != null) p.emergencyRoles else emptyMap(),
         plugs = p.plugs.fresh().orEmpty(),
         currencies = p.currencies.fresh().orEmpty(),
         basics = basics,
@@ -203,13 +177,6 @@ internal fun zoneSummary(ids: List<String>, now: Instant): ZoneSummary? {
     return ZoneSummary(label, others)
 }
 
-/** Display names in [locale]; a tag the JDK cannot name comes back as the tag itself. */
-internal fun languageNames(tags: List<String>, locale: Locale): List<String> =
-    tags.map { tag ->
-        val l = Locale.forLanguageTag(tag.replace('_', '-'))
-        l.getDisplayName(locale).takeIf { it.isNotBlank() } ?: tag
-    }
-
 /** "EUR" as "EUR · Euro" in [locale]; a code the JDK does not know stays bare. */
 internal fun currencyLabels(codes: List<String>, locale: Locale): List<String> =
     codes.map { code ->
@@ -217,9 +184,18 @@ internal fun currencyLabels(codes: List<String>, locale: Locale): List<String> =
         if (name.isNullOrBlank() || name == code) code else "$code \u00B7 $name"
     }
 
-/** The language of the stored holiday names, e.g. "en_US" as "English (United States)". */
-internal fun holidayLanguageName(tag: String, locale: Locale): String? =
-    languageNames(listOf(tag), locale).firstOrNull()?.takeIf { tag.isNotBlank() }
+/**
+ * The language of the stored holiday names, "German" for "de_DE", but only when it needs saying: the
+ * sheet is read in English or in the user's own language without a note. The list falls back to the
+ * holiday library's default language where English is unsupported, so a name can arrive in a tongue
+ * the reader does not speak. Null for a blank or unparseable tag.
+ */
+internal fun holidayLanguageNote(tag: String, locale: Locale): String? {
+    if (tag.isBlank()) return null
+    val lang = Locale.forLanguageTag(tag.replace('_', '-'))
+    if (lang.language.isBlank() || lang.language == "en" || lang.language == locale.language) return null
+    return lang.getDisplayLanguage(locale).takeIf { it.isNotBlank() }
+}
 
 /** "3 Apr 2026" in the user's locale; a date that does not exist (a Feb 29 in a common year) is null and skipped. */
 internal fun formatHoliday(h: Holiday, year: Int, locale: Locale): String? = runCatching {
@@ -264,22 +240,63 @@ internal fun sheetFooterLines(
     climateCredit?.let(::add)
 }
 
+/**
+ * Whether the driving-side row is shown, and what it says. Most countries drive on the right, so a
+ * left-hand country is the surprise for a right-hand traveller and the other way round: the row
+ * appears only when the destination's side differs from the passport country's. With no passport, or
+ * no driving side on file for it, there is nothing to compare against, so the row is always shown.
+ * Returns the destination's side (true = left) to show, or null for no row.
+ */
+internal fun drivingRowFor(destinationLeft: Boolean?, homeLeft: Boolean?): Boolean? {
+    if (destinationLeft == null) return null
+    return if (homeLeft == null || homeLeft != destinationLeft) destinationLeft else null
+}
+
+/**
+ * The destination plug letters to flag with a "!": those no home plug fits (see [plugHint]). A place
+ * that shares no letter with home flags every letter; no hint (no passport or no home data) flags nothing.
+ */
+internal fun flaggedPlugs(plugs: List<String>, hint: PlugHint?): Set<String> = when (hint) {
+    is PlugHint.Fits -> plugs.filter { it !in hint.shared }.toSet()
+    PlugHint.NeedsAdapter -> plugs.toSet()
+    null -> emptySet()
+}
+
 /** The plug advice against the user's own passport country; only what the data can say. */
 internal sealed interface PlugHint {
-    /** At least one plug type is shared; [shared] is those letters in the destination's order. */
+    /** At least one home plug fits; [shared] is the destination letters that do, in the destination's order. */
     data class Fits(val shared: List<String>) : PlugHint
 
     data object NeedsAdapter : PlugHint
 }
 
 /**
- * Conservative on purpose: types are compared by letter only. A C plug works in many E and F
- * sockets, but that is not in the data, so a place sharing no letter with home is "probably needs
- * an adapter" rather than a verdict. No home data (null or empty) is no hint.
+ * Which socket letters a plug letter physically fits, besides its own. The data names plug types
+ * per country in one letter vocabulary, so the home letters are read as plugs and the destination
+ * letters as sockets. Deliberately short: a pair is listed only when it is well established.
+ *  - C (Europlug, 2.5 A, no earth) fits E, F, J, K, L and N sockets.
+ *  - A fits B sockets (the B socket is an A socket with an earth hole).
+ *  - E fits F sockets (the F socket earths through side clips, not a pin).
+ * F does not fit E: the E socket's earth pin has no hole in an F plug.
+ */
+private val PLUG_FITS_SOCKETS: Map<String, Set<String>> = mapOf(
+    "C" to setOf("E", "F", "J", "K", "L", "N"),
+    "A" to setOf("B"),
+    "E" to setOf("F"),
+)
+
+private fun plugFitsSocket(plug: String, socket: String) =
+    plug == socket || PLUG_FITS_SOCKETS[plug]?.contains(socket) == true
+
+/**
+ * Conservative on purpose: a destination letter is fine when any home plug letter is the same or
+ * is in [PLUG_FITS_SOCKETS]; anything else is "probably needs an adapter" rather than a verdict.
+ * [PlugHint.Fits.shared] holds those destination letters, so [flaggedPlugs] agrees with the hint.
+ * No home data (null or empty) is no hint.
  */
 internal fun plugHint(destination: List<String>, home: List<String>?): PlugHint? {
     if (destination.isEmpty() || home.isNullOrEmpty()) return null
-    val shared = destination.filter { it in home }.distinct()
+    val shared = destination.filter { socket -> home.any { plugFitsSocket(it, socket) } }.distinct()
     return if (shared.isEmpty()) PlugHint.NeedsAdapter else PlugHint.Fits(shared)
 }
 

@@ -32,9 +32,10 @@ compose-ui-graphics = { group = "androidx.compose.ui", name = "ui-graphics" }
 compose-ui-tooling = { group = "androidx.compose.ui", name = "ui-tooling" }
 compose-ui-tooling-preview = { group = "androidx.compose.ui", name = "ui-tooling-preview" }
 compose-material3 = { group = "androidx.compose.material3", name = "material3" }
-# Core set only (ArrowBack, Delete, Edit, DateRange, ...) — the extended set is
-# thousands of icons this app has no use for.
 compose-material-icons-core = { group = "androidx.compose.material", name = "material-icons-core" }
+# Only for the few icons the core set lacks (the advisory "do not travel" mark). The artifact
+# is thousands of icons; R8 strips the unreferenced ones from release, debug carries them all.
+compose-material-icons-extended = { group = "androidx.compose.material", name = "material-icons-extended" }
 
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }

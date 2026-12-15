@@ -7,7 +7,6 @@
     <string name="vaccine_adv_tier_required">Может потребоваться сертификат</string>
     <string name="vaccine_adv_tier_most">Рекомендуется большинству путешественников</string>
     <string name="vaccine_adv_tier_some">Стоит рассмотреть, зависит от поездки</string>
-    <string name="vaccine_adv_required_hint">например, сертификат о прививке от жёлтой лихорадки при въезде из страны риска; подтверждение прививки от полиомиелита и менингококка может требоваться при выезде или для паломников</string>
     <string name="vaccine_adv_note_yellow_fever">При въезде из страны с риском жёлтой лихорадки</string>
     <string name="vaccine_adv_note_other">Может потребоваться подтверждение вакцинации, см. официальную страницу</string>
     <string name="vaccine_adv_regional">Рекомендации различаются по регионам</string>

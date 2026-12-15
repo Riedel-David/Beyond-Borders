@@ -74,3 +74,43 @@ class CheckNowTest {
         assertEquals(R.string.settings_advisory_result_not_published, advisoryResultText(AdvisoryOutcome.NOT_PUBLISHED))
     }
 }
+
+class CheckLinesTest {
+    private fun done(visa: VisaCheckOutcome, advisory: AdvisoryOutcome) = VisaCheckState.Done(visa, advisory)
+
+    @Test
+    fun `both current collapses into one combined line`() {
+        val l = checkLines(done(VisaCheckOutcome.UpToDate, AdvisoryOutcome.UP_TO_DATE))
+        assertEquals(CheckLines(allCurrent = true, showVisa = false, showAdvisory = false), l)
+    }
+
+    @Test
+    fun `current visa with updated advisories shows only the advisory line`() {
+        val l = checkLines(done(VisaCheckOutcome.UpToDate, AdvisoryOutcome.UPDATED))
+        assertEquals(CheckLines(allCurrent = false, showVisa = false, showAdvisory = true), l)
+    }
+
+    @Test
+    fun `current advisories with updated visa data shows only the visa line`() {
+        val l = checkLines(done(VisaCheckOutcome.Updated(3), AdvisoryOutcome.UP_TO_DATE))
+        assertEquals(CheckLines(allCurrent = false, showVisa = true, showAdvisory = false), l)
+    }
+
+    @Test
+    fun `current visa with failed advisories shows only the failure`() {
+        val l = checkLines(done(VisaCheckOutcome.UpToDate, AdvisoryOutcome.OFFLINE))
+        assertEquals(CheckLines(allCurrent = false, showVisa = false, showAdvisory = true), l)
+    }
+
+    @Test
+    fun `current advisories with failed visa check shows only the failure`() {
+        val l = checkLines(done(VisaCheckOutcome.Offline, AdvisoryOutcome.UP_TO_DATE))
+        assertEquals(CheckLines(allCurrent = false, showVisa = true, showAdvisory = false), l)
+    }
+
+    @Test
+    fun `both updated shows both lines`() {
+        val l = checkLines(done(VisaCheckOutcome.Updated(2), AdvisoryOutcome.UPDATED))
+        assertEquals(CheckLines(allCurrent = false, showVisa = true, showAdvisory = true), l)
+    }
+}

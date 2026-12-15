@@ -1,8 +1,10 @@
 package com.riedel.beyondborders.ui.passport
 
 import com.riedel.beyondborders.R
+import com.riedel.beyondborders.data.advisory.AdvisoryEntry
 import com.riedel.beyondborders.data.advisory.Agreement
 import java.util.Locale
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertEquals
@@ -155,5 +157,79 @@ class AdvisorySectionTest {
         val own = ownPassportCodes("de", null, listOf("Fr"))
         assertEquals(false, showsAdvisory("DE", own))
         assertEquals(false, showsAdvisory("fr", own))
+    }
+
+    @Test
+    fun `a place with no data from any source has no toggle and one with some data has`() {
+        assertEquals(false, advisoryHasDetails(Agreement(withData = 0, against = 0)))
+        assertEquals(true, advisoryHasDetails(Agreement(withData = 1, against = 0)))
+    }
+
+    @Test
+    fun `each stance has its own short chip label and an unknown one points at the details`() {
+        val ids = (0..3).map { advisoryChipLabelRes(it) }
+        assertEquals(4, ids.toSet().size)
+        assertEquals(R.string.advisory_chip_level_unknown, advisoryChipLabelRes(7))
+        assertEquals(R.string.advisory_chip_level_unknown, advisoryChipLabelRes(0, hasNotes = true))
+        assertEquals(R.string.advisory_chip_level_0, advisoryChipLabelRes(0, hasNotes = false))
+        assertEquals(R.string.advisory_chip_level_unknown, advisoryChipLabelRes(-1))
+        assertNotEquals(R.string.advisory_chip_level_unknown, ids.first())
+    }
+
+    // --- preview note ------------------------------------------------------------
+
+    private fun noted(stance: Int, vararg notes: String) =
+        AdvisoryEntry(stance, "x", "2026-12-01", "https://example.org", notes = notes.toList())
+
+    @Test
+    fun `the preview note comes from the highest stance that has notes`() {
+        val entries = mapOf("US" to noted(1, "us"), "UK" to noted(2, "uk"), "DE" to noted(0, "de"))
+        assertEquals("UK" to "uk", advisoryPreviewNote(entries))
+    }
+
+    @Test
+    fun `equal stances are broken in the order US UK DE`() {
+        assertEquals("US" to "us", advisoryPreviewNote(mapOf("DE" to noted(2, "de"), "UK" to noted(2, "uk"), "US" to noted(2, "us"))))
+        assertEquals("UK" to "uk", advisoryPreviewNote(mapOf("DE" to noted(2, "de"), "UK" to noted(2, "uk"))))
+    }
+
+    @Test
+    fun `a stance 0 entry with notes still qualifies`() {
+        assertEquals("DE" to "Von Reisen wird abgeraten", advisoryPreviewNote(mapOf("DE" to noted(0, "Von Reisen wird abgeraten"))))
+    }
+
+    @Test
+    fun `a higher stance without notes does not hide a lower one with notes`() {
+        assertEquals("UK" to "uk", advisoryPreviewNote(mapOf("US" to noted(3), "UK" to noted(1, "uk"))))
+    }
+
+    @Test
+    fun `no notes anywhere gives no preview`() {
+        assertNull(advisoryPreviewNote(mapOf("US" to noted(3), "DE" to noted(2))))
+        assertNull(advisoryPreviewNote(emptyMap()))
+    }
+
+    @Test
+    fun `the preview shows the first note exactly as published`() {
+        val long = "Avoid the border regions " + "x".repeat(600) + "  trailing "
+        assertEquals("US" to long, advisoryPreviewNote(mapOf("US" to noted(2, long, "second"))))
+    }
+
+    @Test
+    fun `the German original tag shows for the German source in a non-German app`() {
+        assertTrue(showsGermanOriginalTag("DE", "en"))
+        assertTrue(showsGermanOriginalTag("DE", "ru"))
+    }
+
+    @Test
+    fun `the German original tag is hidden for a German reader`() {
+        assertFalse(showsGermanOriginalTag("DE", "de"))
+    }
+
+    @Test
+    fun `the German original tag is never shown for the US or UK source`() {
+        assertFalse(showsGermanOriginalTag("US", "en"))
+        assertFalse(showsGermanOriginalTag("UK", "ru"))
+        assertFalse(showsGermanOriginalTag("UK", "de"))
     }
 }

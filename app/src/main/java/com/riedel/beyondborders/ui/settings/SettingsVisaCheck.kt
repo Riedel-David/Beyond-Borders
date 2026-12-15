@@ -35,3 +35,20 @@ internal fun advisoryResultText(outcome: AdvisoryOutcome): Int = when (outcome) 
     AdvisoryOutcome.NEEDS_NEWER_APP -> R.string.settings_advisory_result_newer_app
     AdvisoryOutcome.OFFLINE, AdvisoryOutcome.REJECTED -> R.string.settings_advisory_result_failed
 }
+
+/** Which result lines Check now shows: one combined line, or only the parts with news. */
+internal data class CheckLines(val allCurrent: Boolean, val showVisa: Boolean, val showAdvisory: Boolean)
+
+/**
+ * Two "already up to date" lines in a row read as noise. When both datasets are current one
+ * combined line says it; when only one is, the calm line is dropped so the news is not buried.
+ */
+internal fun checkLines(done: VisaCheckState.Done): CheckLines {
+    val visaCurrent = done.outcome is VisaCheckOutcome.UpToDate
+    val advisoryCurrent = done.advisory == AdvisoryOutcome.UP_TO_DATE
+    return CheckLines(
+        allCurrent = visaCurrent && advisoryCurrent,
+        showVisa = !visaCurrent,
+        showAdvisory = !advisoryCurrent,
+    )
+}

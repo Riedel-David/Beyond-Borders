@@ -21,12 +21,10 @@ LOW = {k: 1 for k in b.FLOORS}
 
 def sparql(*pairs):
     out = []
-    for iso, v, *use in pairs:
+    for iso, v in pairs:
         uri = v.startswith("Q")
         row = {"iso": {"value": iso}, "v": {"type": "uri" if uri else "literal",
                                              "value": ("http://www.wikidata.org/entity/" if uri else "") + v}}
-        if use:
-            row["use"] = {"type": "uri", "value": "http://www.wikidata.org/entity/" + use[0]}
         out.append(row)
     return json.dumps({"results": {"bindings": out}}).encode()
 
@@ -38,13 +36,9 @@ def inputs(**over):
         "cldrpkg": b'{"version":"49.0.0"}',
         "currency": json.dumps({"supplemental": {"currencyData": {"region": {
             "DE": [{"EUR": {"_from": "1999"}}], "FR": [{"EUR": {"_from": "1999"}}]}}}}).encode(),
-        "territory": json.dumps({"supplemental": {"territoryInfo": {
-            "DE": {"languagePopulation": {"de": {"_populationPercent": "95", "_officialStatus": "official"}}}}}}).encode(),
         "six": ("<r>" + "".join(f"<e><Ccy>{c}</Ccy></e>" for c in ["EUR"] + [f"A{i:02d}" for i in range(110)]) + "</r>").encode(),
-        "emergency": sparql(("DE", "112"), ("DE", "110"), ("FR", "112"), ("FR", "15"), ("FI", "112")),
         "plugs": sparql(("DE", "Q1378312"), ("DE", "Q1123613")),
         "driving": sparql(("DE", "Q14565199")),
-        "calling": sparql(("FI", "358"), ("NO", "47"), ("AU", "61"), ("DE", "49")),
     }
     raw.update(over)
     return raw
@@ -64,43 +58,19 @@ class BuildTests(unittest.TestCase):
         self.assertEqual(doc["holidayYears"], [2026, 2027])
         self.assertEqual(set(doc["places"]["DE"]["holidays"]["v"]["years"]), {"2026", "2027"})
 
-    def test_a_territory_inherits_only_where_the_table_says_and_is_flagged(self):
+    def test_a_territory_gets_nothing_from_its_sovereign(self):
         doc, _, _, _ = self.build()
         p = doc["places"]
-        self.assertEqual(p["BL"]["emergency"], {"v": ["112", "15"], "s": "wd", "a": "2026-12-11", "from": "FR"})
-        self.assertEqual(p["AX"]["callingCodes"]["from"], "FI")
-        self.assertEqual(p["SJ"]["callingCodes"]["v"], ["+47"])
-        self.assertEqual(p["CX"]["callingCodes"]["v"], ["+61"])
-        self.assertNotIn("plugs", p["GF"])       # plugs never inherit
+        self.assertNotIn("plugs", p["GF"])
         self.assertNotIn("driving", p.get("GF", {}))
-        self.assertNotIn("emergency", p.get("XN", {}))
+        for fields in p.values():
+            for f in fields.values():
+                self.assertNotIn("from", f)
 
-    def test_roles_follow_the_exact_number_and_are_inherited_with_it(self):
-        raw = inputs(emergency=sparql(("FR", "112"), ("FR", "15", "Q860447"), ("FR", "17", "Q35535"), ("FR", "17", "Q204310"),
-                                      ("FR", "18", "Q6498663"), ("FR", "18", "Q860447"), ("FR", "114", "Q114953"),
-                                      ("DE", "112"), ("FI", "112", "Q5070802")))
-        doc, _, _, _ = self.build(raw)
-        p = doc["places"]
-        self.assertEqual(p["FR"]["emergency"]["v"], ["112", "114", "15", "17", "18"])
-        self.assertEqual(p["FR"]["emergency"]["roles"], {"15": ["ambulance"], "17": ["police"], "18": ["ambulance", "fire"]})
-        self.assertEqual(p["BL"]["emergency"]["roles"], p["FR"]["emergency"]["roles"])
-        self.assertNotIn("roles", p["DE"]["emergency"])   # nothing labelled: the shape is exactly today's
-        self.assertNotIn("roles", p["FI"]["emergency"])   # a non-whitelisted qualifier is ignored
-        lab, tot, cty = b.role_stats(doc)
-        self.assertEqual((lab, cty), (15, 5))   # FR and its four inheriting territories, 3 labelled numbers each
-
-    def test_a_changed_role_against_the_previous_file_holds_the_run(self):
-        prev, _, _, _ = self.build(inputs(emergency=sparql(("DE", "110", "Q35535"), ("DE", "112"), ("FR", "15"), ("FI", "112"))))
-        raw = inputs(emergency=sparql(("DE", "110", "Q6498663"), ("DE", "112"), ("FR", "15"), ("FI", "112")))
-        _, _, findings, _ = self.build(raw, previous=prev)
-        self.assertTrue(any("emergency changed" in f for f in findings))
-
-    def test_own_value_wins_over_inheritance(self):
-        raw = inputs(emergency=sparql(("FR", "112"), ("GF", "17")))
-        doc, _, _, _ = self.build(raw)
-        self.assertEqual(doc["places"]["GF"]["emergency"]["v"], ["17"])
-        self.assertNotIn("from", doc["places"]["GF"]["emergency"])
-        self.assertEqual(doc["places"]["BL"]["emergency"]["from"], "FR")
+    def test_the_removed_fields_are_not_written(self):
+        doc, _, _, _ = self.build()
+        written = {n for fields in doc["places"].values() for n in fields}
+        self.assertEqual(written, {"timezones", "currencies", "plugs", "driving", "holidays"})
 
     def test_a_currency_missing_from_iso_4217_holds_the_run(self):
         raw = inputs(currency=json.dumps({"supplemental": {"currencyData": {"region": {"DE": [{"QQQ": {"_from": "1999"}}]}}}}).encode())
@@ -134,16 +104,6 @@ class BuildTests(unittest.TestCase):
         with self.assertRaises(s.SourceError):
             self.build(floors=b.FLOORS)
 
-    def test_an_inheritance_that_places_json_contradicts_refuses(self):
-        places = [dict(p, sovereign="Elsewhere") if p["code"] == "AX" else p for p in PLACES]
-        with self.assertRaises(s.SourceError):
-            b.check_inheritance(places)
-
-    def test_the_real_places_json_agrees_with_the_inheritance_table(self):
-        path = Path(__file__).resolve().parents[2] / "app/src/main/assets/places.json"
-        b.check_inheritance(json.loads(path.read_text(encoding="utf-8")))
-
-
 class MainTests(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())
@@ -170,7 +130,7 @@ class MainTests(unittest.TestCase):
         self.assertFalse((self.tmp / "hold.txt").exists())
 
     def test_an_unreachable_source_writes_nothing_and_exits_1(self):
-        (self.src / "P2852.json").unlink()
+        (self.src / "P2853.json").unlink()
         self.assertEqual(self.run_main(), 1)
         self.assertFalse((self.tmp / "facts.json").exists())
 

@@ -23,6 +23,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,7 +43,6 @@ import com.riedel.beyondborders.R
 import com.riedel.beyondborders.data.info.VaccineAdvice
 import com.riedel.beyondborders.data.info.VaccineChip
 import com.riedel.beyondborders.data.info.VaccineTier
-import com.riedel.beyondborders.data.info.showsGenericCertificateHint
 import com.riedel.beyondborders.data.info.vaccineChips
 import com.riedel.beyondborders.data.info.vaccineSummary
 import com.riedel.beyondborders.settings.VaccineId
@@ -64,10 +64,30 @@ private fun regionalSubtitle(advice: VaccineAdvice): String? =
 internal fun vaccineCreditText(advice: VaccineAdvice): String =
     stringResource(R.string.vaccine_adv_credit, formatAdvisoryDate(advice.asOf, LocalConfiguration.current.locales[0]))
 
+/**
+ * Whether Vaccinations is folded, and how to flip it: one setting for every screen that shows the block
+ * (the country sheet and the passport list), provided once at the root from the settings store. The
+ * default is the unfolded no-op, so a preview or a screen outside the root still shows everything.
+ */
+internal class VaccinesFold(val collapsed: Boolean, val onToggle: () -> Unit)
+
+internal val LocalVaccinesFold = compositionLocalOf { VaccinesFold(collapsed = false, onToggle = {}) }
+
+private fun VaccinesFold.asSheetFold() = SheetFold(
+    collapsed = collapsed,
+    showLabel = R.string.vaccines_show,
+    hideLabel = R.string.vaccines_hide,
+    expandedState = R.string.vaccines_fold_expanded,
+    collapsedState = R.string.vaccines_fold_collapsed,
+    onToggle = onToggle,
+)
+
 /** The country sheet's Vaccinations section: the shared body under the section heading and its one-line summary. */
 @Composable
 internal fun VaccineSection(advice: VaccineAdvice, ticked: Set<VaccineId>) {
+    val fold = LocalVaccinesFold.current
     SheetSection(
+        fold = fold.asSheetFold(),
         title = stringResource(R.string.vaccines_title),
         state = SheetState.Available,
         summary = vaccineSummaryText(advice, ticked) ?: regionalSubtitle(advice),
@@ -78,13 +98,19 @@ internal fun VaccineSection(advice: VaccineAdvice, ticked: Set<VaccineId>) {
 @Composable
 internal fun VaccineRowBlock(advice: VaccineAdvice, ticked: Set<VaccineId>, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxWidth().padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        val fold = LocalVaccinesFold.current
         Column(Modifier.semantics(mergeDescendants = true) { }) {
             Text(stringResource(R.string.vaccines_title), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Medium)
-            (vaccineSummaryText(advice, ticked) ?: regionalSubtitle(advice))?.let {
-                Text(it, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+            if (!fold.collapsed) {
+                (vaccineSummaryText(advice, ticked) ?: regionalSubtitle(advice))?.let {
+                    Text(it, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                }
             }
         }
-        VaccineBody(advice, ticked)
+        fold.asSheetFold().let {
+            SectionToggle(!it.collapsed, it.showLabel, it.hideLabel, it.expandedState, it.collapsedState, it.onToggle)
+        }
+        if (!fold.collapsed) VaccineBody(advice, ticked)
     }
 }
 
@@ -104,13 +130,6 @@ private fun VaccineBody(advice: VaccineAdvice, ticked: Set<VaccineId>) {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(tierText, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
                 if (tier == VaccineTier.REQUIRED) {
-                    if (showsGenericCertificateHint(advice)) {
-                        Text(
-                            stringResource(R.string.vaccine_adv_required_hint),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
                     inTier.forEach { chip ->
                         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             VaccineChipView(chip, tierText)
@@ -147,10 +166,13 @@ private fun VaccineChipView(chip: VaccineChip, tierText: String) {
     val (container, content) = vaccineChipColors(chip.tier, chip.ticked, dark)
     val name = stringResource(vaccineLabelRes(chip.id))
     val description = stringResource(if (chip.ticked) R.string.vaccine_adv_chip_ticked else R.string.vaccine_adv_chip_not_ticked, name, tierText)
+    val shape = RoundedCornerShape(8.dp)
     Row(
         Modifier
-            .clip(RoundedCornerShape(8.dp))
+            .clip(shape)
             .background(container)
+            // A thin rim of the chip's own ink, so the fill has an edge on any panel behind it.
+            .border(1.dp, content.copy(alpha = 0.45f), shape)
             .padding(horizontal = 8.dp, vertical = 4.dp)
             .semantics(mergeDescendants = true) { contentDescription = description },
         verticalAlignment = Alignment.CenterVertically,

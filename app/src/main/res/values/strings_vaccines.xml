@@ -17,4 +17,9 @@
     <string name="vaccine_tdap">Tetanus, diphtheria, pertussis</string>
     <string name="vaccine_covid_19">COVID-19</string>
     <string name="vaccine_influenza">Influenza</string>
+    <!-- The fold toggle on the Vaccinations section (country sheet and passport list) -->
+    <string name="vaccines_show">Show vaccinations</string>
+    <string name="vaccines_hide">Hide vaccinations</string>
+    <string name="vaccines_fold_expanded">Expanded</string>
+    <string name="vaccines_fold_collapsed">Collapsed</string>
 </resources>

@@ -3,10 +3,8 @@ package com.riedel.beyondborders.ui.places
 import com.riedel.beyondborders.data.info.ClimateData
 import com.riedel.beyondborders.data.info.ClimateEntry
 import com.riedel.beyondborders.data.info.CountryInfoData
-import com.riedel.beyondborders.data.info.EmergencyRole
 import com.riedel.beyondborders.data.info.Fact
 import com.riedel.beyondborders.data.info.FactHolidays
-import com.riedel.beyondborders.data.info.FactLanguages
 import com.riedel.beyondborders.data.info.FactsData
 import com.riedel.beyondborders.data.info.Holiday
 import com.riedel.beyondborders.data.info.PlaceFacts
@@ -32,9 +30,8 @@ class SheetInfoTest {
         mapOf(2026 to listOf(Holiday("01-01", "New Year's Day")), 2027 to listOf(Holiday("01-01", "New Year's Day"))),
     )
     private val full = PlaceFacts(
-        emergency = f(listOf("112")), plugs = f(listOf("C", "F")), currencies = f(listOf("EUR"), "49.0.0"),
+        plugs = f(listOf("C", "F")), currencies = f(listOf("EUR"), "49.0.0"),
         timezones = f(listOf("Europe/Zurich", "Europe/Berlin"), "2026f"), driving = f("right"),
-        callingCodes = f(listOf("+49")), languages = f(FactLanguages(listOf("de"), emptyList()), "49.0.0"),
         holidays = f(holidays, "0.110"),
     )
     private fun data(p: PlaceFacts = full, years: List<Int> = listOf(2026, 2027), gen: String = "2026-12-11T10:00:00Z") =
@@ -44,7 +41,7 @@ class SheetInfoTest {
     fun `a place with everything gets every block in the owner's order`() {
         assertEquals(
             listOf(
-                SheetSectionId.WEATHER, SheetSectionId.EMERGENCY, SheetSectionId.PLUGS,
+                SheetSectionId.WEATHER, SheetSectionId.PLUGS,
                 SheetSectionId.MONEY, SheetSectionId.BASICS, SheetSectionId.HOLIDAYS,
             ),
             sheetInfoFor("de", data(), today, now).sections(),
@@ -63,50 +60,16 @@ class SheetInfoTest {
         val d = CountryInfoData(ClimateData(emptyMap()), FactsData("2026-12-11", listOf(2026), mapOf("DE" to full)))
         val s = sheetInfoFor("DE", d, today, now).sections()
         assertFalse(SheetSectionId.WEATHER in s)
-        assertTrue(SheetSectionId.EMERGENCY in s)
-    }
-
-    @Test
-    fun `rows carry the role only of their own number and a flat list shows no roles`() {
-        val rows = emergencyRows(listOf("112", "117", "119"), mapOf("117" to listOf(EmergencyRole.POLICE), "119" to listOf(EmergencyRole.AMBULANCE, EmergencyRole.FIRE, EmergencyRole.FIRE), "55" to listOf(EmergencyRole.FIRE)))
-        assertEquals(
-            listOf(EmergencyRow("112", emptyList()), EmergencyRow("117", listOf(EmergencyRole.POLICE)), EmergencyRow("119", listOf(EmergencyRole.FIRE, EmergencyRole.AMBULANCE))),
-            rows,
-        )
-        assertTrue(showsEmergencyRoles(rows))
-        assertFalse(showsEmergencyRoles(emergencyRows(listOf("112", "911"), emptyMap())))
-    }
-
-    @Test
-    fun `the universal general numbers never carry a role label whatever the source says`() {
-        val rows = emergencyRows(
-            listOf("112", "911", "999", "000", "117"),
-            mapOf(
-                "112" to listOf(EmergencyRole.POLICE, EmergencyRole.FIRE, EmergencyRole.AMBULANCE),
-                "911" to listOf(EmergencyRole.AMBULANCE),
-                "999" to listOf(EmergencyRole.POLICE),
-                "000" to listOf(EmergencyRole.FIRE),
-                "117" to listOf(EmergencyRole.POLICE),
-            ),
-        )
-        assertEquals(listOf(emptyList<EmergencyRole>(), emptyList(), emptyList(), emptyList(), listOf(EmergencyRole.POLICE)), rows.map { it.roles })
-    }
-
-    @Test
-    fun `roles go stale with their emergency fact`() {
-        val p = full.copy(emergencyRoles = mapOf("112" to listOf(EmergencyRole.FIRE)))
-        assertEquals(mapOf("112" to listOf(EmergencyRole.FIRE)), sheetInfoFor("DE", data(p), today, now).emergencyRoles)
-        val old = p.copy(emergency = f(listOf("112"), "2025-06-10"))
-        assertTrue(sheetInfoFor("DE", data(old), today, now).emergencyRoles.isEmpty())
+        assertTrue(SheetSectionId.PLUGS in s)
     }
 
     @Test
     fun `a dated field older than eighteen months is hidden and the boundary day is kept`() {
-        val kept = sheetInfoFor("DE", data(full.copy(emergency = f(listOf("112"), "2025-06-11"))), today, now)
-        assertEquals(listOf("112"), kept.emergency)
-        val hidden = sheetInfoFor("DE", data(full.copy(emergency = f(listOf("112"), "2025-06-10"))), today, now)
-        assertTrue(hidden.emergency.isEmpty())
-        assertFalse(SheetSectionId.EMERGENCY in hidden.sections())
+        val kept = sheetInfoFor("DE", data(full.copy(plugs = f(listOf("C"), "2025-06-11"))), today, now)
+        assertEquals(listOf("C"), kept.plugs)
+        val hidden = sheetInfoFor("DE", data(full.copy(plugs = f(listOf("C"), "2025-06-10"))), today, now)
+        assertTrue(hidden.plugs.isEmpty())
+        assertFalse(SheetSectionId.PLUGS in hidden.sections())
     }
 
     @Test
@@ -125,10 +88,10 @@ class SheetInfoTest {
     @Test
     fun `stale basics members drop out and an empty basics block is absent`() {
         val old = "2020-01-01"
-        val p = PlaceFacts(driving = f("left", old), callingCodes = f(listOf("+49"), fresh))
+        val p = PlaceFacts(driving = f("left", old), timezones = f(listOf("Europe/Berlin"), fresh))
         val b = sheetInfoFor("DE", data(p), today, now).basics!!
         assertNull(b.drivesLeft)
-        assertEquals(listOf("+49"), b.callingCodes)
+        assertEquals("UTC+1", b.zone!!.label)
         assertNull(sheetInfoFor("DE", data(PlaceFacts(driving = f("left", old))), today, now).basics)
     }
 
@@ -179,9 +142,54 @@ class SheetInfoTest {
     }
 
     @Test
-    fun `language names come from the given locale`() {
-        assertEquals(listOf("German", "French"), languageNames(listOf("de", "fr"), Locale.ENGLISH))
-        assertEquals(listOf("Deutsch"), languageNames(listOf("de"), Locale.GERMAN))
+    fun `the driving side shows only where it differs from the passport country`() {
+        assertEquals(true, drivingRowFor(destinationLeft = true, homeLeft = false))
+        assertEquals(false, drivingRowFor(destinationLeft = false, homeLeft = true))
+        assertNull(drivingRowFor(destinationLeft = false, homeLeft = false))
+        assertNull(drivingRowFor(destinationLeft = true, homeLeft = true))
+    }
+
+    @Test
+    fun `the driving side is always shown with no passport or no home value, and never invented`() {
+        assertEquals(true, drivingRowFor(destinationLeft = true, homeLeft = null))
+        assertEquals(false, drivingRowFor(destinationLeft = false, homeLeft = null))
+        assertNull(drivingRowFor(destinationLeft = null, homeLeft = false))
+        assertNull(drivingRowFor(destinationLeft = null, homeLeft = null))
+    }
+
+    @Test
+    fun `the sheet drops the driving row at home and for a same-side passport and keeps it otherwise`() {
+        val gb = PlaceFacts(driving = f("left"), timezones = f(listOf("Europe/London"), "2026f"))
+        val us = PlaceFacts(driving = f("right"))
+        val d = CountryInfoData(null, FactsData("2026-12-11T10:00:00Z", listOf(2026), mapOf("GB" to gb, "US" to us, "DE" to full)))
+        assertEquals(true, sheetInfoFor("GB", d, today, now, homeCode = "DE").basics!!.drivesLeft)
+        assertNull("same side", sheetInfoFor("GB", d, today, now, homeCode = "gb").basics!!.drivesLeft)
+        assertNull("both right-hand", sheetInfoFor("DE", d, today, now, homeCode = "US").basics!!.drivesLeft)
+        assertEquals("no passport shows it", true, sheetInfoFor("GB", d, today, now).basics!!.drivesLeft)
+        assertEquals("home without data shows it", true, sheetInfoFor("GB", d, today, now, homeCode = "FR").basics!!.drivesLeft)
+    }
+
+    @Test
+    fun `a basics block left with no zone and no driving row is absent`() {
+        val d = CountryInfoData(null, FactsData("2026-12-11T10:00:00Z", listOf(2026), mapOf("DE" to PlaceFacts(driving = f("right")), "US" to PlaceFacts(driving = f("right")))))
+        assertNull(sheetInfoFor("DE", d, today, now, homeCode = "US").basics)
+    }
+
+    @Test
+    fun `plug letters the home plugs do not cover are flagged`() {
+        assertEquals(setOf("A", "B"), flaggedPlugs(listOf("A", "B", "C", "F"), PlugHint.Fits(listOf("C", "F"))))
+        assertEquals(emptySet<String>(), flaggedPlugs(listOf("C", "F"), PlugHint.Fits(listOf("C", "F"))))
+        assertEquals(setOf("G"), flaggedPlugs(listOf("G"), PlugHint.NeedsAdapter))
+        assertEquals("no hint, no flag", emptySet<String>(), flaggedPlugs(listOf("G"), null))
+    }
+
+    @Test
+    fun `the holiday language is named only when it is neither English nor the reader's own`() {
+        assertNull(holidayLanguageNote("en_US", Locale.GERMAN))
+        assertNull(holidayLanguageNote("de_DE", Locale.GERMAN))
+        assertNull(holidayLanguageNote("", Locale.US))
+        assertEquals("German", holidayLanguageNote("de_DE", Locale.US))
+        assertEquals("Spanisch", holidayLanguageNote("es", Locale.GERMAN))
     }
 
     @Test
@@ -219,5 +227,33 @@ class SheetInfoTest {
         assertEquals(listOf("EUR \u00B7 Euro"), currencyLabels(listOf("EUR"), Locale.ENGLISH))
         assertEquals(listOf("USD \u00B7 US-Dollar"), currencyLabels(listOf("USD"), Locale.GERMAN))
         assertEquals(listOf("XXQ"), currencyLabels(listOf("XXQ"), Locale.ENGLISH))
+    }
+
+    private fun flaggedFor(destination: List<String>, home: List<String>) =
+        flaggedPlugs(destination, plugHint(destination, home))
+
+    @Test
+    fun `Poland E and C sockets flag nothing for a home of C and F`() {
+        assertEquals(emptySet<String>(), flaggedFor(listOf("E", "C"), listOf("C", "F")))
+    }
+
+    @Test
+    fun `a home of F only visiting E flags E`() {
+        assertEquals(setOf("E"), flaggedFor(listOf("E"), listOf("F")))
+    }
+
+    @Test
+    fun `a home of A visiting B flags nothing`() {
+        assertEquals(emptySet<String>(), flaggedFor(listOf("B"), listOf("A")))
+    }
+
+    @Test
+    fun `a home of B visiting A flags A`() {
+        assertEquals(setOf("A"), flaggedFor(listOf("A"), listOf("B")))
+    }
+
+    @Test
+    fun `a US home of A and B visiting Germany flags both C and F`() {
+        assertEquals(setOf("C", "F"), flaggedFor(listOf("C", "F"), listOf("A", "B")))
     }
 }

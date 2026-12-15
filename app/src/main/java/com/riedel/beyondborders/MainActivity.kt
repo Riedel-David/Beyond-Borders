@@ -14,7 +14,9 @@ import com.riedel.beyondborders.ui.settings.AppLanguage
 import com.riedel.beyondborders.widget.WidgetPrefs
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -23,7 +25,9 @@ import androidx.lifecycle.lifecycleScope
 import com.riedel.beyondborders.data.db.DatabaseHealth
 import com.riedel.beyondborders.data.db.DatabaseRecovery
 import com.riedel.beyondborders.ui.BeyondBordersRoot
+import com.riedel.beyondborders.ui.LocalVaccinesFold
 import com.riedel.beyondborders.ui.Tab
+import com.riedel.beyondborders.ui.VaccinesFold
 import com.riedel.beyondborders.ui.shouldLockPortrait
 import com.riedel.beyondborders.ui.recovery.DatabaseRecoveryScreen
 import com.riedel.beyondborders.ui.theme.BeyondBordersTheme
@@ -70,29 +74,35 @@ class MainActivity : AppCompatActivity() {
             val mapColors by container.settings.mapColors.collectAsStateWithLifecycle()
             val mapBase by container.settings.mapBase.collectAsStateWithLifecycle()
             val databaseHealth by container.databaseHealth.collectAsStateWithLifecycle()
+            val vaccinesCollapsed by container.settings.vaccinesCollapsed.collectAsStateWithLifecycle()
+            val vaccinesFold = remember(vaccinesCollapsed) {
+                VaccinesFold(vaccinesCollapsed) { container.settings.setVaccinesCollapsed(!container.settings.vaccinesCollapsed.value) }
+            }
             BeyondBordersTheme(themeMode, pureBlack, mapColors, mapBase) {
-                // Nothing may query the database before the probe has cleared it, or
-                // the crash this screen exists to replace happens first. Unknown is a
-                // themed blank: the probe starts in Application.onCreate, one file
-                // open ahead of this composition, so on a healthy database it has
-                // normally already resolved by the time the first frame is drawn.
-                when (val health = databaseHealth) {
-                    DatabaseHealth.Unknown -> Surface(Modifier.fillMaxSize()) {}
-                    DatabaseHealth.Usable -> BeyondBordersRoot(
-                        container = container,
-                        widgetIntent = widgetIntent,
-                        onWidgetIntentConsumed = ::consumeWidgetIntent,
-                    )
-                    is DatabaseHealth.Unusable -> DatabaseRecoveryScreen(
-                        detail = health.detail,
-                        onWipe = {
-                            withContext(Dispatchers.IO) {
-                                val ok = DatabaseRecovery.wipe(this@MainActivity)
-                                container.refreshDatabaseHealth()
-                                ok
-                            }
-                        },
-                    )
+                CompositionLocalProvider(LocalVaccinesFold provides vaccinesFold) {
+                    // Nothing may query the database before the probe has cleared it, or
+                    // the crash this screen exists to replace happens first. Unknown is a
+                    // themed blank: the probe starts in Application.onCreate, one file
+                    // open ahead of this composition, so on a healthy database it has
+                    // normally already resolved by the time the first frame is drawn.
+                    when (val health = databaseHealth) {
+                        DatabaseHealth.Unknown -> Surface(Modifier.fillMaxSize()) {}
+                        DatabaseHealth.Usable -> BeyondBordersRoot(
+                            container = container,
+                            widgetIntent = widgetIntent,
+                            onWidgetIntentConsumed = ::consumeWidgetIntent,
+                        )
+                        is DatabaseHealth.Unusable -> DatabaseRecoveryScreen(
+                            detail = health.detail,
+                            onWipe = {
+                                withContext(Dispatchers.IO) {
+                                    val ok = DatabaseRecovery.wipe(this@MainActivity)
+                                    container.refreshDatabaseHealth()
+                                    ok
+                                }
+                            },
+                        )
+                    }
                 }
             }
         }

@@ -94,7 +94,7 @@
     <string name="settings_visa_title">Визы и рекомендации</string>
     <string name="settings_visa_detail">Загружает небольшие публичные файлы с GitHub; ничего о тебе не отправляется. Переключатель задаёт еженедельную автоматическую проверку (только в сети без ограничений трафика). «Проверить сейчас» всегда обновляет всё, при любом соединении.</string>
     <string name="settings_visa_checking">Проверка…</string>
-    <string name="settings_visa_result_current">Всё уже актуально.</string>
+    <string name="settings_visa_result_current">Визовые требования уже актуальны.</string>
     <string name="settings_visa_result_updated">Данные обновлены.</string>
     <string name="settings_visa_result_offline">Не удалось связаться с сервером. Проверь подключение.</string>
     <string name="settings_visa_result_unavailable">Обновление сейчас недоступно.</string>
@@ -104,6 +104,7 @@
     <string name="settings_visa_advisory_as_of_old">Рекомендации для путешественников: данные на %1$s (больше месяца)</string>
     <string name="settings_visa_advisory_as_of_very_old">Рекомендации для путешественников: данные на %1$s (устарели)</string>
     <string name="settings_advisory_result_current">Рекомендации для путешественников уже актуальны.</string>
+    <string name="settings_check_result_all_current">Всё актуально.</string>
     <string name="settings_advisory_result_not_published">Обновления рекомендаций пока нет.</string>
     <string name="settings_advisory_result_updated">Рекомендации для путешественников обновлены.</string>
     <string name="settings_advisory_result_failed">Не удалось обновить рекомендации для путешественников.</string>
@@ -178,7 +179,7 @@
     <string name="settings_source_climate">Климат</string>
     <string name="settings_source_climate_body">Climatic Research Unit, University of East Anglia: CRU-CY и CRU TS v4.10, средние значения за 1991–2020; границы регионов из Natural Earth (общественное достояние). База данных под Open Database License 1.0, содержимое под Database Contents License 1.0.</string>
     <string name="settings_source_facts">Сведения о странах</string>
-    <string name="settings_source_facts_body">Часовые пояса: база tz IANA (общественное достояние). Валюты и языки: Unicode CLDR, Copyright Unicode, Inc. (Unicode License v3). Экстренные номера, розетки, сторона движения, телефонные коды: Wikidata (CC0). Праздники: python-holidays (MIT).</string>
+    <string name="settings_source_facts_body">Часовые пояса: база tz IANA (общественное достояние). Валюты: Unicode CLDR, Copyright Unicode, Inc. (Unicode License v3). Розетки, сторона движения: Wikidata (CC0). Праздники: python-holidays (MIT).</string>
     <string name="settings_source_entry">Ссылки о въезде</string>
     <string name="settings_source_entry_body">Только веб-адреса из рекомендаций британского FCDO (contains public sector information licensed under the Open Government Licence v3.0), английской Википедии (CC BY-SA 4.0) и Wikidata (CC0).</string>
     <string name="settings_source_vaccines">Рекомендации по вакцинации</string>

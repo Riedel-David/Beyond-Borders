@@ -2,11 +2,9 @@
 <resources>
     <string name="advisory_title">Reisehinweise von Regierungen</string>
     <string name="advisory_agreement">Quellen, die von Reisen in das ganze Land abraten: %1$d von %2$d</string>
-    <string name="advisory_partial_data">%1$d von %2$d Quellen haben Daten.</string>
     <string name="advisory_none">Keine Reisehinweise für diesen Ort.</string>
     <string name="advisory_no_data">Keine Daten</string>
     <string name="advisory_tags">Risikohinweise: %1$s</string>
-    <string name="advisory_updated">Quelle aktualisiert: %1$s</string>
     <string name="advisory_open_source_for">Quelle öffnen, %1$s</string>
     <string name="advisory_as_of">Daten vom %1$s</string>
     <string name="advisory_check_official">Prüfe vor der Reise die offizielle Quelle.</string>
@@ -23,4 +21,15 @@
     <string name="advisory_label_de_warning">Reisewarnung</string>
     <string name="advisory_outdated_soft">Hinweise ändern sich schnell; diese Daten sind über einen Monat alt.</string>
     <string name="advisory_outdated_strong">Diese Daten sind veraltet.</string>
+    <string name="advisory_chip_level_0">Keine Warnung</string>
+    <string name="advisory_chip_level_1">Vorsicht</string>
+    <string name="advisory_chip_level_2">Warnung</string>
+    <string name="advisory_chip_level_3">Nicht reisen</string>
+    <string name="advisory_chip_level_unknown">Details ansehen</string>
+    <string name="advisory_chip_desc">%1$s, %2$s</string>
+    <string name="advisory_details_show">Details anzeigen</string>
+    <string name="advisory_details_hide">Details ausblenden</string>
+    <string name="advisory_state_expanded">Aufgeklappt</string>
+    <string name="advisory_state_collapsed">Zugeklappt</string>
+    <string name="advisory_german_original">Deutsches Original</string>
 </resources>

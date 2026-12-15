@@ -92,7 +92,7 @@
     <string name="settings_visa_title">Visa &amp; travel advice</string>
     <string name="settings_visa_detail">Downloads small public files from GitHub; nothing about you is sent. The switch sets the weekly automatic check (unmetered network only). Check now always updates everything, on any connection.</string>
     <string name="settings_visa_checking">Checking…</string>
-    <string name="settings_visa_result_current">Everything is already up to date.</string>
+    <string name="settings_visa_result_current">Visa requirements are already up to date.</string>
     <string name="settings_visa_result_updated">Data updated.</string>
     <string name="settings_visa_result_offline">Couldn\'t reach the server. Check your connection.</string>
     <string name="settings_visa_result_unavailable">Update unavailable right now.</string>
@@ -102,6 +102,7 @@
     <string name="settings_visa_advisory_as_of_old">Travel advisories: data from %1$s (over a month old)</string>
     <string name="settings_visa_advisory_as_of_very_old">Travel advisories: data from %1$s (out of date)</string>
     <string name="settings_advisory_result_current">Travel advisories are already up to date.</string>
+    <string name="settings_check_result_all_current">Everything is up to date.</string>
     <string name="settings_advisory_result_not_published">No advisory update published yet.</string>
     <string name="settings_advisory_result_updated">Travel advisories updated.</string>
     <string name="settings_advisory_result_failed">Couldn\'t refresh travel advisories.</string>
@@ -170,7 +171,7 @@
     <string name="settings_source_climate">Climate</string>
     <string name="settings_source_climate_body">Climatic Research Unit, University of East Anglia: CRU-CY and CRU TS v4.10, 1991-2020 averages; region boundaries from Natural Earth (public domain). Database under the Open Database License 1.0, contents under the Database Contents License 1.0.</string>
     <string name="settings_source_facts">Country facts</string>
-    <string name="settings_source_facts_body">Time zones: IANA tz database (public domain). Currencies and languages: Unicode CLDR, Copyright Unicode, Inc. (Unicode License v3). Emergency numbers, plugs, driving side, calling codes: Wikidata (CC0). Public holidays: python-holidays (MIT).</string>
+    <string name="settings_source_facts_body">Time zones: IANA tz database (public domain). Currencies: Unicode CLDR, Copyright Unicode, Inc. (Unicode License v3). Plugs, driving side: Wikidata (CC0). Public holidays: python-holidays (MIT).</string>
     <string name="settings_source_entry">Entry links</string>
     <string name="settings_source_entry_body">Web addresses only, from UK FCDO travel advice (contains public sector information licensed under the Open Government Licence v3.0), the English Wikipedia (CC BY-SA 4.0) and Wikidata (CC0).</string>
     <string name="settings_source_vaccines">Vaccine advice</string>

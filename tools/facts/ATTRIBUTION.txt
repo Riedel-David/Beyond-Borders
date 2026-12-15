@@ -5,14 +5,14 @@ IANA time zone database (zone1970.tab, https://data.iana.org/time-zones/tzdb/)
   Public domain (the files say so in their first lines). Fetched at build time; the release name
   (for example 2026f) is the as-of of every time zone field.
 
-Unicode CLDR (currencyData.json, territoryInfo.json; https://github.com/unicode-org/cldr-json)
+Unicode CLDR (currencyData.json; https://github.com/unicode-org/cldr-json)
   Copyright Unicode, Inc. Licensed under the Unicode License v3
   (https://www.unicode.org/license.txt). The copyright and permission notice must accompany the data.
-  The CLDR release (for example 49.0.0) is the as-of of every currency and language field.
+  The CLDR release (for example 49.0.0) is the as-of of every currency field.
 
-Wikidata (https://www.wikidata.org; properties P2852, P2853, P1622, P474 via query.wikidata.org)
+Wikidata (https://www.wikidata.org; properties P2853, P1622 via query.wikidata.org)
   CC0 1.0 Universal: no attribution required, given here anyway. Community edited: every run is compared
-  with the published file and a change to an emergency number or plug type is held for human review.
+  with the published file and a change to a plug type or driving side is held for human review.
 
 Plug types for Brazil and South Africa (IEC World Plugs list, https://www.iec.ch/world-plugs; ABNT NBR 14136,
 SANS 164-1/164-2). Wikidata cannot give these two, so build_facts.py carries a fixed table (PLUG_OVERRIDES),

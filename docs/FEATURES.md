@@ -174,12 +174,12 @@ dark card. The Share button steps aside while a place is selected.
 
 Swipe the card up, or tap its handle, and it expands into a country sheet: the status
 chips (Been, Lived, Want to), the full visa answer with its note and partner rows, and
-the advisories of the US, the UK and Germany, each with a link to the country page
-(for Germany, the Auswärtiges Amt). The card's height follows the finger; swipe down
+the advisories of the US, the UK and Germany (see *Travel advisories*). The card's height follows the finger; swipe down
 or tap the handle again to collapse it.
 
-Below the visa and advisory rows the sheet carries the rest of the trip-planning facts, each section
-only where the data has something for that place:
+Each section of the sheet sits on a neutral panel over the flag colours, so a warning colour never
+competes with a red or brown flag. Below the visa and advisory rows the sheet carries the rest of the
+trip-planning facts, each section only where the data has something for that place:
 
 - **Entry**: for the 45 destinations that have one, a link under the visa line to the government's
   own entry portal (e-visa, ETA or online registration). Only the address is stored; nothing is
@@ -193,18 +193,18 @@ only where the data has something for that place:
   (certificate may be required, recommended for most travellers, consider depending on your trip),
   with a note when the advice varies by region. The vaccines you ticked in Settings → *Vaccinations*
   (a fixed list of 17, stored only on the phone, not in backups or the export) show as ticked, and the
-  line says how many recommended ones are still open. The same row appears in the expanded visa row
+  line says how many recommended ones are still open. The section is collapsed by default; one fold
+  setting for every country is remembered on the phone (not in backups or the export; *Delete everything*
+  resets it). The same row appears in the expanded visa row
   of the Passport tab. It is general information, not medical advice: ask a doctor or travel clinic.
 - **Weather**: monthly temperature and rainfall bars (1991-2020 averages). For the 64 countries whose
   regions differ materially a region picker swaps in that region's numbers. Settings → *Units* chooses
   metric, imperial or automatic (follows the phone's locale); it affects only this section.
-- **Emergency numbers** with the roles (police, ambulance, fire) the source gives for each number; the
-  general numbers 112, 911, 999 and 000 never carry a role label, because they reach whichever service
-  the country routes them to.
-- **Plug types** with a note whether your passport country's plugs fit, and a voltage reminder (the data
+- **Plug types** with a note whether your passport country's plugs fit (a type your plugs do not cover
+  carries a small red "!"), and a voltage reminder (the data
   holds no voltage or frequency).
-- **Money and basics**: currency with its full name, official languages, time zone with the current
-  local time, driving side and calling code.
+- **Money and basics**: currency with its full name, time zone with the current
+  local time, and the driving side when it differs from your passport country's.
 - **Public holidays**, collapsed by default, with the next 7 days highlighted.
 
 A fact whose as-of date is older than 18 months is hidden rather than shown stale. One combined footer
@@ -238,14 +238,16 @@ only: residence permits and EU/Schengen family-member rules are not taken into a
 
 The expanded country row in the Visa tab, and the map's country sheet, show what the US State Department, the UK Foreign,
 Commonwealth & Development Office and the German Auswärtiges Amt currently advise for that
-country, side by side: each government's own rating (the US wording as published; the UK and
-German ones are short summaries of the flags those governments publish, shown in the app's language with the German official terms kept in brackets), the date of that
-advice and a link to its country page. Where a government publishes sentences about parts of a country or, for
+country, side by side as three chips in one row (US, UK, DE; a level word wraps rather than clips, and each
+level has an icon, so colour is never the only cue). The details are closed by default behind a *Show details*
+toggle (never opened for you, not remembered); while closed, the first note of the strongest source that has
+one is previewed in full under the chips. In the details: each government's own rating (the US wording as published; the UK and
+German ones are short summaries of the flags those governments publish, shown in the app's language with the German official terms kept in brackets), a link to its country page. Where a government publishes sentences about parts of a country or, for
 Germany, "wird abgeraten" advice, up to three of them are quoted word for word under its row (the German
-ones in German quotation marks and tagged German for screen readers). Nothing is combined or scored beyond a count of how many
+ones in German quotation marks, tagged German for screen readers and, when the app is not in German, labelled "German original"). Nothing is combined or scored beyond a count of how many
 sources advise against travel to the whole country (US Level 4, UK all or all-but-essential, German formal Reisewarnung; a partial warning or the AA's "abgeraten" text does not count). That line appears only when the count is at least one; at zero the rows speak for themselves, so a quoted German "abgeraten" sentence is never contradicted by a "0 of 3". A place a source does not cover says so. The data is a
-snapshot, bundled with each release and refreshed weekly (see below), with its "as of" date
-shown; confirm with the official source before you travel. The expanded visa row no longer links to the official visa source or the IATA Travel Centre (deliberately removed: the advisory block has its own per-source links), though the data model still carries `officialUrl` and `iataUrl`. Settings → *Data sources and
+snapshot, bundled with each release and refreshed weekly (see below), with one "as of" date
+in the sheet's footer; confirm with the official source before you travel. The expanded visa row no longer links to the official visa source or the IATA Travel Centre (deliberately removed: the advisory block has its own per-source links), though the data model still carries `officialUrl` and `iataUrl`. Settings → *Data sources and
 licences* names the three advisory sources and every other data source, with their licences and links.
 
 ## Next trip and passport strength
@@ -278,7 +280,7 @@ any file the manifest lists; the travel advisory file is not signed, only checke
 and plausibility.
 
 *Check now* in Settings refreshes the visa data, the advisories and the reference data, on any connection, whether or not the automatic check
-is on, and says whether each was already current, was updated, or could not be fetched (a travel advisory file that is not published yet gets its own neutral message, "No travel advisory update has been published yet", rather than being called current, and the background check treats it as success; one written for a newer app version is reported as needing it, not as a failure); one
+is on, and says whether each was already current (one "Everything is up to date." line when both the visa and the advisory data are; otherwise only the line with news), was updated, or could not be fetched (a travel advisory file that is not published yet gets its own neutral message, "No travel advisory update has been published yet", rather than being called current, and the background check treats it as success; one written for a newer app version is reported as needing it, not as a failure); one
 failing never stops the other. The Data updates section also shows the date of the advisory data in
 use. The weekly automatic check runs on unmetered networks only, and the Settings → *Data updates*
 switch turns that weekly check off for all of them; it does not stop *Check now*.

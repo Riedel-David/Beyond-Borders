@@ -119,13 +119,6 @@ class VaccineAdviceTest {
     }
 
     @Test
-    fun `the generic certificate hint is skipped only when yellow fever is the whole red tier`() {
-        assertFalse(showsGenericCertificateHint(advice()!!))
-        val polio = advice(file(""""SA":{"req":["YELLOW_FEVER","POLIO"],"url":"https://a.example/sa"}"""), "SA")!!
-        assertTrue(showsGenericCertificateHint(polio))
-    }
-
-    @Test
     fun `the regional flag is carried through`() {
         val a = advice(file(""""BR":{"most":["TYPHOID"],"regional":true,"url":"https://a.example/br"}"""), "BR")!!
         assertTrue(a.place.regional)

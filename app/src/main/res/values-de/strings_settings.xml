@@ -94,7 +94,7 @@
     <string name="settings_visa_title">Visa &amp; Reisehinweise</string>
     <string name="settings_visa_detail">Lädt kleine öffentliche Dateien von GitHub; nichts über dich wird gesendet. Der Schalter steuert die wöchentliche automatische Prüfung (nur im nicht getakteten Netz). „Jetzt prüfen“ aktualisiert immer alles, über jede Verbindung.</string>
     <string name="settings_visa_checking">Prüfe …</string>
-    <string name="settings_visa_result_current">Alles ist bereits aktuell.</string>
+    <string name="settings_visa_result_current">Visabestimmungen sind bereits aktuell.</string>
     <string name="settings_visa_result_updated">Daten aktualisiert.</string>
     <string name="settings_visa_result_offline">Server nicht erreichbar. Prüfe deine Verbindung.</string>
     <string name="settings_visa_result_unavailable">Aktualisierung gerade nicht verfügbar.</string>
@@ -104,6 +104,7 @@
     <string name="settings_visa_advisory_as_of_old">Reisehinweise: Daten vom %1$s (über einen Monat alt)</string>
     <string name="settings_visa_advisory_as_of_very_old">Reisehinweise: Daten vom %1$s (veraltet)</string>
     <string name="settings_advisory_result_current">Reisehinweise sind bereits aktuell.</string>
+    <string name="settings_check_result_all_current">Alles ist aktuell.</string>
     <string name="settings_advisory_result_not_published">Noch kein Update der Reisehinweise veröffentlicht.</string>
     <string name="settings_advisory_result_updated">Reisehinweise aktualisiert.</string>
     <string name="settings_advisory_result_failed">Reisehinweise konnten nicht aktualisiert werden.</string>
@@ -172,7 +173,7 @@
     <string name="settings_source_climate">Klima</string>
     <string name="settings_source_climate_body">Climatic Research Unit, University of East Anglia: CRU-CY und CRU TS v4.10, Durchschnittswerte 1991–2020; Regionsgrenzen von Natural Earth (gemeinfrei). Datenbank unter der Open Database License 1.0, Inhalte unter der Database Contents License 1.0.</string>
     <string name="settings_source_facts">Länderfakten</string>
-    <string name="settings_source_facts_body">Zeitzonen: IANA-tz-Datenbank (gemeinfrei). Währungen und Sprachen: Unicode CLDR, Copyright Unicode, Inc. (Unicode License v3). Notrufnummern, Steckertypen, Fahrtrichtung, Vorwahlen: Wikidata (CC0). Feiertage: python-holidays (MIT).</string>
+    <string name="settings_source_facts_body">Zeitzonen: IANA-tz-Datenbank (gemeinfrei). Währungen: Unicode CLDR, Copyright Unicode, Inc. (Unicode License v3). Steckertypen, Fahrtrichtung: Wikidata (CC0). Feiertage: python-holidays (MIT).</string>
     <string name="settings_source_entry">Einreise-Links</string>
     <string name="settings_source_entry_body">Nur Webadressen, aus den Reisehinweisen des britischen FCDO (contains public sector information licensed under the Open Government Licence v3.0), der englischen Wikipedia (CC BY-SA 4.0) und Wikidata (CC0).</string>
     <string name="settings_source_vaccines">Impfhinweise</string>
