@@ -324,6 +324,11 @@ def merge(out: dict, code: str, entry: dict) -> None:
     old = out.get(code)
     if old is None or entry["stance"] > old["stance"]:
         out[code] = entry
+    elif entry["stance"] == old["stance"] and entry.get("notes") and not old.get("notes"):
+        # Equal stance: the sibling that carries notes wins, so the country does not lose its reason because
+        # the other feed entry came first. The notes may describe only one area of the code (Gaza, not the West
+        # Bank for Palestine); that is acceptable, since the stance is the same and the note is still FCDO's/AA's own.
+        out[code] = entry
 
 
 # --- US ---------------------------------------------------------------------------------------
@@ -409,6 +414,11 @@ _UK_PRONOUN = re.compile(r"^(?:This|These|It|They|Such|That|Those|He|She)\b", re
 _UK_DUE_TO = re.compile(r"^This is due to\b")
 
 
+_UK_WHOLE_COUNTRY = re.compile(
+    r"^FCDO advises against all (?:but essential )?travel to (?!.*\b(?:areas?|parts?|regions?|rest|near|within|border|"
+    r"provinces?|districts?|governorates?|states?|zones?|except|excluding|other than|certain|some|parts)\b)\S")
+
+
 def _uk_reason(units: list, heading: str = "") -> "str | None":
     """FCDO's stated reason for an 'advises against' section, whole: the first sentence of the section's first two
     units that is neither a label ('You should not travel to X.'), a pointer ('See Safety and security.'), a call to
@@ -492,9 +502,10 @@ def uk_notes(page: dict, name: str = "?") -> list:
                     notes.append(note)
                 found = True
                 break
-        if not found and re.match(r"^FCDO advises against\b", re.sub(r"\s+", " ", heading).strip()):
-            # only the whole-country section ('FCDO advises against all travel to X'); an 'Areas where ...' list
-            # that yields no sentence has nothing but place names to offer
+        if not found and _UK_WHOLE_COUNTRY.search(heading):
+            # only a heading that names the whole country ('FCDO advises against all travel to X'); an 'Areas where
+            # ...' list, 'all travel to areas near the border' or 'all but essential travel to the rest of X' has
+            # only part of the country to offer, and its reason would be shown as the country's
             reason = _uk_reason(units, heading)
             if reason:
                 note = trim_note(reason, drop_for=f"UK {name}")
@@ -1092,6 +1103,11 @@ def _is_reason_candidate(kind: str, text: str) -> bool:
             and not _NOT_A_REASON.search(_split_sentences(text)[0]))
 
 
+# The stock lead: 'Vor Reisen nach X wird gewarnt.' A paragraph that merely says 'gewarnt' ('Vor Taschendiebstahl
+# wird gewarnt') is not the formal warning and must not anchor the search.
+_WARNING_LEAD = re.compile(r"^\W*Vor\s+(?:\w+\s+)?Reisen\b[^.]*\bgewarnt\b", re.I)
+
+
 def de_reason_paragraph(content: str) -> "str | None":
     """The AA's first paragraph of reasons for a formal Reisewarnung, whole and unaltered, or None. The page
     must have the warning lead (a paragraph with 'gewarnt': 'Vor Reisen nach X wird gewarnt.'), else None.
@@ -1103,7 +1119,7 @@ def de_reason_paragraph(content: str) -> "str | None":
     stock call or embassy notice, or a headline without a full stop ('Angriffe der Huthi-Miliz im Roten Meer')
     is not a candidate. Whether the chosen paragraph may be shown is de_reason_refusal's decision."""
     blocks = _blocks(content)
-    lead = next((i for i, (k, t) in enumerate(blocks) if k == "p" and re.search(r"\bgewarnt\b", t)), None)
+    lead = next((i for i, (k, t) in enumerate(blocks) if k == "p" and _WARNING_LEAD.search(t)), None)
     if lead is None:
         return None
 
@@ -1147,7 +1163,8 @@ _REASON_REASSURANCE = re.compile(
     r"|(?<!nicht )\b(?:sich\s+)?verbesser\w*|\bVerbesserung\b|\bWaffenstillstand|\bWaffenruhe|\bFriedensabkommen|\bFriedensvertrag"
     r"|\bkeine?\w*\s+(?:\w+\s+)?(?:Gefahr|Gefährdung|Risiko|Bedrohung)|\bungefährlich|\bunbedenklich|\bEntwarnung|\bnormalisier\w*"
     r"|\bNormalisierung|\baufgehoben|\bAufhebung|\bgelockert|\bLockerung|\bnachgelassen|\babgeflaut|\bzurückgegangen|\brückläufig"
-    r"|\bRückgang|\bbeendet\b|\bEnde der (?:Kämpfe|Kampfhandlungen|Ausgangssperre|Gewalt)|\bwieder (?:aufgenommen|geöffnet|möglich|freigegeben)"
+    r"|\bRückgang|\babgenommen|\babnehm\w*|\bgesunken|\bsink\w*|\bFeuerpause|\bDeeskalation|\bgebessert|\bBesserung"
+    r"|\bRückkehr|\bVerhandlung\w*|\bverhandel\w*|\bDialog\b|\bAnnäherung|\bbeendet\b|\bEnde der (?:Kämpfe|Kampfhandlungen|Ausgangssperre|Gewalt)|\bwieder (?:aufgenommen|geöffnet|möglich|freigegeben)"
     r"|\b(?:Risiko|Gefahr|Gefährdung|Wahrscheinlichkeit)\b[^.;]{0,40}\bgering\w*|\bgeringe[sn]?\s+(?:Risiko|Gefahr|Gefährdung)"
     r"|\b(?:gilt|gelten|ist|sind)\s+(?:als\s+|weitgehend\s+|relativ\s+)?sicher\b|\bals sicher\b", re.I)
 _REASON_LEAD = re.compile(r"^(?:Vor Reisen\b|Deutsche\w*\s+Staatsangehörige\w*\b)", re.I)
@@ -1192,8 +1209,12 @@ def de_reason_refusal(para: str, warning: bool = True) -> "str | None":
         return f"over {DE_NOTE_MAX_CHARS} chars"
     if para.rstrip()[-1:] not in tuple(".!?"):
         return "not full sentences (no closing punctuation, a headline)"
+    if not re.match(r"[A-ZÄÖÜ\"'„“»«‚‘(]", para.lstrip()):
+        return "starts lowercase: a fragment of a split paragraph"
     sents = _split_sentences(para)
     for sent in sents:
+        if not re.match(r"[A-ZÄÖÜ0-9\"'„“»«‚‘(]", sent.lstrip()):
+            return f"sentence starts lowercase: {sent[:40]!r}"
         if len(sent.split()) < 3 or sent.rstrip()[-1:] not in tuple(".!?"):
             return f"not a full sentence: {sent[:40]!r}"
         if _ADVICE.search(sent):

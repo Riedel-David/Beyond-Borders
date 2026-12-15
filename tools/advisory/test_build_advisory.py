@@ -1451,6 +1451,24 @@ class SkippedReportTest(unittest.TestCase):
         self.assertNotIn("German entries withheld", text)
 
 
+class MergeTest(unittest.TestCase):
+    def test_equal_stance_prefers_the_entry_with_notes_in_either_order(self):
+        calm, noted = {"stance": 2, "label": "a"}, {"stance": 2, "label": "b", "notes": ["Fighting."]}
+        for order in ((calm, noted), (noted, calm)):
+            out = {}
+            for e in order:
+                b.merge(out, "PS", dict(e))
+            self.assertEqual(out["PS"]["notes"], ["Fighting."])
+
+    def test_higher_stance_still_wins_and_first_noted_entry_is_kept_over_a_later_noted_one(self):
+        out = {}
+        b.merge(out, "PS", {"stance": 2, "notes": ["one"]})
+        b.merge(out, "PS", {"stance": 2, "notes": ["two"]})
+        self.assertEqual(out["PS"]["notes"], ["one"])
+        b.merge(out, "PS", {"stance": 3})
+        self.assertEqual(out["PS"]["stance"], 3)
+
+
 class UkCarryTest(unittest.TestCase):
     """A UK page that cannot be read, or has an unknown flag, keeps last week's exact UK row (owner decision)."""
     TODAY = datetime.date(2026, 12, 9)
@@ -1850,6 +1868,19 @@ class UkReasonNotesTest(unittest.TestCase):
                      '<h3>All parts: </h3><ul><li>Zakarpattia</li><li>Ivano-Frankivsk</li></ul>')
         self.assertEqual(b.uk_notes(pg), [])
 
+    def test_a_sub_area_heading_is_not_a_whole_country_section(self):
+        for h in ("FCDO advises against all travel to areas near the border with Cambodia",
+                  "FCDO advises against all but essential travel to the rest of Thailand",
+                  "FCDO advises against all but essential travel to parts of Tanzania"):
+            pg = self.pg(f'<h2>{h}</h2><p>You should not travel there. Fighting has occurred in the border area.</p>')
+            self.assertEqual(b.uk_notes(pg, "Thailand"), [], h)
+
+    def test_whole_country_headings_pass_the_guard(self):
+        for h in ("FCDO advises against all travel to Afghanistan", "FCDO advises against all but essential travel to Cuba",
+                  "FCDO advises against all but essential travel to North Korea", "FCDO advises against all travel to South Sudan",
+                  "FCDO advises against all travel to Yemen, including Socotra Island"):
+            self.assertTrue(b._UK_WHOLE_COUNTRY.search(h), h)
+
     def test_an_empty_areas_heading_takes_the_area_sections_after_it(self):
         pg = self.pg('<h2>Areas where FCDO advises against travel</h2>'
                      '<h2>Thailand-Cambodia border</h2><p>FCDO advises against all but essential travel to areas within 20km of '
@@ -1919,6 +1950,12 @@ class DeReasonParagraphTest(unittest.TestCase):
     def test_a_lead_that_is_a_heading_is_not_a_lead(self):
         self.assertIsNone(b.de_reason_paragraph(self.HEADING_LEAD))
 
+    def test_a_gewarnt_paragraph_that_is_not_the_stock_lead_does_not_anchor(self):
+        page = ("<h2>Aktuelles</h2><p>Vor Taschendiebstahl wird gewarnt.</p><p>Es kommt zu Anschlägen.</p>"
+                "<p>Vor Reisen nach X wird gewarnt.</p><p>Seit 2021 herrscht Bürgerkrieg.</p>")
+        self.assertEqual(b.de_reason_paragraph(page), "Seit 2021 herrscht Bürgerkrieg.")
+        self.assertIsNone(b.de_reason_paragraph("<h2>A</h2><p>Vor Taschendiebstahl wird gewarnt.</p><p>Es herrscht Krieg.</p>"))
+
     def test_no_warning_lead_or_no_section_means_no_reason(self):
         self.assertIsNone(b.de_reason_paragraph("<h2>A</h2><p>Alles ruhig.</p>"))
         self.assertIsNone(b.de_reason_paragraph("<p>Vor Reisen nach X wird gewarnt.</p>"))
@@ -1944,6 +1981,18 @@ class DeReasonRefusalTest(unittest.TestCase):
                   "Es gibt eine Entwarnung für die Hauptstadt.", "Die Beschränkungen wurden gelockert.",
                   "Das Risiko ist gering.", "Der Flugbetrieb wurde wieder aufgenommen."):
             self.assertIn("reassurance", self.refused(s) or "", s)
+
+    def test_more_de_escalation_words_are_refused(self):
+        for s in ("Die Zahl der Angriffe hat abgenommen.", "Die Zahl der Anschläge ist gesunken.", "Es gilt eine Feuerpause.",
+                  "Es kam zu einer Deeskalation der Kämpfe.", "Die Lage hat sich gebessert.", "Es gibt Verhandlungen über Kämpfe.",
+                  "Die Rückkehr der Flüchtlinge nach den Kämpfen beginnt.", "Der Dialog nach den Angriffen läuft.",
+                  "Es gab eine Annäherung nach den Kämpfen.", "Die Zahl der Angriffe sinkt."):
+            self.assertIsNotNone(self.refused(s), s)
+
+    def test_a_lowercase_start_is_a_split_fragment_and_refused(self):
+        self.assertIn("lowercase", self.refused("und Entführungen ist die Lage weiterhin lebensgefährlich."))
+        self.assertIn("lowercase", self.refused("Es kommt zu Kämpfen. und Entführungen sind häufig."))
+        self.assertIsNone(self.refused("„Kämpfe“ prägen die Lage."))
 
     def test_instability_and_unrest_are_not_reassurance(self):
         self.assertIsNone(self.refused("Die Lage ist politisch instabil. Es gibt Unruhen."))
