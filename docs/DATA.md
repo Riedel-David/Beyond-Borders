@@ -379,7 +379,7 @@ unchanged. `visa-freshness.yml` opens an issue when it is more than 10 days old 
 `advisory.json` is live. German pages with no warning flag are scanned for travel-advice sentences
 that extraction missed. A hit does not stop the build and needs no one. A sentence whose sha256 is in
 `tools/advisory/de_reviewed.json` (per country code, with a reason) is known and ignored; any other hit
-*quarantines* that feed entry (no rule clears a sentence, a reworded one has a new hash): its German
+*quarantines* that feed entry (a reworded sentence has a new hash). The one exception is a deterministic rule layer, `auto_review` in `build_advisory.py` (no LLM, no network): a short sentence that is clearly hazard or hygiene guidance (fires, floods, volcanoes, bird flu, sun, food, night driving) and contains no conflict, border, ban or travel word is allowed, and the build adds its hash and reason to `de_reviewed.json` (`--reviewed FILE` picks another file), so the bot's additions show up as a diff of that file in the data PR. A miss stays withheld: its German
 entry is left out (the app shows only the sources that are present, so nothing says "no warning"), every
 other country and source builds, and the run stays green. If last week's file has a German stance of 1 or
 more for that code, that entry is carried forward instead of dropped (`carriedForward` and

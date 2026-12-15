@@ -262,6 +262,11 @@ jobs:
         id: diff
         run: |
           changed="$(python3 -I tools/advisory/data_pr.py changed "$RUNNER_TEMP/main-advisory.json" app/src/main/assets/advisory.json)"
+          # The build may also have added auto-allowed hashes to de_reviewed.json; a week with only those still
+          # opens a PR so they are reviewed, and a stale data PR is not closed over them.
+          if [ -n "$(git status --porcelain tools/advisory/de_reviewed.json)" ]; then
+            changed=true
+          fi
           echo "changed=$changed" >> "$GITHUB_OUTPUT"
           if [ "$changed" = false ]; then
             echo "No change in the advisory data." >> "$GITHUB_STEP_SUMMARY"
@@ -299,7 +304,7 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git checkout -B "$BRANCH"
-          git add app/src/main/assets/advisory.json
+          git add app/src/main/assets/advisory.json tools/advisory/de_reviewed.json
           git commit -m "Refresh the bundled advisories from the latest US, UK and German publications"
           git push --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$BRANCH"
 

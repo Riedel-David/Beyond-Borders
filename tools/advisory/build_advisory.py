@@ -942,6 +942,86 @@ def load_reviewed(path: Path = REVIEWED) -> dict:
     return data
 
 
+# --- the automatic review ---------------------------------------------------------------------
+# A deterministic, fail-closed rule layer in front of the human allowlist: a sentence that is clearly
+# hazard or hygiene guidance (fires, floods, volcanoes, bird flu, sun, food, night driving) is allowed
+# without anyone adding its hash by hand. It must match a hazard rule AND no conflict word AND be
+# short; anything else returns None and stays withheld, which is the safe side. The build writes the
+# allowed hashes into de_reviewed.json (persist_auto_allowed), so they show up as a diff in the data PR.
+_AUTO_MAX_CHARS = 300
+_R_NATURAL = ("Natural-hazard guidance (fires, disasters) that applies when an event happens, "
+              "not advice against going to a region.")
+_R_FLOOD = "Flash-flood caution near rivers and gorges."
+_R_VOLCANO = "Volcano guidance around named volcanoes; a safety rule on site, not advice against the trip."
+_R_AVIAN = "Avian-influenza hygiene advice (avoid poultry markets), not about travelling to a place."
+_R_SUN = "Sun exposure health advice."
+_R_FOOD = "Food hygiene, not travel advice."
+_R_NIGHT = "Night-driving or after-dark safety tip, not advice against travelling to a region."
+_AUTO_RULES = (
+    (re.compile(r"Schlucht|Wasserläuf|Bachläuf|Flussläuf|überschwemmungsgefährdet|Hochwasser|Sturzflut|überflutet", re.I),
+     _R_FLOOD),
+    (re.compile(r"Naturkatastroph|Katastrophengebiet|\bBrände[n]?\b|Waldbr[äa]nd|Buschbr[äa]nd|Unwetter|Erdbeben|Tsunami"
+                r"|Zyklon|Hurrikan|Taifun", re.I), _R_NATURAL),
+    (re.compile(r"\bVulkan", re.I), _R_VOLCANO),
+    (re.compile(r"Geflügel", re.I), _R_AVIAN),
+    (re.compile(r"\bin der Sonne\b|Mittagshitze|Sonnenbrand", re.I), _R_SUN),
+    (re.compile(r"\bVerzehr\b|Rifffisch|Meeresfrüchte", re.I), _R_FOOD),
+    (re.compile(r"Nachtfahrt|nach Einbruch der Dunkelheit|bei Dunkelheit|nächtliche[n]?\s.{0,30}fahrten", re.I), _R_NIGHT),
+)
+# Any of these means the sentence may be about a conflict, a border, a ban or a real recommendation
+# not to go: the rule layer never decides those. Deliberately broad; a miss only costs a human look.
+_AUTO_CONFLICT = re.compile(
+    r"Kämpf|Kampf|Anschl[aä]g|Terror|Entführ|Geisel|\bMinen?\b|Landmine|Unruhe|bewaffn|Grenz|Konflikt|\bWahl|Wahllokal"
+    r"|Demonstr|Protest|Ausschreitung|Krieg|Krise|Rebellen|Milizen|Militär|Armee|Sperrzone|Sperrgebiet|abgeraten|abzuraten"
+    r"|gewarnt|Reisewarnung|Reiseverbot|Lebensgefahr|Ausgangssperre|Ausnahmezustand|Notstand|Sicherheitslage|Gewalt"
+    r"|Kriminalität|Überfäll|Raub|Banden|Schmuggel|Drogen|Piraten|Einreise|Ausreise|Quarantäne|Epidemie|Ebola"
+    r"|nicht (?:unbedingt |zwingend )?(?:notwendig|erforderlich)|reisen?\b"
+    # bans, closures and penalties: a rule about what is forbidden is not guidance the rule layer may judge
+    r"|verbot|verboten|untersag|gesperrt|Sperrung|Zutritt|betreten|Verhaft|\bHaft|Inhaft|Strafe|strafbar|Festnahme"
+    r"|Gefängnis|Bußgeld", re.I)
+# "beachten Sie lokale Sperrungen" is the one closure phrase that is harmless on its own (it is the tail of
+# the Greek flash-flood sentence); it is blanked before the conflict check so a real closure still blocks.
+_AUTO_BENIGN = re.compile(r"beachten Sie (?:die |alle )?lokalen? Sperrungen", re.I)
+# Deliberate line: "Meiden Sie <hazard> Gebiete" is guidance for when an event happens, but the same
+# imperative aimed at a Region, Provinz, island, coast, or the whole country is advice about where to go.
+# Only the imperative's own clause (up to ';') counts, so a later "in der Region" in an explanation does not.
+_AUTO_SCOPE = re.compile(
+    r"\b(?:Vermeiden|Meiden)\s+Sie\b[^;]*?(?:Region|Provinz|Landesteil|Bundesstaat|Insel|Küste|Distrikt|Bezirk"
+    r"|gesamte|ganze[nm]?\s+Land|im ganzen|landesweit)", re.I)
+
+
+def auto_review(sentence: str) -> "str | None":
+    """The reason this German sentence can be allowed without a human, or None (stays withheld)."""
+    s = sentence.strip()
+    if not s or len(s) > _AUTO_MAX_CHARS:
+        return None
+    checked = _AUTO_BENIGN.sub(" ", s)
+    if _AUTO_CONFLICT.search(checked) or _AUTO_SCOPE.search(checked):
+        return None
+    # Several rules can match; the first in _AUTO_RULES order wins (flood, natural hazard, volcano, avian
+    # flu, sun, food, night driving: most specific first), so the reason is deterministic.
+    for rx, reason in _AUTO_RULES:
+        if rx.search(s):
+            return reason
+    return None
+
+
+def persist_auto_allowed(allowed: list, path: Path = REVIEWED) -> int:
+    """Adds {code, sha, sentence, reason} records to de_reviewed.json (same layout, sorted, no trailing
+    newline, as the file has always had). An entry already there is left alone, so a second run with the
+    same records changes nothing. Returns how many were added."""
+    reviewed = load_reviewed(path)
+    added = 0
+    for r in allowed:
+        bucket = reviewed.setdefault(r["code"], {})
+        if r["sha"] not in bucket:
+            bucket[r["sha"]] = r["reason"]
+            added += 1
+    if added:
+        path.write_text(json.dumps(reviewed, ensure_ascii=False, indent=1, sort_keys=True), encoding="utf-8")
+    return added
+
+
 def sha_tag(r: dict) -> str:
     return f"[{r['sha'][:12]}] " if r.get("sha") else ""
 
@@ -981,7 +1061,8 @@ def de_label_key(label: str, code: str) -> str:
 
 
 def parse_de(feed, valid_codes: set, details: dict = None, reviewed: dict = None, quarantined: list = None,
-             previous_de: dict = None, today: datetime.date = None, skipped: list = None) -> dict:
+             previous_de: dict = None, today: datetime.date = None, skipped: list = None,
+             auto_allowed: list = None) -> dict:
     """details: node id -> detail payload. A country whose flags are all false and whose page is
     missing cannot be told from one with Reiseabraten, and neither can one whose page has an unexplained
     advice-like sentence: that country is quarantined, its DE entry left out (never 'no warning') or, if
@@ -990,7 +1071,8 @@ def parse_de(feed, valid_codes: set, details: dict = None, reviewed: dict = None
     DE_MAX_QUARANTINE, is a changed feed or a broken extractor and raises.
     reviewed: the tripwire's allowlist (see de_reviewed.json); None means nothing is reviewed.
     quarantined: a list that receives {"code", "sha", "sentence"} per withheld sentence, filled before
-    the limits are checked so a failed build can still show it."""
+    the limits are checked so a failed build can still show it.
+    auto_allowed: receives {"code", "sha", "sentence", "reason"} per sentence auto_review let through."""
     resp = feed.get("response") if isinstance(feed, dict) else None
     if not isinstance(resp, dict):
         raise BuildError("DE feed has no 'response' object")
@@ -1061,6 +1143,11 @@ def parse_de(feed, valid_codes: set, details: dict = None, reviewed: dict = None
                         continue  # about another country, as de_notes judges it
                     sha = sentence_sha(sent)
                     if sha in (reviewed.get(code) or {}):
+                        continue
+                    reason = auto_review(sent)
+                    if reason:
+                        if auto_allowed is not None and all(a["code"] != code or a["sha"] != sha for a in auto_allowed):
+                            auto_allowed.append({"code": code, "sha": sha, "sentence": sent, "reason": reason})
                         continue
                     if all(r["sha"] != sha for r in here):
                         here.append({"code": code, "sha": sha, "sentence": sent})
@@ -1342,8 +1429,9 @@ def read_json(path: Path):
 
 
 def build(src: Path, generated_at: str, quarantined: list = None, previous_de: dict = None,
-          today: datetime.date = None, skipped: list = None, previous_uk: dict = None) -> dict:
-    """skipped: receives one {source, name, reason, codes} per row left out (see skip())."""
+          today: datetime.date = None, skipped: list = None, previous_uk: dict = None,
+          auto_allowed: list = None, reviewed_path: Path = REVIEWED) -> dict:
+    """auto_allowed: receives what auto_review let through (see parse_de). skipped: receives one {source, name, reason, codes} per row left out (see skip())."""
     if skipped is None:
         skipped = []
     index, valid = load_places()
@@ -1373,7 +1461,8 @@ def build(src: Path, generated_at: str, quarantined: list = None, previous_de: d
     per_source = {
         "US": parse_us(read_json(src / "us.json"), index, skipped),
         "UK": parse_uk(pages, index, skipped, dead_uk, carry=True),
-        "DE": parse_de(de_feed, valid, details, load_reviewed(), quarantined, previous_de, today, skipped),
+        "DE": parse_de(de_feed, valid, details, load_reviewed(reviewed_path), quarantined, previous_de, today, skipped,
+                    auto_allowed),
     }
     carry_uk(per_source, skipped, previous_uk or {}, today or datetime.datetime.now(datetime.timezone.utc).date())
     check_urls(per_source, skipped)
@@ -1410,8 +1499,10 @@ def main(argv=None, today: datetime.date = None) -> int:
     ap.add_argument("--quarantine-out", type=Path, help="write the withheld German sentences here as JSON "
                     "(a list of {code, sha, sentence}) for the data PR and the failure issue; an empty list "
                     "when none. Written on success, and on a failure after some were withheld")
+    ap.add_argument("--reviewed", type=Path, default=REVIEWED, help="the tripwire allowlist; sentences the rule layer "
+                    "(auto_review) allows are added to it after a successful build")
     args = ap.parse_args(argv)
-    withheld, skipped = [], []
+    withheld, skipped, auto_allowed = [], [], []
     prev = args.previous or args.out
     old = None
     if prev.is_file():
@@ -1429,7 +1520,7 @@ def main(argv=None, today: datetime.date = None) -> int:
         if src is None:
             download(args.cache)
             src = args.cache
-        doc = build(src, now_iso(), withheld, previous_de, today, skipped, previous_uk)
+        doc = build(src, now_iso(), withheld, previous_de, today, skipped, previous_uk, auto_allowed, args.reviewed)
         if old is not None:
             warn_on_drift(doc, old)
             doc = keep_if_unchanged(doc, old)
@@ -1439,6 +1530,15 @@ def main(argv=None, today: datetime.date = None) -> int:
             write_quarantine(args.quarantine_out, withheld + skip_records(skipped))
         return 1
     write_quarantine(args.quarantine_out, withheld + skip_records(skipped))
+    if auto_allowed:
+        try:
+            persist_auto_allowed(auto_allowed, args.reviewed)
+        except (OSError, BuildError) as e:
+            warn(f"cannot record the automatically allowed sentences in {args.reviewed}: {e}")
+        for r in auto_allowed:
+            # One line, no control characters, and never a "::" that a CI log could read as a command.
+            text = re.sub(r"[\x00-\x1f\x7f]", " ", " ".join(r["sentence"].split())).replace("::", ": :")[:120]
+            print(f"auto-allowed DE {r['code']} [{r['sha'][:12]}] {text}", file=sys.stderr)
     args.out.write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":"), sort_keys=False) + "\n", encoding="utf-8")
     counts = {s: sum(1 for c in doc["countries"].values() if s in c) for s in SOURCES}
     print(f"wrote {args.out}: {len(doc['countries'])} countries, per source {counts}")
