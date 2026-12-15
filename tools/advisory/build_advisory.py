@@ -392,6 +392,52 @@ def us_notes(summary: str, country: str) -> list:
     return notes[:DE_MAX_NOTES]
 
 
+# FCDO's newer template opens the section with "You should not travel to X." (no "advises against" in it,
+# which is why no note was found) and then says why; some pages skip the label sentence and start with the
+# reason ("This is due to ...", "Cuba is experiencing ...").
+_UK_LABEL = re.compile(r"^(?:You should not travel\b|Do not travel\b|You should avoid (?:all )?travel\b)", re.I)
+_UK_POINTER = re.compile(r"^(?:See|Read|Find out more|Check|For more)\b", re.I)
+
+
+def _uk_reason(units: list) -> "str | None":
+    """The first sentence of the section that is neither the label sentence ('You should not travel to X.')
+    nor a pointer ('See Safety and security.'), when it comes within the first two sentences: that is FCDO's
+    stated reason, carried whole. Further down a section drifts into unrelated detail, so nothing is taken
+    from there."""
+    for u in units[:2]:
+        first = _split_sentences(u.text)[0]
+        if u.text.rstrip().endswith(":") or _UK_LABEL.search(first) or _UK_POINTER.search(first):
+            continue
+        return first
+    return None
+
+
+def _uk_area_notes(body: str, name: str) -> list:
+    """Thailand-style pages: 'Areas where FCDO advises against travel' is an empty heading and the areas sit
+    under the h2 headings after it, each opening with 'FCDO advises against ...'. Only those first sentences
+    are taken, and only when the area heading itself had nothing."""
+    chunks = re.split(r"(?=<h2\b)", body)
+    out, armed = [], False
+    for chunk in chunks:
+        m = re.match(r"<h2[^>]*>(.*?)</h2>", chunk, re.S)
+        if not m:
+            continue
+        heading = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", m.group(1)))).strip()
+        units = de_units(chunk[m.end():], english=True)
+        if re.match(r"^Areas where FCDO advises against\b", heading):
+            armed = not units  # the areas follow as h2 sections only when this one is empty
+            continue
+        if not armed:
+            continue
+        if not units or not re.match(r"^(?:The )?FCDO (?:also )?advises against\b", units[0].text):
+            armed = False  # the run of area sections has ended
+            continue
+        note = trim_note(_split_sentences(units[0].text)[0], drop_for=f"UK {name}")
+        if note is not None:
+            out.append(note)
+    return out
+
+
 def uk_notes(page: dict, name: str = "?") -> list:
     """The first sentence under each 'Areas where FCDO advises against ...' heading of the warnings
     part (and under 'FCDO advises against all travel to X'), which says where. Headings vary in
@@ -409,13 +455,25 @@ def uk_notes(page: dict, name: str = "?") -> list:
         heading = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", m.group(1)))).strip()
         if not re.search(r"\bFCDO advises against\b", heading.replace("\u202f", " ")):
             continue
-        for u in de_units(chunk[m.end():], english=True):
+        units = de_units(chunk[m.end():], english=True)
+        found = False
+        for u in units:
             if re.search(r"\b(?:FCDO )?advises against\b", u.text) and not u.text.rstrip().endswith(":"):
                 text = _split_sentences(u.text)[0]
                 note = trim_note(text, drop_for=f"UK {name}")
                 if note is not None:
                     notes.append(note)
+                found = True
                 break
+        if not found and re.match(r"^FCDO advises against\b", re.sub(r"\s+", " ", heading).strip()):
+            # only the whole-country section ('FCDO advises against all travel to X'); an 'Areas where ...' list
+            # that yields no sentence has nothing but place names to offer
+            reason = _uk_reason(units)
+            if reason:
+                note = trim_note(reason, drop_for=f"UK {name}")
+                if note is not None:
+                    notes.append(note)
+    notes += _uk_area_notes(body, name)
     seen, out = set(), []
     for n in notes:
         if _key(n) not in seen:
@@ -978,6 +1036,59 @@ def de_notes(content: str, is_foreign=None, is_own=None, full_warning: bool = Fa
     return [t for _, t in notes[:DE_MAX_NOTES]]
 
 
+def de_reason_paragraph(content: str) -> "str | None":
+    """The AA's own first paragraph of reasons for a formal Reisewarnung, whole and unaltered, or None.
+    The 'Kurzinfo' heading names it where a page has one; otherwise it is the first full paragraph under the
+    first heading after the warning lead ('Vor Reisen nach X wird gewarnt', with the 'Deutsche Staatsangehörige
+    werden aufgefordert ...' lines that follow it). A paragraph that is itself advice ('Von Reisen ... wird
+    abgeraten') or a headline without a full stop ('Angriffe der Huthi-Miliz im Roten Meer') is not a reason and
+    is passed over. Over DE_NOTE_MAX_CHARS the paragraph is dropped, never cut."""
+    blocks = _blocks(content)
+    lead = next((i for i, (_, t) in enumerate(blocks) if re.search(r"\bgewarnt\b", t)), None)
+    if lead is None:
+        return None
+    start = next((i for i in range(lead, len(blocks)) if blocks[i][0] == "h" and blocks[i][1].lower() == "kurzinfo"), None)
+    if start is None:
+        start = next((i for i in range(lead, len(blocks)) if blocks[i][0] == "h"), None)
+    if start is None:
+        return None
+    for kind, text in blocks[start + 1:]:
+        if kind == "h":
+            return None  # the section ended without a paragraph
+        if kind != "p" or text[-1] not in ".!?" or _ADVICE.search(_split_sentences(text)[0]):
+            continue
+        return text if utf16_len(text) <= DE_NOTE_MAX_CHARS else None
+    return None
+
+
+def de_reason_notes(code: str, content: str, reviewed: dict, auto_allowed: list = None, pending: list = None) -> list:
+    """[the reason paragraph] when every one of its sentences is reviewed (hash in de_reviewed.json, or cleared
+    by auto_review), else []. Nothing unreviewed is ever shown; the sentences still waiting go to `pending`
+    as {code, sha, sentence}. Unlike the tripwire this never withholds the entry: the formal flag already
+    decides stance and label, and losing the Reisewarnung to hide a reason would be the wrong trade."""
+    para = de_reason_paragraph(content)
+    if para is None:
+        return []
+    ok, wait, auto = True, [], []
+    for sent in _split_sentences(para):
+        sha = sentence_sha(sent)
+        if sha in (reviewed.get(code) or {}):
+            continue
+        reason = auto_review(sent)
+        if reason:
+            auto.append({"code": code, "sha": sha, "sentence": sent, "reason": reason})
+        else:
+            ok = False
+            wait.append({"code": code, "sha": sha, "sentence": sent})
+    if not ok:
+        if pending is not None:
+            pending.extend(wait)
+        return []
+    if auto_allowed is not None:  # only when the whole paragraph passes: a half-cleared one is not recorded
+        auto_allowed.extend(a for a in auto if all(x["code"] != code or x["sha"] != a["sha"] for x in auto_allowed))
+    return [para]
+
+
 # --- the tripwire -----------------------------------------------------------------------------
 # A country with no formal flag and no extracted note is stance 0. If its page nevertheless has a
 # sentence that looks like travel advice, the extractor has missed a phrasing (that is how Tunisia,
@@ -1129,7 +1240,7 @@ def de_label_key(label: str, code: str) -> str:
 
 def parse_de(feed, valid_codes: set, details: dict = None, reviewed: dict = None, quarantined: list = None,
              previous_de: dict = None, today: datetime.date = None, skipped: list = None,
-             auto_allowed: list = None) -> dict:
+             auto_allowed: list = None, reason_pending: list = None) -> dict:
     """details: node id -> detail payload. A country whose flags are all false and whose page is
     missing cannot be told from one with Reiseabraten, and neither can one whose page has an unexplained
     advice-like sentence: that country is quarantined, its DE entry left out (never 'no warning') or, if
@@ -1139,7 +1250,9 @@ def parse_de(feed, valid_codes: set, details: dict = None, reviewed: dict = None
     reviewed: the tripwire's allowlist (see de_reviewed.json); None means nothing is reviewed.
     quarantined: a list that receives {"code", "sha", "sentence"} per withheld sentence, filled before
     the limits are checked so a failed build can still show it.
-    auto_allowed: receives {"code", "sha", "sentence", "reason"} per sentence auto_review let through."""
+    auto_allowed: receives {"code", "sha", "sentence", "reason"} per sentence auto_review let through.
+    reason_pending: receives {"code", "sha", "sentence"} per sentence of a Reisewarnung's reason paragraph that
+    nobody has reviewed (that paragraph is then not shown; the entry itself is unaffected)."""
     resp = feed.get("response") if isinstance(feed, dict) else None
     if not isinstance(resp, dict):
         raise BuildError("DE feed has no 'response' object")
@@ -1203,6 +1316,8 @@ def parse_de(feed, valid_codes: set, details: dict = None, reviewed: dict = None
                 else:
                     here.append({"code": code, "sha": "", "sentence": f"[no hash, nothing to review] German note too long to carry whole: {exc}. "
                                     "Remedy: raise DE_NOTE_MAX_CHARS (and MAX_ADVISORY_NOTE_CHARS in the app) or change the extractor."})
+            if warning and not notes:
+                notes = de_reason_notes(code, content, reviewed, auto_allowed, reason_pending)
             if not warning and not partial and not notes and not here:
                 is_foreign = foreign_matcher(code, names)
                 for sent in de_wire_hits(content):
@@ -1497,7 +1612,7 @@ def read_json(path: Path):
 
 def build(src: Path, generated_at: str, quarantined: list = None, previous_de: dict = None,
           today: datetime.date = None, skipped: list = None, previous_uk: dict = None,
-          auto_allowed: list = None, reviewed_path: Path = REVIEWED) -> dict:
+          auto_allowed: list = None, reviewed_path: Path = REVIEWED, reason_pending: list = None) -> dict:
     """auto_allowed: receives what auto_review let through (see parse_de). skipped: receives one {source, name, reason, codes} per row left out (see skip())."""
     if skipped is None:
         skipped = []
@@ -1529,7 +1644,7 @@ def build(src: Path, generated_at: str, quarantined: list = None, previous_de: d
         "US": parse_us(read_json(src / "us.json"), index, skipped),
         "UK": parse_uk(pages, index, skipped, dead_uk, carry=True),
         "DE": parse_de(de_feed, valid, details, load_reviewed(reviewed_path), quarantined, previous_de, today, skipped,
-                    auto_allowed),
+                    auto_allowed, reason_pending),
     }
     carry_uk(per_source, skipped, previous_uk or {}, today or datetime.datetime.now(datetime.timezone.utc).date())
     check_urls(per_source, skipped)
@@ -1569,7 +1684,7 @@ def main(argv=None, today: datetime.date = None) -> int:
     ap.add_argument("--reviewed", type=Path, default=REVIEWED, help="the tripwire allowlist; sentences the rule layer "
                     "(auto_review) allows are added to it after a successful build")
     args = ap.parse_args(argv)
-    withheld, skipped, auto_allowed = [], [], []
+    withheld, skipped, auto_allowed, reason_pending = [], [], [], []
     prev = args.previous or args.out
     old = None
     if prev.is_file():
@@ -1587,7 +1702,7 @@ def main(argv=None, today: datetime.date = None) -> int:
         if src is None:
             download(args.cache)
             src = args.cache
-        doc = build(src, now_iso(), withheld, previous_de, today, skipped, previous_uk, auto_allowed, args.reviewed)
+        doc = build(src, now_iso(), withheld, previous_de, today, skipped, previous_uk, auto_allowed, args.reviewed, reason_pending)
         if old is not None:
             warn_on_drift(doc, old)
             doc = keep_if_unchanged(doc, old)
@@ -1606,6 +1721,9 @@ def main(argv=None, today: datetime.date = None) -> int:
             # One line, no control characters, and never a "::" that a CI log could read as a command.
             text = re.sub(r"[\x00-\x1f\x7f]", " ", " ".join(r["sentence"].split())).replace("::", ": :")[:120]
             print(f"auto-allowed DE {r['code']} [{r['sha'][:12]}] {text}", file=sys.stderr)
+    for r in reason_pending:  # not a 'warning:' line: nothing is wrong, a reason is waiting for a reviewer
+        text = re.sub(r"[\x00-\x1f\x7f]", " ", " ".join(r["sentence"].split())).replace("::", ": :")[:200]
+        print(f"reason-pending DE {r['code']} [{r['sha'][:12]}] {text}", file=sys.stderr)
     args.out.write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":"), sort_keys=False) + "\n", encoding="utf-8")
     counts = {s: sum(1 for c in doc["countries"].values() if s in c) for s in SOURCES}
     print(f"wrote {args.out}: {len(doc['countries'])} countries, per source {counts}")
