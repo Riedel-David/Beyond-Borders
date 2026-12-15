@@ -58,6 +58,28 @@ class FuzzyResolve(unittest.TestCase):
         self.assertEqual(b.fuzzy_resolve("Abcdefgh Islands North", {"abcdefgh islands": ["XX"]}), ([], None))
         self.assertEqual(b.fuzzy_resolve("Abcdefghij Islands", {"abcdefghij islands": ["XX"]}), (["XX"], "abcdefghij islands"))
 
+    def test_virgin_and_us_tokens_block_a_match_to_the_sibling_territory(self):
+        base = "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz islands"
+        idx = {base: ["XX"]}
+        for blocked in ("virgin", "u s"):
+            with self.subTest(blocked):
+                self.assertEqual(b.fuzzy_resolve(f"{base} {blocked}", idx), ([], None))
+        self.assertEqual(b.fuzzy_resolve(f"{base} vargin", idx), (["XX"], base))  # same shape, not a marker
+
+    def test_the_set_of_near_neighbour_place_pairs_is_the_one_the_threshold_was_reviewed_against(self):
+        # FUZZY_MIN sits above every pair here. A new pair at >= 0.85 means the threshold or FUZZY_MARKERS
+        # needs another look: update this set only after that review.
+        import difflib
+        names = sorted(INDEX)
+        close = set()
+        for i, x in enumerate(names):
+            for y in names[i + 1:]:
+                if difflib.SequenceMatcher(None, " ".join(b._fuzzy_tokens(x)), " ".join(b._fuzzy_tokens(y))).ratio() >= 0.85:
+                    close.add((x, y))
+        self.assertEqual(close, {("aland islands", "falkland islands"), ("australia", "austria"),
+                                 ("iceland", "ireland")})
+        self.assertLess(max(difflib.SequenceMatcher(None, x, y).ratio() for x, y in close), b.FUZZY_MIN)
+
     def test_short_names_and_names_with_digits_are_not_guessed(self):
         self.assertEqual(b.fuzzy_resolve("Mexic", {"mexico": ["MX"]}), ([], None))
         self.assertEqual(b.fuzzy_resolve("Level 4 Zone", {"level 3 zone": ["XX"]}), ([], None))
@@ -92,6 +114,30 @@ class ResolveOrGuess(unittest.TestCase):
             out = b.parse_us(feed, INDEX, skipped)
         self.assertEqual(list(out), ["PN"])
         self.assertEqual(skipped, [])
+
+    def _unmapped_row_log(self, parse, data):
+        import contextlib
+        import io
+        err, skipped = io.StringIO(), []
+        with contextlib.redirect_stderr(err):
+            out = parse(data, INDEX, skipped)
+        return out, skipped, err.getvalue()
+
+    def test_a_malformed_us_row_is_skipped_without_a_guess(self):
+        feed = [{"Title": "Pitcairn Island - Level 2: Exercise Increased Caution", "Updated": "2026-01-02T00:00:00Z"}]  # no Link
+        out, skipped, log = self._unmapped_row_log(b.parse_us, feed)
+        self.assertEqual(out, {})
+        self.assertEqual(len(skipped), 1)
+        self.assertNotIn("AUTO-MAPPED", log)
+        self.assertIn("SKIPPED", log)
+
+    def test_a_malformed_uk_page_is_skipped_without_a_guess(self):
+        page = {"title": "Pitcairn Island", "details": {"country": {"name": "Pitcairn Island"}, "alert_status": []}}  # no date
+        out, skipped, log = self._unmapped_row_log(b.parse_uk, {"pitcairn-island": page})
+        self.assertEqual(out, {})
+        self.assertEqual(len(skipped), 1)
+        self.assertNotIn("AUTO-MAPPED", log)
+        self.assertIn("SKIPPED", log)
 
 
 if __name__ == "__main__":

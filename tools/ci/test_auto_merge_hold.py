@@ -192,9 +192,34 @@ class SidecarBaseline(unittest.TestCase):
         b = _rec_baseline([self.GM])
         self.assertIsNone(h.advisory_hold("1 change(s)", [dict(self.GM, sha="b" * 40)], "", b))
 
-    def test_a_sibling_record_for_a_country_withheld_before_is_known_too(self):
+    def test_withheld_to_sibling_and_sibling_to_withheld_hold(self):
+        sib = dict(self.GM, siblingPublished=True)
+        self.assertIn("new", h.advisory_hold("1 change(s)", [dict(sib, sha="b" * 40)], "", _rec_baseline([self.GM])))
+        self.assertIn("new", h.advisory_hold("1 change(s)", [dict(self.GM, sha="b" * 40)], "", _rec_baseline([sib])))
+        self.assertIsNone(h.advisory_hold("1 change(s)", [dict(sib, sha="b" * 40)], "", _rec_baseline([sib])))
+
+    def test_a_second_distinct_sentence_for_a_known_code_holds(self):
         b = _rec_baseline([self.GM])
-        self.assertIsNone(h.advisory_hold("1 change(s)", [dict(self.GM, sha="b" * 40, siblingPublished=True)], "", b))
+        two = [dict(self.GM, sha="b" * 40), dict(self.GM, sha="c" * 40)]
+        self.assertIn("new", h.advisory_hold("1 change(s)", two, "", b))
+        self.assertIn("new", h.advisory_hold("1 change(s)", [self.GM, dict(self.GM, sha="c" * 40)], "", b))
+
+    def test_two_baseline_sentences_both_reworded_do_not_hold(self):
+        b = _rec_baseline([self.GM, dict(self.GM, sha="d" * 40)])
+        two = [dict(self.GM, sha="b" * 40), dict(self.GM, sha="c" * 40)]
+        self.assertIsNone(h.advisory_hold("1 change(s)", two, "", b))
+
+    def test_a_hashless_record_needs_an_exact_match_on_either_side(self):
+        hashless = dict(self.GM, sha="", sentence="no page text")
+        self.assertIn("new", h.advisory_hold("1 change(s)", [hashless], "", _rec_baseline([self.GM])))
+        self.assertIn("new", h.advisory_hold("1 change(s)", [dict(self.GM, sha="b" * 40)], "", _rec_baseline([hashless])))
+        self.assertIsNone(h.advisory_hold("1 change(s)", [hashless], "", _rec_baseline([hashless])))
+
+    def test_the_pr_body_tags_match_what_the_hold_decided(self):
+        b = _rec_baseline([self.GM])
+        two = [dict(self.GM, sha="b" * 40), dict(self.GM, sha="c" * 40)]
+        text, _ = h.warning_report([], b, "2026-12-10", h.record_pairs(two))
+        self.assertEqual(text.count("- NEW:"), 2)
 
     def test_a_country_joining_the_withheld_list_holds(self):
         b = _rec_baseline([self.GM])
