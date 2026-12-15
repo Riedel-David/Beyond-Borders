@@ -1,5 +1,9 @@
 package com.riedel.beyondborders.ui.settings
 
+import com.riedel.beyondborders.data.info.EntryLink
+import com.riedel.beyondborders.data.info.Fact
+import com.riedel.beyondborders.data.info.FactsData
+import com.riedel.beyondborders.data.info.PlaceFacts
 import java.time.LocalDate
 import org.junit.Test
 import org.junit.Assert.assertEquals
@@ -87,5 +91,35 @@ class DataStatusTest {
         val row = datasetStatusRow(DatasetKind.ADVISORY, today.minusDays(45), downloaded = true, today)
         assertEquals(DataStatus.GETTING_OLD, row.status)
         assertEquals(true, row.downloaded)
+    }
+
+    private fun link(daysOld: Long) = EntryLink("https://x.example/a", "x.example", today.minusDays(daysOld))
+
+    @Test fun `entry links older than 120 days are counted as hidden one by one`() {
+        val links = mapOf("AA" to link(0), "BB" to link(120), "CC" to link(121), "DD" to link(400))
+        assertEquals(HiddenCount(2, 4), hiddenEntryLinks(links, today))
+        assertEquals(HiddenCount(0, 0), hiddenEntryLinks(emptyMap(), today))
+        assertNull(hiddenEntryLinks(null, today))
+    }
+
+    @Test fun `facts older than 18 months are counted per field and versioned ones take the file date`() {
+        val old = today.minusMonths(19).toString()
+        val fresh = today.minusMonths(2).toString()
+        val facts = FactsData(
+            generatedAt = "${today}T00:00:00Z", holidayYears = emptyList(),
+            places = mapOf(
+                "AA" to PlaceFacts(plugs = Fact(listOf("C"), old), currencies = Fact(listOf("EUR"), fresh), driving = Fact("right", "2026f")),
+                "BB" to PlaceFacts(timezones = Fact(listOf("UTC"), old)),
+            ),
+        )
+        assertEquals(HiddenCount(2, 4), hiddenFacts(facts, today))
+        assertNull(hiddenFacts(null, today))
+    }
+
+    @Test fun `a count of hidden entries decides the status over the file date`() {
+        val old = today.minusDays(300)
+        assertEquals(DataStatus.SOME_HIDDEN, datasetStatusRow(DatasetKind.ENTRY, today, false, today, HiddenCount(3, 10)).status)
+        assertEquals(DataStatus.CURRENT, datasetStatusRow(DatasetKind.ENTRY, old, false, today, HiddenCount(0, 10)).status)
+        assertEquals(DataStatus.OUT_OF_DATE, datasetStatusRow(DatasetKind.ENTRY, old, false, today, null).status)
     }
 }

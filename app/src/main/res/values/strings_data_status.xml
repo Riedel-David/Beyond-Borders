@@ -26,9 +26,9 @@
     <string name="data_status_no_limit">No age limit</string>
     <string name="data_status_old_visa">After %1$d days the visa answers carry a note that they may be out of date; after %2$d days the note says to check the official source. The answers stay visible.</string>
     <string name="data_status_old_advisory">After %1$d days the advisories carry a note that they change quickly; after %2$d days the note says the data is out of date and Next trip ignores them. The ratings stay visible.</string>
-    <string name="data_status_old_entry">A link not re-checked for %1$d days is no longer shown. Passport-validity lines have no age limit.</string>
+    <string name="data_status_old_entry">Each link is judged by its own check date: one not re-checked for %1$d days is no longer shown, one by one. The date above is when the file was built. Passport-validity lines have no age limit.</string>
     <string name="data_status_old_vaccines">After %1$d days the vaccination section is left out of the country sheet and the Passport tab, without a note.</string>
-    <string name="data_status_old_facts">A fact older than %1$d months is left out of the country sheet, without a note.</string>
+    <string name="data_status_old_facts">Each fact is judged by its own date: one older than %1$d months is left out of the country sheet, one by one, without a note. The date above is when the file was built.</string>
     <string name="data_status_old_climate">Long-term averages: the sheet never hides them because of age.</string>
     <plurals name="data_status_age_days">
         <item quantity="one">%d day old</item>
@@ -45,5 +45,16 @@
     <plurals name="data_status_age_years">
         <item quantity="one">%d year old</item>
         <item quantity="other">%d years old</item>
+    </plurals>
+    <string name="data_status_some_hidden">Some hidden</string>
+    <string name="data_status_close">Close</string>
+    <string name="data_status_loading">Loading the data status</string>
+    <plurals name="data_status_hidden_entry">
+        <item quantity="one">%1$d of %2$d link is hidden because it was not re-checked in time</item>
+        <item quantity="other">%1$d of %2$d links are hidden because they were not re-checked in time</item>
+    </plurals>
+    <plurals name="data_status_hidden_facts">
+        <item quantity="one">%1$d of %2$d fact is hidden because it is too old</item>
+        <item quantity="other">%1$d of %2$d facts are hidden because they are too old</item>
     </plurals>
 </resources>

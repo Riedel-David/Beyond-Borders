@@ -26,9 +26,9 @@
     <string name="data_status_no_limit">Ohne Verfallsdatum</string>
     <string name="data_status_old_visa">Nach %1$d Tagen steht bei den Visa-Antworten, dass sie veraltet sein können; nach %2$d Tagen rät der Hinweis, bei der offiziellen Stelle nachzusehen. Die Antworten bleiben sichtbar.</string>
     <string name="data_status_old_advisory">Nach %1$d Tagen steht bei den Reisehinweisen, dass sie sich schnell ändern; nach %2$d Tagen heißt es, die Daten seien veraltet, und Nächste Reise lässt sie außer Acht. Die Einstufungen bleiben sichtbar.</string>
-    <string name="data_status_old_entry">Ein Link, der seit %1$d Tagen nicht mehr geprüft wurde, wird nicht mehr angezeigt. Zeilen zur Passgültigkeit haben kein Höchstalter.</string>
+    <string name="data_status_old_entry">Jeder Link zählt nach seinem eigenen Prüfdatum: Einer, der seit %1$d Tagen nicht mehr geprüft wurde, wird nicht mehr angezeigt, einzeln. Das Datum oben ist der Stand der Datei. Zeilen zur Passgültigkeit haben kein Höchstalter.</string>
     <string name="data_status_old_vaccines">Nach %1$d Tagen entfällt der Impfabschnitt im Länderblatt und im Pass-Tab, ohne Hinweis.</string>
-    <string name="data_status_old_facts">Ein Fakt, der älter als %1$d Monate ist, entfällt im Länderblatt, ohne Hinweis.</string>
+    <string name="data_status_old_facts">Jeder Fakt zählt nach seinem eigenen Datum: Einer, der älter als %1$d Monate ist, entfällt im Länderblatt, einzeln und ohne Hinweis. Das Datum oben ist der Stand der Datei.</string>
     <string name="data_status_old_climate">Langzeitmittelwerte: Das Länderblatt blendet sie nie wegen ihres Alters aus.</string>
     <plurals name="data_status_age_days">
         <item quantity="one">%d Tag alt</item>
@@ -45,5 +45,16 @@
     <plurals name="data_status_age_years">
         <item quantity="one">%d Jahr alt</item>
         <item quantity="other">%d Jahre alt</item>
+    </plurals>
+    <string name="data_status_some_hidden">Teilweise ausgeblendet</string>
+    <string name="data_status_close">Schließen</string>
+    <string name="data_status_loading">Datenstatus wird geladen</string>
+    <plurals name="data_status_hidden_entry">
+        <item quantity="one">%1$d von %2$d Links ist ausgeblendet, weil er nicht rechtzeitig neu geprüft wurde</item>
+        <item quantity="other">%1$d von %2$d Links sind ausgeblendet, weil sie nicht rechtzeitig neu geprüft wurden</item>
+    </plurals>
+    <plurals name="data_status_hidden_facts">
+        <item quantity="one">%1$d von %2$d Fakten ist ausgeblendet, weil er zu alt ist</item>
+        <item quantity="other">%1$d von %2$d Fakten sind ausgeblendet, weil sie zu alt sind</item>
     </plurals>
 </resources>

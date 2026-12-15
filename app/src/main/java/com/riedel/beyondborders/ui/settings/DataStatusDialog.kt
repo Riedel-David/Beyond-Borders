@@ -1,6 +1,7 @@
 package com.riedel.beyondborders.ui.settings
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,6 +15,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -22,6 +24,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
@@ -43,6 +46,8 @@ import com.riedel.beyondborders.ui.oldestVisaAsOf
 import com.riedel.beyondborders.ui.passport.asOfDate
 import com.riedel.beyondborders.ui.passport.formatAdvisoryDate
 import java.time.LocalDate
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * What the app's answers run on: one row per dataset with its date, age, source, whether the bundled or an
@@ -52,10 +57,12 @@ import java.time.LocalDate
 @Composable
 internal fun DataStatusDialog(container: AppContainer, onDismiss: () -> Unit) {
     val context = LocalContext.current
+    // One day for the whole screen: the rows are classified and the ages worded against the same "today".
+    val today = remember { LocalDate.now() }
     val rows by produceState<List<DatasetStatusRow>?>(null, container) {
-        value = loadDataStatusRows(context, container, LocalDate.now())
+        // Parsing the bundled visa files and the reference data is disk and JSON work, not for the main thread.
+        value = withContext(Dispatchers.IO) { loadDataStatusRows(context, container, today) }
     }
-    val today = LocalDate.now()
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.data_status_title)) },
@@ -66,13 +73,19 @@ internal fun DataStatusDialog(container: AppContainer, onDismiss: () -> Unit) {
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                rows?.forEach { row ->
+                val loaded = rows
+                if (loaded == null) {
+                    val loading = stringResource(R.string.data_status_loading)
+                    Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(Modifier.semantics { contentDescription = loading })
+                    }
+                } else loaded.forEach { row ->
                     HorizontalDivider()
                     DataStatusRowView(row, today)
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.settings_licences_close)) } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.data_status_close)) } },
     )
 }
 
@@ -88,19 +101,22 @@ private fun DataStatusRowView(row: DatasetStatusRow, today: LocalDate) {
     val source = stringResource(sourceRes(row.kind))
     val whenOld = whenOldText(row.kind)
     val dateLine = listOfNotNull(asOfText, ageText).joinToString(", ")
-    // One sentence per row for TalkBack; the visible texts below are cleared so nothing is read twice.
-    val spoken = listOfNotNull(name, statusText, dateLine, origin, source, whenOld).joinToString(". ")
+    val hiddenText = row.hiddenCount?.takeIf { it.hidden > 0 }?.let { hiddenText(row.kind, it) }
+    // One sentence per row for TalkBack; the visible texts below are cleared so nothing is read twice. The heading
+    // flag sits on this parent: a child's semantics are discarded by clearAndSetSemantics, and TalkBack jumps by heading.
+    val spoken = listOfNotNull(name, statusText, dateLine, hiddenText, origin, source, whenOld).joinToString(". ")
     Column(
-        Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = spoken },
+        Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = spoken; heading() },
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Text(name, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Medium, modifier = Modifier.semantics { heading() })
+        Text(name, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Medium)
         // Icon and word together: the status is never carried by colour alone.
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Icon(statusIcon(row.status), contentDescription = null, modifier = Modifier.size(18.dp))
             Text(statusText, style = MaterialTheme.typography.labelLarge)
         }
         Text(dateLine, style = MaterialTheme.typography.bodyMedium)
+        if (hiddenText != null) Text(hiddenText, style = MaterialTheme.typography.bodyMedium)
         Text(origin, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(source, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(whenOld, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 2.dp))
@@ -114,6 +130,12 @@ private fun ageText(age: DataAge): String = when (age.unit) {
     AgeUnit.WEEKS -> pluralStringResource(R.plurals.data_status_age_weeks, age.count, age.count)
     AgeUnit.MONTHS -> pluralStringResource(R.plurals.data_status_age_months, age.count, age.count)
     AgeUnit.YEARS -> pluralStringResource(R.plurals.data_status_age_years, age.count, age.count)
+}
+
+@Composable
+private fun hiddenText(kind: DatasetKind, count: HiddenCount): String = when (kind) {
+    DatasetKind.ENTRY -> pluralStringResource(R.plurals.data_status_hidden_entry, count.hidden, count.hidden, count.total)
+    else -> pluralStringResource(R.plurals.data_status_hidden_facts, count.hidden, count.hidden, count.total)
 }
 
 /** The numbers come from the same constants the sheet uses, so the sentence cannot drift from the rule. */
@@ -151,11 +173,12 @@ private fun statusRes(status: DataStatus) = when (status) {
     DataStatus.OUT_OF_DATE -> R.string.data_status_out_of_date
     DataStatus.UNKNOWN -> R.string.data_status_unknown
     DataStatus.NO_LIMIT -> R.string.data_status_no_limit
+    DataStatus.SOME_HIDDEN -> R.string.data_status_some_hidden
 }
 
 private fun statusIcon(status: DataStatus) = when (status) {
     DataStatus.CURRENT, DataStatus.NO_LIMIT -> Icons.Filled.Check
-    DataStatus.GETTING_OLD -> Icons.Filled.Warning
+    DataStatus.GETTING_OLD, DataStatus.SOME_HIDDEN -> Icons.Filled.Warning
     DataStatus.OUT_OF_DATE -> Icons.Filled.Close
     DataStatus.UNKNOWN -> Icons.Outlined.Info
 }
@@ -166,12 +189,13 @@ private fun statusIcon(status: DataStatus) = when (status) {
  * user has set (the oldest date, as every visa surface shows; the default passport when none is set).
  */
 private suspend fun loadDataStatusRows(context: android.content.Context, container: AppContainer, today: LocalDate): List<DatasetStatusRow> {
-    val origins = runCatching { CountryInfoRepository.shared(context).datasetOrigins() }.getOrDefault(emptyMap())
-    fun info(id: String, kind: DatasetKind) =
-        datasetStatusRow(kind, parseDataDay(origins[id]?.day), origins[id]?.downloaded == true, today)
+    val infoRepo = CountryInfoRepository.shared(context)
+    val origins = runCatching { infoRepo.datasetOrigins() }.getOrDefault(emptyMap())
+    val infoData = runCatching { infoRepo.current() }.getOrNull()
+    fun info(id: String, kind: DatasetKind, hidden: HiddenCount? = null) =
+        datasetStatusRow(kind, parseDataDay(origins[id]?.day), origins[id]?.downloaded == true, today, hidden)
 
-    val advisoryData = runCatching { container.advisory.current() }.getOrNull()
-    val advisoryDownloaded = runCatching { container.advisory.downloadedInUse() }.getOrDefault(false)
+    val advisory = runCatching { container.advisory.currentWithOrigin() }.getOrNull()
 
     val settings = container.settings
     val passports = listOfNotNull(settings.nationality.value, settings.secondNationality.value, settings.partnerNationality.value)
@@ -183,10 +207,10 @@ private suspend fun loadDataStatusRows(context: android.content.Context, contain
 
     return listOf(
         datasetStatusRow(DatasetKind.VISA, parseDataDay(oldestVisaAsOf(registries.map { it.asOf })), visaDownloaded, today),
-        datasetStatusRow(DatasetKind.ADVISORY, advisoryData?.let(::asOfDate), advisoryDownloaded, today),
-        info("entry", DatasetKind.ENTRY),
+        datasetStatusRow(DatasetKind.ADVISORY, advisory?.data?.let(::asOfDate), advisory?.downloaded == true, today),
+        info("entry", DatasetKind.ENTRY, hiddenEntryLinks(infoData?.entry, today)),
         info("vaccines", DatasetKind.VACCINES),
-        info("facts", DatasetKind.FACTS),
+        info("facts", DatasetKind.FACTS, hiddenFacts(infoData?.facts, today)),
         info("climate", DatasetKind.CLIMATE),
     )
 }

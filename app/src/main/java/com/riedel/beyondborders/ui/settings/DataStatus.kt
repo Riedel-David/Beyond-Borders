@@ -1,5 +1,7 @@
 package com.riedel.beyondborders.ui.settings
 
+import com.riedel.beyondborders.data.info.EntryLink
+import com.riedel.beyondborders.data.info.FactsData
 import com.riedel.beyondborders.data.info.VACCINE_MAX_AGE_DAYS
 import com.riedel.beyondborders.ui.ADVISORY_SOFT_AFTER_DAYS
 import com.riedel.beyondborders.ui.ADVISORY_STRONG_AFTER_DAYS
@@ -21,7 +23,13 @@ internal enum class DatasetKind { VISA, ADVISORY, ENTRY, VACCINES, FACTS, CLIMAT
  * [NO_LIMIT] is climate only: 1991-2020 averages have no age at which they stop being right, and the sheet
  * applies no rule to them, so calling them "Current" would be a claim the code does not make.
  */
-internal enum class DataStatus { CURRENT, GETTING_OLD, OUT_OF_DATE, UNKNOWN, NO_LIMIT }
+internal enum class DataStatus { CURRENT, GETTING_OLD, OUT_OF_DATE, UNKNOWN, NO_LIMIT, SOME_HIDDEN }
+
+/**
+ * How many of a file's individual entries the sheet drops by their own age: [hidden] of [total]. Entry links and
+ * facts are judged one by one, so the file's date alone cannot say whether the sheet shows them.
+ */
+internal data class HiddenCount(val hidden: Int, val total: Int)
 
 /** Everything the screen needs for one row, with no Android types so it can be tested on the host. */
 internal data class DatasetStatusRow(
@@ -29,6 +37,7 @@ internal data class DatasetStatusRow(
     val asOf: LocalDate?,
     val status: DataStatus,
     val downloaded: Boolean,
+    val hiddenCount: HiddenCount? = null,
 )
 
 /**
@@ -58,8 +67,36 @@ private fun Freshness.toStatus() = when (this) {
     Freshness.UNKNOWN -> DataStatus.UNKNOWN
 }
 
-internal fun datasetStatusRow(kind: DatasetKind, asOf: LocalDate?, downloaded: Boolean, today: LocalDate) =
-    DatasetStatusRow(kind, asOf, dataStatusOf(kind, asOf, today), downloaded)
+/**
+ * [hidden] is given for entry links and facts when their entries could be counted: some hidden is its own status, and
+ * none hidden is current whatever the file's date. Without a count the file's date decides, as for the other datasets.
+ */
+internal fun datasetStatusRow(kind: DatasetKind, asOf: LocalDate?, downloaded: Boolean, today: LocalDate, hidden: HiddenCount? = null): DatasetStatusRow {
+    val status = when {
+        hidden == null -> dataStatusOf(kind, asOf, today)
+        hidden.hidden > 0 -> DataStatus.SOME_HIDDEN
+        else -> DataStatus.CURRENT
+    }
+    return DatasetStatusRow(kind, asOf, status, downloaded, hidden)
+}
+
+/** The entry links the sheet would drop for age, by the rule of [com.riedel.beyondborders.ui.places.entryRowFor]; null when the file is unreadable. */
+internal fun hiddenEntryLinks(links: Map<String, EntryLink>?, today: LocalDate): HiddenCount? =
+    links?.let { l -> HiddenCount(l.values.count { it.checkedAt.isBefore(today.minusDays(ENTRY_MAX_AGE_DAYS)) }, l.size) }
+
+/** The facts the sheet would drop for age, by [factIsFresh], counted per field; null when the file is unreadable. */
+internal fun hiddenFacts(facts: FactsData?, today: LocalDate): HiddenCount? {
+    facts ?: return null
+    var hidden = 0
+    var total = 0
+    facts.places.values.forEach { p ->
+        listOfNotNull(p.plugs?.asOf, p.currencies?.asOf, p.timezones?.asOf, p.driving?.asOf, p.holidays?.asOf).forEach {
+            total++
+            if (!factIsFresh(it, facts.generatedAt, today)) hidden++
+        }
+    }
+    return HiddenCount(hidden, total)
+}
 
 /** An ISO day (or the first ten characters of a timestamp), null when it is not one. */
 internal fun parseDataDay(text: String?): LocalDate? =
