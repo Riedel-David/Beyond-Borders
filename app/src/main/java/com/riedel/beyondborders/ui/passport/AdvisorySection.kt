@@ -14,7 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Dangerous
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Warning
@@ -388,17 +388,17 @@ internal fun advisoryChipLabelRes(stance: Int): Int = when (stance) {
     else -> R.string.advisory_chip_level_unknown
 }
 
-/** A plain dash for "no data": the core icon set has none, and every tone icon already means something. */
+/** A plain dash for "no data": the icon sets have no plain one, and every tone icon already means something. */
 private val NoDataIcon: ImageVector = materialIcon(name = "NoData") {
     materialPath { moveTo(5f, 11f); horizontalLineTo(19f); verticalLineToRelative(2f); horizontalLineTo(5f); close() }
 }
 
-/** A mark per tone besides its colour: outlined info (no flag), filled info, warning triangle, cross. */
+/** A mark per tone besides its colour: outlined info (no flag), filled info, warning triangle, danger octagon. */
 internal fun advisoryIcon(tone: AdvisoryTone): ImageVector = when (tone) {
     AdvisoryTone.NEUTRAL -> Icons.Outlined.Info
     AdvisoryTone.CAUTION -> Icons.Filled.Info
     AdvisoryTone.WARNING -> Icons.Filled.Warning
-    AdvisoryTone.DANGER -> Icons.Filled.Close
+    AdvisoryTone.DANGER -> Icons.Filled.Dangerous
 }
 
 /**
