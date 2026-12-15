@@ -73,23 +73,48 @@ def baseline_from_prs(prs):
         return None
 
 
+_WITHHELD_LIST = re.compile(r"warning: German entries withheld this week \(no DE entry for these countries\): (.+)")
+
+
+def _withheld_countries(text):
+    m = _WITHHELD_LIST.fullmatch(normalise(text))
+    return frozenset(c.strip() for c in m.group(1).split(",")) if m else None
+
+
+def known_as(warning, base):
+    """The baseline key this warning is already known under, or None. Besides an exact match, the build's
+    "German entries withheld this week: A, B, C" line is known when its countries are a subset of one the
+    last merged week listed: a country dropping out (reviewed, or fixed upstream) is good news, not a new
+    warning. A country joining the list is still new."""
+    key = normalise(warning)
+    if key in base:
+        return key
+    mine = _withheld_countries(warning)
+    if mine:
+        for k in base:
+            theirs = _withheld_countries(k)
+            if theirs and mine <= theirs:
+                return k
+    return None
+
+
 def new_warnings(warnings, baseline):
     """Warnings not in last merged week's set. With no readable baseline every warning is new."""
     if baseline is None:
         return list(warnings)
-    return [w for w in warnings if normalise(w) not in baseline]
+    return [w for w in warnings if known_as(w, baseline) is None]
 
 
 def warning_report(warnings, baseline, today, records=()):
     """(body text, first-seen map): the readable list and the machine-readable block for this PR.
     `records`: (key, text) pairs for the advisory sidecar, tracked exactly like warnings."""
     base = baseline or {}
-    items = [(normalise(w), w) for w in warnings] + list(records)
-    since = {k: base.get(k, today) for k, _ in items}
+    items = [(normalise(w), w, known_as(w, base)) for w in warnings] + [(k, t, k if k in base else None) for k, t in records]
+    since = {k: base.get(src, today) for k, _, src in items}
     lines = []
-    for key, w in items:
+    for key, w, src in items:
         first = since[key]
-        if key not in base:
+        if src is None:
             lines.append(f"- NEW: {_neutral(w[:200])}")
             continue
         try:
