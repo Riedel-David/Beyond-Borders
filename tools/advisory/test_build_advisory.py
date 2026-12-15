@@ -469,7 +469,7 @@ class PreviousFileTest(unittest.TestCase):
             prev.write_text(json.dumps(doc))
             out = Path(d) / "out.json"
             real = b.build
-            b.build = lambda src, at, held=None, prev=None, today=None, skipped=None, previous_uk=None: dict(doc, generatedAt=at)
+            b.build = lambda src, at, held=None, prev=None, today=None, skipped=None, previous_uk=None, auto_allowed=None, reviewed_path=None: dict(doc, generatedAt=at)
             try:
                 self.assertEqual(b.main(["--source", d, "--out", str(out), "--previous", str(prev)]), 0)
             finally:
@@ -859,7 +859,8 @@ class DeQuarantineTest(unittest.TestCase):
         doc = {"dataFormat": 1, "generatedAt": "x", "sources": {}, "countries": {}}
         real = b.build
 
-        def fake(src, at, held=None, prev=None, today=None, skipped=None, previous_uk=None):
+        def fake(src, at, held=None, prev=None, today=None, skipped=None, previous_uk=None,
+                 auto_allowed=None, reviewed_path=None):
             held.append({"code": "FR", "sha": "ab" * 32, "sentence": "Meiden Sie das betroffene Gebiet."})
             return dict(doc, generatedAt=at)
         with tempfile.TemporaryDirectory() as t:
@@ -949,7 +950,8 @@ class DeQuarantineTest(unittest.TestCase):
         from contextlib import redirect_stderr
         real = b.build
 
-        def fake(src, at, held=None, prev=None, today=None, skipped=None, previous_uk=None):
+        def fake(src, at, held=None, prev=None, today=None, skipped=None, previous_uk=None,
+                 auto_allowed=None, reviewed_path=None):
             held.append({"code": "FR", "sha": "ab" * 32, "sentence": "x"})
             raise b.BuildError("too many")
         with tempfile.TemporaryDirectory() as t:
@@ -968,7 +970,8 @@ class DeQuarantineTest(unittest.TestCase):
         from contextlib import redirect_stderr
         real = b.build
 
-        def fake(src, at, held=None, prev=None, today=None, skipped=None, previous_uk=None):
+        def fake(src, at, held=None, prev=None, today=None, skipped=None, previous_uk=None,
+                 auto_allowed=None, reviewed_path=None):
             held.append({"code": "FR", "sha": "ab" * 32, "sentence": "x"})
             raise b.BuildError("too many")
         with tempfile.TemporaryDirectory() as t:
@@ -1399,7 +1402,8 @@ class SkipBudgetTest(unittest.TestCase):
             side, out = Path(d, "q.json"), Path(d, "a.json")
             real = b.build
 
-            def fake(src, at, held=None, prev=None, today=None, skipped=None, previous_uk=None):
+            def fake(src, at, held=None, prev=None, today=None, skipped=None, previous_uk=None,
+                 auto_allowed=None, reviewed_path=None):
                 skipped.append({"source": "US", "name": "Narnia", "reason": "no ISO mapping", "codes": []})
                 raise b.BuildError("1 of 2 US rows were skipped")
             b.build = fake
@@ -1543,6 +1547,232 @@ class UkCarryTest(unittest.TestCase):
         with self.assertRaises(b.BuildError):
             b.check_skip_budget({"UK": rows}, skipped)
         b.check_skip_budget({"UK": rows}, skipped[:1])
+
+
+class AutoReviewTest(unittest.TestCase):
+    CN = "Meiden Sie das betroffene Katastrophengebiet weiträumig; die chinesischen Behörden führen in der Region umfangreichen Rettungsmaßnahmen durch."
+    GR = "Meiden Sie Schluchten, Fluss- und Bachläufe sowie überschwemmungsgefährdete Gebiete und beachten Sie lokale Sperrungen."
+    GM = ("Vermeiden Sie am Wahltag und an den darauffolgenden Tagen nicht notwendige Reisen innerhalb Gambias, "
+          "insbesondere Aufenthalte in der Nähe von Wahllokalen und Versammlungsorten.")
+    # (code, sha, sentence, whether auto_review is expected to cover it): every sentence of de_reviewed.json
+    # whose text was recoverable from the AA cache on 2026-12-15. The uncovered ones are advice the rules
+    # deliberately do not decide (parcels, borders, military areas, bare "betroffene Gebiete"): they stay human.
+    RECOVERED = (
+    ('AR', '0499fdfe32b1045f64051a4217dabdca7d11f101fd5308a4ebda677e6d0294cb', 'Besuchen Sie Fußballspiele möglichst in Begleitung Ortskundiger und meiden Sie Fanblocks und Stehplätze.', False),
+    ('AR', '37c5691c9df850bfad6a67a5b4ccb1752d7fa8c65d0feb51c830464019039819', 'Informieren Sie sich über betroffene Gebiete durch lokale Medien, Ihr Hotel und Ihren Reiseleiter und meiden Sie diese.', False),
+    ('AR', 'd1572dbaabf1ae7ff3587984ff00975a8fd5e3272abd919884d6d2a46c5121c5', 'Informieren Sie sich in den lokalen Medien, Ihrem Hotel oder Ihrem Reiseanbieter über ggf. von Bränden betroffene Gebiete und meiden Sie diese weiträumig.', True),
+    ('AU', 'a8bd910b73a8a1374ecf74ac0d55614c459a356d872dbcd7e1b152e511c199be', 'Informieren Sie sich über aktuelle Naturkatastrophen und andere Großschadensereignisse bei der australischen Regierung; vermeiden Sie Aufenthalte in betroffenen Gebieten.', True),
+    ('BD', '3b7a5cffea6996fb7ea3ecebd657c17980617255a0f6eaa88cbfadf15dad0d6f', 'Seien Sie im gesamten Grenzgebiet zu Myanmar, auch in Cox’s Bazar und insbesondere in und um Teknaf besonders vorsichtig und meiden Sie dort Menschenansammlungen.', False),
+    ('BZ', 'acb055460a3de68dedddf0a959603134a4290ff2c9ca651c93873343b95df6ea', 'Vermeiden Sie nächtliche Bus- und Überlandfahrten vor allem in abgelegenen Gebieten.', True),
+    ('CG', 'b4e32a0c39f064df112b7d5fc03c50727fd40432cf3628c242721d842e1af16f', 'Vermeiden Sie Spaziergänge und Aufenthalte an Stränden nach Einbruch der Dunkelheit.', True),
+    ('CL', '0060568f4b0c4a4b0f58ad7b8d05d09172c860e5cc658a2642d068b1c7095c3b', 'Informieren Sie sich über die Medien, die chilenische Zivilschutzbehörde SENAPRED, Ihr Hotel und Ihren Reiseleiter über von Bränden betroffene Gebiete und meiden Sie diese weiträumig.', True),
+    ('CL', '66fc8d49f5a5b7c49c29ebaffa6b5bf2e35093618c5f484812a34f32e200fd50', 'Meiden Sie bei roter Warnstufe die betroffenen Regionen weiträumig.', False),
+    ('CL', 'e9532721929b49976aa1ff154f400f4ce31b2cdb3980c90e7f526cb9b1595bcc', 'Meiden Sie Spaziergänge bei Dunkelheit sowie den Besuch ärmerer Wohnviertel ohne ortskundige Begleitung.', True),
+    ('CN', '8d00f18c3c32545ab4b253585bc28972cde44ef4addd7fbdd2a29b45cbcf3146', 'Vermeiden Sie den Besuch von Geflügelmärkten, den Kontakt zu lebendem Geflügel und deren Ausscheidungen und die eigene Zubereitung von frischen Geflügelprodukten.', True),
+    ('CY', '0e44cd920a9ddeb3086831d37816436355f4a646a57fe120da1278cf2557cd58', 'Achten Sie auf Meldungen zu Busch- und Waldbränden und meiden Sie betroffene Gebiete möglichst weiträumig.', True),
+    ('DK', 'c5868a5fb4b044cabdbcc1b1ccaea385785b9b2bc4682fa0eca324e4e4e89001', 'Von Individualreisen außerhalb der größeren Städte wird abgeraten.', False),
+    ('DO', '5c6bb830552d479b27844988e9901504334d635ac49c45f53a770985b687701b', 'Von Reisen auf dem Landweg nach Haiti wird dringend abgeraten.', False),
+    ('DO', '78b2f1409ed38596f0958ccedcb4a095bea8dac9e014a1ede87e4fb3dc0cba12', 'Grenzüberquerungen auf dem Landweg bedürfen der Notifizierung bei den dominikanischen Behörden; von Reisen auf dem Landweg wird dringend abgeraten.', False),
+    ('GD', '5b05d9bbca74524cf67c9ce33c69d995170495a85499b76da276b192be2833df', 'Vermeiden Sie es unter allen Umständen, Briefe, Päckchen, Gepäckstücke etc. für andere Personen mit über die Grenze zu nehmen oder innerhalb des Landes zu transportieren, wenn Sie den genauen Inhalt nicht kennen.', False),
+    ('GR', '362e57fa8a507e6a239cdb51290255d23663e4ca58d6d45f3178177a55bb6c4a', 'Informieren Sie sich über die Medien, Ihr Hotel und Ihren Reiseleiter/-veranstalter über von Naturkatastrophen betroffene Gebiete und meiden Sie diese.', True),
+    ('GR', 'b8e666292118b41d7e018744f20b491c81f0009c857180527f461941557d574c', 'Meiden Sie Schluchten, Fluss- und Bachläufe sowie überschwemmungsgefährdete Gebiete und beachten Sie lokale Sperrungen.', True),
+    ('GT', 'dcff7c041df7105c2a287e4084943d2f90d3aa0247776aa1f370bd8e42b6b343', 'Vermeiden Sie unter allen Umständen, Briefe, Päckchen etc. für andere Personen mit über die Grenze zu nehmen und transportieren Sie sie auch nicht innerhalb des Landes, ohne deren Inhalt zu kennen.', False),
+    ('HK', '8d00f18c3c32545ab4b253585bc28972cde44ef4addd7fbdd2a29b45cbcf3146', 'Vermeiden Sie den Besuch von Geflügelmärkten, den Kontakt zu lebendem Geflügel und deren Ausscheidungen und die eigene Zubereitung von frischen Geflügelprodukten.', True),
+    ('HN', 'f1157da93871f1a80c29d8cd760e7997efdd4c1f382efe9361eba8793305daf3', 'Vermeiden Sie unter allen Umständen, Briefe, Päckchen, etc. für andere Personen mit über die Grenze zu nehmen und transportieren Sie sie auch nicht innerhalb des Landes, ohne deren Inhalt zu kennen.', False),
+    ('HR', '87e73fd914326ed760848e8fdc8d3af13d0d29386085312a1c673adf9b5a9d0a', 'Vermeiden Sie, soweit es geht, längere Aufenthalte in der Sonne, insbesondere während der Mittagshitze.', True),
+    ('IS', 'b71f9cc6954d3e8480fc315cb8a7b32b0b4023e805263b487b282d2da3e11bcc', 'Meiden Sie das betroffene Gebiet.', False),
+    ('JM', '90b5cb4fd6453f9b8b33e30e8ef0b005d15febd32c05b14e5820f8596e4ff46e', 'Vermeiden Sie es unter allen Umständen, Briefe, Päckchen etc. für andere Personen mit über die Grenze zu nehmen oder innerhalb des Landes zu transportieren, ohne deren Inhalt zu kennen.', False),
+    ('KG', '7445a92f377310fcf9cccee40fe0ea1e916c3cdc55d63c2b177a8b53834c264e', 'Vermeiden Sie Aufenthalte in der Nähe von Wasserläufen und in Schluchten, die sich in reißende Ströme verwandeln können.', True),
+    ('KR', '8d00f18c3c32545ab4b253585bc28972cde44ef4addd7fbdd2a29b45cbcf3146', 'Vermeiden Sie den Besuch von Geflügelmärkten, den Kontakt zu lebendem Geflügel und deren Ausscheidungen und die eigene Zubereitung von frischen Geflügelprodukten.', True),
+    ('ME', '4f4e3df9aff57b27d99bd900234a239c6a5c94a0aba5b2defe5ab9176b755ed4', 'Vermeiden Sie als nicht Landes- oder Ortskundiger Nachtfahrten außerhalb städtischer Gebiete.', True),
+    ('NL', 'c93386b36ae4fe9df928c92dac8ba3ed83fc818879a0aa7b9136521ac7a020ce', 'Vermeiden Sie in der Karibik Aufenthalte in abgelegenen Gegenden einschließlich Stränden nach Einbruch der Dunkelheit.', True),
+    ('SE', 'd1c54cc60fa4cf465ebccc1d36b9c8d7e721e11256e724112a4cb20a2f5ce91a', 'Meiden Sie von Bränden betroffene Gebiete.', True),
+    ('SV', 'd5a673f4424048ae1c3594516ffee8245a1d10bdf52bebc272da7e3bb1d635f9', 'Seien Sie bei Reisen in das Landesinnere vorsichtig, unternehmen Sie keine Nachtfahrten und meiden Sie abgelegene Strecken.', False),
+    ('VN', '27fd284111f80ae17ffab6f9af20bee6e858aa77c27be60c42a5ef1de09d6ade', 'Von Reisen in die unmittelbare Nähe militärischer Sperrgebiete wird dringend abgeraten.', False),
+    ('VN', '4812b6553a65f37d69ee70e0b32f3e0c185487677291057a7c1d66ed0e8cab6d', 'Reisen Sie nicht in militärische Sperrgebiete, halten Sie sich nicht in ihrer Nähe auf und achten Sie auf entsprechende Beschilderung.', False),
+    ('VN', 'ab9353ef2ca5c87e900b212f5fcfb64df465acb4b1466d9d4410fef7127c6273', 'Aufenthalte in militärischem Sperrgebiet können zu Verhaftung, polizeilichen Verhören unter dem Vorwurf der Spionagetätigkeit, Ausreiseverweigerung oder -verzögerung, etc. führen.', False),
+    ('VN', 'c321df8282b5124551d52fe57242acfd9ccc92cb9073f9ac4c82155361da5964', 'Vermeiden Sie den Verzehr von Fisch und Meeresfrüchten in den genannten Provinzen sowie allgemein den Verzehr von Rifffischen.', False),
+    ('VU', 'a9d60eefbced6d9fb5e76b66190873128bd15c0f951419b7380806911ed6ad8b', 'Erkundigen Sie sich z.B. beim Vanuatu Tourism Office genau vor dem Besuch von Vulkanen, respektieren Sie Sperrzonen und bleiben Sie in sicherer Entfernung.', False),
+    ('VU', 'c081e522deb12caad9a9895bf36678945cca3bc273a3dc09b936bd5d9e9e3367', 'Für diese Vulkane, wie auch für den bei Reisenden beliebten Vulkan Mount Yasur auf der Insel Tanna, gelten Warnstufen und es wurden Sperrzonen eingerichtet, die beim Vanuatu Meteorology Department abrufbar sind.', False),
+    )
+
+    def test_every_recovered_sentence_hashes_to_its_literal_sha(self):
+        for code, sha, sent, _ in self.RECOVERED:
+            self.assertEqual(b.sentence_sha(sent), sha)
+
+    def test_the_rules_cover_exactly_the_recovered_sentences_they_are_meant_to(self):
+        for code, sha, sent, covered in self.RECOVERED:
+            with self.subTest(code=code, sha=sha[:8]):
+                self.assertEqual(b.auto_review(sent) is not None, covered)
+
+    def test_a_covered_sentence_gets_a_reason_from_one_of_the_known_categories(self):
+        known = {b._R_NATURAL, b._R_FLOOD, b._R_VOLCANO, b._R_AVIAN, b._R_SUN, b._R_FOOD, b._R_NIGHT}
+        for code, sha, sent, covered in self.RECOVERED:
+            if covered:
+                with self.subTest(code=code, sha=sha[:8]):
+                    self.assertIn(b.auto_review(sent), known)
+
+    def test_the_china_disaster_sentence_gets_the_natural_hazard_reason(self):
+        self.assertEqual(b.auto_review(self.CN), b._R_NATURAL)
+
+    def test_the_greece_flash_flood_sentence_gets_the_flood_reason(self):
+        self.assertEqual(b.auto_review(self.GR), b._R_FLOOD)
+
+    def test_the_other_auto_allowed_targets_get_a_reason(self):
+        for s in ("Vermeiden Sie den Besuch von Geflügelmärkten, den Kontakt zu lebendem Geflügel und deren Ausscheidungen "
+                  "und die eigene Zubereitung von frischen Geflügelprodukten.",
+                  "Verfolgen Sie in der Regenzeit Wetterberichte und meiden Sie überflutete Gebiete.",
+                  "Meiden Sie bei Unwetterwarnungen nach Möglichkeit Überlandfahrten sowie überflutete Straßen und Gebiete."):
+            with self.subTest(s=s[:40]):
+                self.assertIsNotNone(b.auto_review(s))
+
+    def test_the_first_matching_rule_in_order_decides_the_reason(self):
+        s = "Meiden Sie nach Unwettern überflutete Gebiete."
+        self.assertTrue(b._R_FLOOD != b._R_NATURAL)
+        self.assertEqual(b.auto_review(s), b._R_FLOOD)
+        self.assertEqual(b.auto_review(s), b.auto_review(s))
+
+    def test_a_ban_closure_or_penalty_is_not_allowed(self):
+        for s in ("Der Verzehr von Alkohol in der Öffentlichkeit ist verboten und kann zu Verhaftung führen.",
+                  "Der Zutritt zum Vulkan X ist untersagt, das Gebiet ist gesperrt.",
+                  "Das Betreten überfluteter Gebiete wird mit einer Strafe geahndet.",
+                  "Meiden Sie überflutete Gebiete, die Sperrung der Straße ist angeordnet.",
+                  "Unwetter: Ein Verstoß ist strafbar und kann eine Festnahme, Haft oder ein Bußgeld nach sich ziehen.",
+                  "Nach dem Erdbeben droht im Gefängnis, wer plündert."):
+            with self.subTest(s=s[:40]):
+                self.assertIsNone(b.auto_review(s))
+
+    def test_the_imperative_aimed_at_a_region_or_the_whole_country_is_not_allowed(self):
+        for s in ("Meiden Sie wegen der Waldbrände die gesamte Provinz X.",
+                  "Vermeiden Sie Überlandfahrten im ganzen Land, besonders bei Dunkelheit.",
+                  "Meiden Sie bei Hochwasser die Küste.",
+                  "Meiden Sie überflutete Gebiete landesweit."):
+            with self.subTest(s=s[:40]):
+                self.assertIsNone(b.auto_review(s))
+
+    def test_a_later_clause_may_mention_a_region_after_the_hazard_imperative(self):
+        self.assertIsNotNone(b.auto_review(self.CN))
+
+    def test_the_gambia_election_day_advice_against_travel_stays_withheld(self):
+        self.assertTrue(b.sentence_sha(self.GM).startswith("c387254ea9a6"))
+        self.assertIsNone(b.auto_review(self.GM))
+
+    def test_a_hazard_word_next_to_a_conflict_word_is_not_allowed(self):
+        for s in ("Meiden Sie Hochwassergebiete und die Grenzregion wegen Kämpfen.",
+                  "Meiden Sie überflutete Gebiete wegen Anschlägen.",
+                  "Meiden Sie Waldbrandgebiete und Gebiete mit Minen.",
+                  "Meiden Sie Gebiete mit Erdbebenschäden, dort herrscht Ausnahmezustand."):
+            with self.subTest(s=s):
+                self.assertIsNone(b.auto_review(s))
+
+    def test_a_real_advice_against_travel_is_not_allowed(self):
+        for s in ("Von Reisen in die Region X wird abgeraten.",
+                  "Von Reisen in die Überschwemmungsgebiete wird abgeraten.",
+                  "Vermeiden Sie Busreisen und Fahrten mit dem Kfz im gesamten Land, insbesondere nach Einbruch der Dunkelheit.",
+                  "Meiden Sie das betroffene Gebiet.", ""):
+            with self.subTest(s=s):
+                self.assertIsNone(b.auto_review(s))
+
+    def test_a_sentence_over_the_length_cap_is_not_allowed(self):
+        long = "Meiden Sie von Bränden betroffene Gebiete" + " und achten Sie auf Meldungen" * 20 + "."
+        self.assertGreater(len(long), 300)
+        self.assertIsNone(b.auto_review(long))
+
+    def feed_and_details(self, sentence):
+        feed = {"response": {"lastModified": 1, "1": de("FR")}}
+        return feed, {"1": page("<p>" + sentence + "</p>")}
+
+    def test_parse_de_treats_an_auto_allowed_sentence_as_reviewed_and_records_it_once(self):
+        feed, details = self.feed_and_details(self.GR)
+        held, allowed = [], []
+        out = b.parse_de(feed, VALID, details, None, held, auto_allowed=allowed)
+        self.assertEqual(out["FR"]["stance"], 0)
+        self.assertEqual(held, [])
+        self.assertEqual(allowed, [{"code": "FR", "sha": b.sentence_sha(self.GR), "sentence": self.GR, "reason": b._R_FLOOD}])
+
+    def test_parse_de_still_withholds_the_gambia_sentence(self):
+        feed = {"response": {"lastModified": 1, "1": de("FR"), **{str(i): de("MX") for i in range(2, 30)}}}
+        details = {str(i): page("<p>Alles ruhig.</p>", str(i)) for i in range(2, 30)}
+        details["1"] = page("<p>" + self.GM + "</p>")
+        held, allowed = [], []
+        out = b.parse_de(feed, VALID, details, None, held, auto_allowed=allowed)
+        self.assertNotIn("FR", out)
+        self.assertEqual(allowed, [])
+        self.assertEqual([r["sha"] for r in held], [b.sentence_sha(self.GM)])
+
+    def test_a_sentence_already_in_the_allowlist_is_not_recorded_again(self):
+        feed, details = self.feed_and_details(self.GR)
+        allowed = []
+        b.parse_de(feed, VALID, details, {"FR": {b.sentence_sha(self.GR): "x"}}, [], auto_allowed=allowed)
+        self.assertEqual(allowed, [])
+
+    def test_the_stderr_line_is_one_clean_line_without_a_command_prefix(self):
+        real_build = b.build
+
+        def fake(src, at, held=None, prev=None, today=None, skipped=None, previous_uk=None,
+                 auto_allowed=None, reviewed_path=None):
+            auto_allowed.append({"code": "FR", "sha": "ab" * 32, "reason": "r",
+                                 "sentence": "::error::x\nMeiden Sie\x1b[31m Brände\t" + "y" * 200})
+            return {"dataFormat": 1, "generatedAt": at, "sources": {}, "countries": {}}
+        try:
+            b.build = fake
+            with tempfile.TemporaryDirectory() as d:
+                rev = Path(d, "rev.json")
+                rev.write_text("{}", encoding="utf-8")
+                err = io.StringIO()
+                with contextlib.redirect_stderr(err), contextlib.redirect_stdout(io.StringIO()):
+                    b.main(["--source", d, "--out", str(Path(d, "o.json")), "--reviewed", str(rev)])
+        finally:
+            b.build = real_build
+        lines = [l for l in err.getvalue().splitlines() if l.startswith("auto-allowed")]
+        self.assertEqual(len(lines), 1)
+        self.assertNotIn("::", lines[0])
+        self.assertNotIn("\x1b", lines[0])
+        self.assertLessEqual(len(lines[0].split("] ", 1)[1]), 120)
+
+    def test_persisting_twice_changes_nothing_the_second_time_and_keeps_the_file_layout(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d, "de_reviewed.json")
+            path.write_text(json.dumps({"GR": {"ab" * 32: "x"}}, indent=1), encoding="utf-8")
+            same = path.read_text(encoding="utf-8")
+            rec = [{"code": "FR", "sha": b.sentence_sha("Meiden Sie von Bränden betroffene Gebiete."),
+                    "sentence": "x", "reason": b._R_NATURAL}]
+            self.assertEqual(b.persist_auto_allowed(rec, path), 1)
+            first = path.read_text(encoding="utf-8")
+            self.assertNotEqual(first, same)
+            self.assertEqual(json.loads(first)["FR"], {rec[0]["sha"]: b._R_NATURAL})
+            self.assertEqual(b.persist_auto_allowed(rec, path), 0)
+            self.assertEqual(path.read_text(encoding="utf-8"), first)
+            self.assertEqual(b.persist_auto_allowed([], path), 0)
+            self.assertEqual(path.read_text(encoding="utf-8"), first)
+
+    def test_a_successful_build_writes_the_allowed_sentence_to_the_allowlist_and_a_rerun_adds_nothing(self):
+        real_build = b.build
+        calls = []
+
+        def fake(src, at, held=None, prev=None, today=None, skipped=None, previous_uk=None,
+                 auto_allowed=None, reviewed_path=None):
+            reviewed = b.load_reviewed(reviewed_path)
+            sha = b.sentence_sha(self.GR)
+            if sha not in reviewed.get("FR", {}):  # what parse_de does: a reviewed sentence is not recorded again
+                auto_allowed.append({"code": "FR", "sha": sha, "sentence": self.GR, "reason": b._R_FLOOD})
+            calls.append(reviewed_path)
+            return {"dataFormat": 1, "generatedAt": at, "sources": {}, "countries": {}}
+        try:
+            b.build = fake
+            with tempfile.TemporaryDirectory() as d:
+                rev = Path(d, "rev.json")
+                rev.write_text("{}", encoding="utf-8")
+                args = ["--source", d, "--out", str(Path(d, "o.json")), "--reviewed", str(rev)]
+                with contextlib.redirect_stderr(io.StringIO()), contextlib.redirect_stdout(io.StringIO()):
+                    self.assertEqual(b.main(args), 0)
+                    first = rev.read_text(encoding="utf-8")
+                    self.assertEqual(b.main(args), 0)
+                self.assertEqual(json.loads(first), {"FR": {b.sentence_sha(self.GR): b._R_FLOOD}})
+                self.assertEqual(rev.read_text(encoding="utf-8"), first)
+                self.assertEqual(calls, [rev, rev])
+        finally:
+            b.build = real_build
 
 
 if __name__ == "__main__":
