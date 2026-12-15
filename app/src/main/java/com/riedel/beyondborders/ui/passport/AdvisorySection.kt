@@ -127,8 +127,7 @@ internal fun AdvisorySection(countryCode: String, modifier: Modifier = Modifier,
     // Always closed to start with: the chips and the preview note carry the warning, the rows are for
     // the curious. Not persisted; keyed on the place so a sheet reused for the next country does not
     // keep the last one's choice.
-    var toggled by remember(countryCode) { mutableStateOf<Boolean?>(null) }
-    val expanded = toggled ?: false
+    var expanded by remember(countryCode) { mutableStateOf(false) }
     SheetSection(
         title,
         state,
@@ -142,7 +141,7 @@ internal fun AdvisorySection(countryCode: String, modifier: Modifier = Modifier,
             advisoryPreviewNote(entries)?.let { (key, note) -> AdvisoryPreview(key, note) }
         }
         if (advisoryHasDetails(agreement)) {
-            AdvisoryToggle(expanded) { toggled = !expanded }
+            AdvisoryToggle(expanded) { expanded = !expanded }
             if (expanded) {
                 ADVISORY_SOURCES.forEach { key ->
                     AdvisoryRow(key, advisory.sourceLabels[key] ?: key, entries[key])
@@ -255,7 +254,6 @@ private fun AdvisoryChip(key: String, source: String, entry: AdvisoryEntry?, mod
             style = MaterialTheme.typography.labelMedium,
             color = content,
             textAlign = TextAlign.Center,
-            maxLines = 2,
         )
     }
 }
