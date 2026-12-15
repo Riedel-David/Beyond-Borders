@@ -23,7 +23,7 @@ TRIP FACTS FOR EACH COUNTRY
 • Weather: monthly temperature and rain by climate zone for 64 countries, best months, metric or imperial
 • Vaccination advice in tiers, compared with the vaccines you tick off in Settings (your ticks stay on your device, not in backups)
 • Link to the official entry portal for 45 destinations
-• Emergency numbers, plug types, currency, languages, time zone with local time, driving side, calling code, public holidays
+• Plug types, currency, time zone with local time, driving side, public holidays
 
 HEALTH NOTICE
 Beyond Borders is not a medical device and does not diagnose, treat, cure or prevent any medical condition. The vaccine information is general and taken from public health sources, and your own record of vaccinations stays on your device. Always consult a healthcare professional or a travel health clinic for medical advice, diagnosis or treatment before you travel.

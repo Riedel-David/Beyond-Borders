@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="sheet_region_whole">Вся страна</string>
-    <string name="sheet_region_pick_note">Выберите климатическую зону, чтобы увидеть местные значения.</string>
     <string name="sheet_zone_map_desc">Карта климатических зон. Показано: %1$s</string>
 </resources>

@@ -198,13 +198,11 @@ only where the data has something for that place:
 - **Weather**: monthly temperature and rainfall bars (1991-2020 averages). For the 64 countries whose
   regions differ materially a region picker swaps in that region's numbers. Settings → *Units* chooses
   metric, imperial or automatic (follows the phone's locale); it affects only this section.
-- **Emergency numbers** with the roles (police, ambulance, fire) the source gives for each number; the
-  general numbers 112, 911, 999 and 000 never carry a role label, because they reach whichever service
-  the country routes them to.
-- **Plug types** with a note whether your passport country's plugs fit, and a voltage reminder (the data
+- **Plug types** with a note whether your passport country's plugs fit (a type your plugs do not cover
+  carries a small red "!"), and a voltage reminder (the data
   holds no voltage or frequency).
-- **Money and basics**: currency with its full name, official languages, time zone with the current
-  local time, driving side and calling code.
+- **Money and basics**: currency with its full name, time zone with the current
+  local time, and the driving side when it differs from your passport country's.
 - **Public holidays**, collapsed by default, with the next 7 days highlighted.
 
 A fact whose as-of date is older than 18 months is hidden rather than shown stale. One combined footer

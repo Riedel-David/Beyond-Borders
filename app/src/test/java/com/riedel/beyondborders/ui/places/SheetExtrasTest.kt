@@ -75,9 +75,9 @@ class SheetExtrasTest {
     }
 
     @Test
-    fun `plugs sharing a letter fit and plugs sharing none need an adapter`() {
-        assertEquals(PlugHint.Fits(listOf("C", "F")), plugHint(listOf("C", "E", "F"), listOf("F", "C", "N")))
-        assertEquals(PlugHint.Fits(listOf("A")), plugHint(listOf("A", "B"), listOf("A")))
+    fun `plugs that fit a socket letter are shared and plugs fitting none need an adapter`() {
+        assertEquals(PlugHint.Fits(listOf("C", "E", "F")), plugHint(listOf("C", "E", "F"), listOf("F", "C", "N")))
+        assertEquals(PlugHint.Fits(listOf("A", "B")), plugHint(listOf("A", "B"), listOf("A")))
         assertEquals(PlugHint.NeedsAdapter, plugHint(listOf("G"), listOf("A", "B")))
     }
 

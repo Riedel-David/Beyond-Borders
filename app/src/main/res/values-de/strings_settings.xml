@@ -173,7 +173,7 @@
     <string name="settings_source_climate">Klima</string>
     <string name="settings_source_climate_body">Climatic Research Unit, University of East Anglia: CRU-CY und CRU TS v4.10, Durchschnittswerte 1991–2020; Regionsgrenzen von Natural Earth (gemeinfrei). Datenbank unter der Open Database License 1.0, Inhalte unter der Database Contents License 1.0.</string>
     <string name="settings_source_facts">Länderfakten</string>
-    <string name="settings_source_facts_body">Zeitzonen: IANA-tz-Datenbank (gemeinfrei). Währungen und Sprachen: Unicode CLDR, Copyright Unicode, Inc. (Unicode License v3). Notrufnummern, Steckertypen, Fahrtrichtung, Vorwahlen: Wikidata (CC0). Feiertage: python-holidays (MIT).</string>
+    <string name="settings_source_facts_body">Zeitzonen: IANA-tz-Datenbank (gemeinfrei). Währungen: Unicode CLDR, Copyright Unicode, Inc. (Unicode License v3). Steckertypen, Fahrtrichtung: Wikidata (CC0). Feiertage: python-holidays (MIT).</string>
     <string name="settings_source_entry">Einreise-Links</string>
     <string name="settings_source_entry_body">Nur Webadressen, aus den Reisehinweisen des britischen FCDO (contains public sector information licensed under the Open Government Licence v3.0), der englischen Wikipedia (CC BY-SA 4.0) und Wikidata (CC0).</string>
     <string name="settings_source_vaccines">Impfhinweise</string>
