@@ -188,9 +188,31 @@ class SidecarBaseline(unittest.TestCase):
         b = _rec_baseline([self.GM])
         self.assertIn("new", h.advisory_hold("1 change(s)", [self.GM, dict(self.GM, code="GR")], "", b))
 
-    def test_a_changed_hash_for_the_same_code_counts_as_new(self):
+    def test_a_reworded_sentence_for_an_already_withheld_country_does_not_hold(self):
         b = _rec_baseline([self.GM])
-        self.assertIn("new", h.advisory_hold("1 change(s)", [dict(self.GM, sha="b" * 40)], "", b))
+        self.assertIsNone(h.advisory_hold("1 change(s)", [dict(self.GM, sha="b" * 40)], "", b))
+
+    def test_a_sibling_record_for_a_country_withheld_before_is_known_too(self):
+        b = _rec_baseline([self.GM])
+        self.assertIsNone(h.advisory_hold("1 change(s)", [dict(self.GM, sha="b" * 40, siblingPublished=True)], "", b))
+
+    def test_a_country_joining_the_withheld_list_holds(self):
+        b = _rec_baseline([self.GM])
+        self.assertIn("new", h.advisory_hold("1 change(s)", [self.GM, dict(self.GM, code="GR", sha="c" * 40)], "", b))
+
+    def test_a_new_skipped_or_carried_record_still_holds(self):
+        b = _rec_baseline([self.GM, self.UK])
+        self.assertIn("new", h.advisory_hold("1 change(s)", [self.GM, dict(self.UK, code="Nowhere")], "", b))
+        carried = dict(self.UK, code="GM", carried=True)  # same code as a withheld one, different kind
+        self.assertIn("new", h.advisory_hold("1 change(s)", [self.GM, carried], "", b))
+
+    def test_a_reworded_sentence_keeps_the_long_standing_date_and_is_tagged_known(self):
+        b = _rec_baseline([self.GM], since="2026-10-01")
+        reworded = dict(self.GM, sha="b" * 40)
+        text, since = h.warning_report([], b, "2026-12-10", h.record_pairs([reworded]))
+        self.assertIn("long-standing, unchanged since 2026-10-01", text)
+        self.assertNotIn("- NEW:", text)
+        self.assertEqual(list(since.values()), ["2026-10-01"])
 
     def test_an_overdue_carry_always_holds(self):
         r = dict(self.GM, carriedForward=True, carryOverdue=True, previousStance=2, ageDays=40)

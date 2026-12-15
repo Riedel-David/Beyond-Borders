@@ -109,7 +109,7 @@ def warning_report(warnings, baseline, today, records=()):
     """(body text, first-seen map): the readable list and the machine-readable block for this PR.
     `records`: (key, text) pairs for the advisory sidecar, tracked exactly like warnings."""
     base = baseline or {}
-    items = [(normalise(w), w, known_as(w, base)) for w in warnings] + [(k, t, k if k in base else None) for k, t in records]
+    items = [(normalise(w), w, known_as(w, base)) for w in warnings] + [(k, t, record_known_as(k, base)) for k, t in records]
     since = {k: base.get(src, today) for k, _, src in items}
     lines = []
     for key, w, src in items:
@@ -167,7 +167,7 @@ def advisory_warnings(build_log: str) -> list:
 
 def record_key(r):
     """Identity of a sidecar record: kind, country code (or row name) and sha12 of the sentence. A reworded
-    sentence therefore counts as new. None for a record that cannot be read (always new)."""
+    sentence therefore has a new key (record_known_as decides whether that matters). None for a record that cannot be read (always new)."""
     if not isinstance(r, dict) or not isinstance(r.get("code"), str):
         return None
     if r.get("skipped"):
@@ -182,6 +182,24 @@ def record_key(r):
 def record_pairs(sidecar):
     return [(k, f"{k.split('|')[1]} {k.split('|')[2]}: {str(r.get('sentence', ''))[:140]}")
             for r in sidecar if isinstance(r, dict) and (k := record_key(r))]
+
+
+def record_known_as(key, base):
+    """The baseline key a sidecar record is already known under, or None. Besides an exact match, a plain
+    withheld/sibling record is known when the baseline already withheld that country under a different
+    sentence: the German entry is absent from the shipped data either way, so a reworded sentence changes
+    nothing a reviewer could act on. It inherits the earliest first-seen date, so a country withheld for
+    months keeps its "long-standing" tag however often the sentence is reworded. Skipped and carried
+    records need an exact match, and a country that was not withheld before is still new."""
+    if key in base:
+        return key
+    parts = key.split("|")
+    if len(parts) == 4 and parts[1] in ("withheld", "sibling"):
+        same = [k for k in base if k.split("|")[:2] in (["rec", "withheld"], ["rec", "sibling"])
+                and len(k.split("|")) == 4 and k.split("|")[2] == parts[2]]
+        if same:
+            return min(same, key=lambda k: (base[k], k))
+    return None
 
 
 def _always_hold(body, sidecar):
@@ -215,7 +233,7 @@ def advisory_hold(body: str, sidecar, build_log: str = "", baseline=None):
         always = _always_hold(body, sidecar)
         if always:
             return always
-        new = [r for r in sidecar if (record_key(r) or "") not in baseline]
+        new = [r for r in sidecar if record_known_as(record_key(r) or "", baseline) is None]
         if new:
             return (f"the build has {len(new)} new withheld/skipped/carried record(s); first: "
                     f"{(record_key(new[0]) or 'unreadable record')[:160]}")
