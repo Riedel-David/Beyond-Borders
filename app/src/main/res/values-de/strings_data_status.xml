@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="data_status_title">Datenstand</string>
+    <string name="data_status_intro">Worauf die Antworten in dieser App beruhen. Jeder Datensatz ist eine Momentaufnahme: Prüfe vor der Reise bei der offiziellen Stelle nach.</string>
+    <string name="data_status_name_visa">Visabestimmungen</string>
+    <string name="data_status_name_advisory">Reisehinweise</string>
+    <string name="data_status_name_entry">Einreise-Links und Passgültigkeit</string>
+    <string name="data_status_name_vaccines">Impfungen</string>
+    <string name="data_status_name_facts">Länderfakten: Steckdosen, Währung, Zeitzonen, Fahrtrichtung, Feiertage</string>
+    <string name="data_status_name_climate">Klima</string>
+    <string name="data_status_source_visa">Quelle: Wikipedia-Autoren, über den Datensatz Visa-requirements</string>
+    <string name="data_status_source_advisory">Quelle: US-Außenministerium, britisches FCDO, Auswärtiges Amt</string>
+    <string name="data_status_source_entry">Quelle: britisches FCDO, Wikipedia, Wikidata</string>
+    <string name="data_status_source_vaccines">Quelle: UKHSA TravelHealthPro</string>
+    <string name="data_status_source_facts">Quelle: Wikidata, Unicode CLDR, IANA-Zeitzonendatenbank, python-holidays</string>
+    <string name="data_status_source_climate">Quelle: Climatic Research Unit, University of East Anglia, Durchschnitt 1991-2020</string>
+    <string name="data_status_origin_bundled">Verwendet wird: die in der App mitgelieferte Fassung</string>
+    <string name="data_status_origin_downloaded">Verwendet wird: eine online aktualisierte Fassung</string>
+    <string name="data_status_asof">Stand: %1$s</string>
+    <string name="data_status_asof_unknown">Datum unbekannt</string>
+    <string name="data_status_age_today">heute aktualisiert</string>
+    <string name="data_status_current">Aktuell</string>
+    <string name="data_status_getting_old">Wird alt</string>
+    <string name="data_status_out_of_date">Veraltet</string>
+    <string name="data_status_unknown">Alter unbekannt</string>
+    <string name="data_status_no_limit">Ohne Verfallsdatum</string>
+    <string name="data_status_old_visa">Nach %1$d Tagen steht bei den Visa-Antworten, dass sie veraltet sein können; nach %2$d Tagen rät der Hinweis, bei der offiziellen Stelle nachzusehen. Die Antworten bleiben sichtbar.</string>
+    <string name="data_status_old_advisory">Nach %1$d Tagen steht bei den Reisehinweisen, dass sie sich schnell ändern; nach %2$d Tagen heißt es, die Daten seien veraltet, und Nächste Reise lässt sie außer Acht. Die Einstufungen bleiben sichtbar.</string>
+    <string name="data_status_old_entry">Jeder Link zählt nach seinem eigenen Prüfdatum, einzeln: Ein Link, der innerhalb von %1$d Tagen nicht neu geprüft wurde, wird nicht mehr verwendet. Das Datum oben ist der Stand der Datei. Zeilen zur Passgültigkeit haben kein Höchstalter.</string>
+    <string name="data_status_old_vaccines">Nach %1$d Tagen entfällt der Impfabschnitt im Länderblatt und im Pass-Tab, ohne Hinweis.</string>
+    <string name="data_status_old_facts">Jeder Fakt zählt nach seinem eigenen Datum: Einer, der älter als %1$d Monate ist, entfällt im Länderblatt, einzeln und ohne Hinweis. Feiertage entfallen auch, wenn die Datei das laufende Jahr nicht abdeckt. Das Datum oben ist der Stand der Datei.</string>
+    <string name="data_status_old_climate">Langzeitmittelwerte: Das Länderblatt blendet sie nie wegen ihres Alters aus.</string>
+    <plurals name="data_status_age_days">
+        <item quantity="one">%d Tag alt</item>
+        <item quantity="other">%d Tage alt</item>
+    </plurals>
+    <plurals name="data_status_age_weeks">
+        <item quantity="one">%d Woche alt</item>
+        <item quantity="other">%d Wochen alt</item>
+    </plurals>
+    <plurals name="data_status_age_months">
+        <item quantity="one">%d Monat alt</item>
+        <item quantity="other">%d Monate alt</item>
+    </plurals>
+    <plurals name="data_status_age_years">
+        <item quantity="one">%d Jahr alt</item>
+        <item quantity="other">%d Jahre alt</item>
+    </plurals>
+    <string name="data_status_some_hidden">Teilweise ausgeblendet</string>
+    <string name="data_status_close">Schließen</string>
+    <string name="data_status_loading">Datenstatus wird geladen</string>
+    <plurals name="data_status_hidden_entry">
+        <item quantity="one">Nicht rechtzeitig neu geprüft: %1$d von %2$d Link</item>
+        <item quantity="other">Nicht rechtzeitig neu geprüft: %1$d von %2$d Links</item>
+    </plurals>
+    <plurals name="data_status_hidden_facts">
+        <item quantity="one">Als veraltet weggelassen: %1$d von %2$d Fakt</item>
+        <item quantity="other">Als veraltet weggelassen: %1$d von %2$d Fakten</item>
+    </plurals>
+</resources>

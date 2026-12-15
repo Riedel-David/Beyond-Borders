@@ -446,6 +446,46 @@ class AdvisoryTest {
         assertTrue(repo.dataVersion.value > before)
     }
 
+    @Test
+    fun `currentWithOrigin reports a bundled copy when nothing newer is stored`() = runBlocking {
+        val repo = AdvisoryRepository({ fixtureBytes }, FakeStore(), { now })
+        val inUse = repo.currentWithOrigin()
+        assertEquals(data, inUse.data)
+        assertFalse(inUse.downloaded)
+    }
+
+    @Test
+    fun `currentWithOrigin reports a downloaded copy when the stored one is strictly newer`() = runBlocking {
+        val repo = AdvisoryRepository({ fixtureBytes }, FakeStore(bytes = withGenerated("2026-11-24T09:00:00Z")), { now })
+        val inUse = repo.currentWithOrigin()
+        assertEquals(Instant.parse("2026-11-24T09:00:00Z"), inUse.data!!.generatedAt)
+        assertTrue(inUse.downloaded)
+    }
+
+    @Test
+    fun `currentWithOrigin reports bundled when the stored copy is unusable and nothing when both are missing`() = runBlocking {
+        assertFalse(AdvisoryRepository({ fixtureBytes }, FakeStore(bytes = "garbage".toByteArray()), { now }).currentWithOrigin().downloaded)
+        val none = AdvisoryRepository({ null }, FakeStore(), { now }).currentWithOrigin()
+        assertNull(none.data)
+        assertFalse(none.downloaded)
+    }
+
+    @Test
+    fun `currentWithOrigin shares the cache with current and follows invalidate`() = runBlocking {
+        val store = FakeStore()
+        var reads = 0
+        val repo = AdvisoryRepository({ fixtureBytes }, object : AdvisoryStore {
+            override fun read(): ByteArray? { reads++; return store.bytes }
+            override fun write(bytes: ByteArray) = store.write(bytes)
+        }, { now })
+        repo.current()
+        assertFalse(repo.currentWithOrigin().downloaded)
+        assertEquals(1, reads)
+        store.bytes = withGenerated("2026-11-24T09:00:00Z")
+        repo.invalidate()
+        assertTrue(repo.currentWithOrigin().downloaded)
+    }
+
     // --- plausibility ------------------------------------------------------------------
 
     private fun manyCountries(n: Int): String =
