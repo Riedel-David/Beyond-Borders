@@ -549,26 +549,39 @@ fun SettingsScreen(
                         viewModel.clearVisaResult()
                     }
                 }
-                val failed = done.outcome is VisaCheckOutcome.Offline || done.outcome is VisaCheckOutcome.Unavailable
-                FeedbackText(
-                    message = stringResource(
-                        when (done.outcome) {
-                            is VisaCheckOutcome.UpToDate -> R.string.settings_visa_result_current
-                            is VisaCheckOutcome.Updated -> R.string.settings_visa_result_updated
-                            is VisaCheckOutcome.Offline -> R.string.settings_visa_result_offline
-                            is VisaCheckOutcome.Unavailable -> R.string.settings_visa_result_unavailable
-                        }
-                    ),
-                    isError = failed,
-                    topPadding = 4.dp,
-                    style = MaterialTheme.typography.bodySmall,
-                )
-                FeedbackText(
-                    message = stringResource(advisoryResultText(done.advisory)),
-                    isError = advisoryCheckFailed(done.advisory),
-                    topPadding = 2.dp,
-                    style = MaterialTheme.typography.bodySmall,
-                )
+                val lines = checkLines(done)
+                if (lines.allCurrent) {
+                    FeedbackText(
+                        message = stringResource(R.string.settings_check_result_all_current),
+                        isError = false,
+                        topPadding = 4.dp,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+                if (lines.showVisa) {
+                    val failed = done.outcome is VisaCheckOutcome.Offline || done.outcome is VisaCheckOutcome.Unavailable
+                    FeedbackText(
+                        message = stringResource(
+                            when (done.outcome) {
+                                is VisaCheckOutcome.UpToDate -> R.string.settings_visa_result_current
+                                is VisaCheckOutcome.Updated -> R.string.settings_visa_result_updated
+                                is VisaCheckOutcome.Offline -> R.string.settings_visa_result_offline
+                                is VisaCheckOutcome.Unavailable -> R.string.settings_visa_result_unavailable
+                            }
+                        ),
+                        isError = failed,
+                        topPadding = 4.dp,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+                if (lines.showAdvisory) {
+                    FeedbackText(
+                        message = stringResource(advisoryResultText(done.advisory)),
+                        isError = advisoryCheckFailed(done.advisory),
+                        topPadding = 2.dp,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
             }
         }
 
