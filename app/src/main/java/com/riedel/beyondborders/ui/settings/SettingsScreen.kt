@@ -727,6 +727,7 @@ fun SettingsScreen(
             var showMapInfo by remember { mutableStateOf(false) }
             var showBackupInfo by remember { mutableStateOf(false) }
             var showLicences by remember { mutableStateOf(false) }
+            var showDataStatus by remember { mutableStateOf(false) }
             NavRow(
                 title = stringResource(R.string.settings_about_data_title),
                 onClick = { showDataInfo = true },
@@ -735,6 +736,11 @@ fun SettingsScreen(
             NavRow(
                 title = stringResource(R.string.settings_about_map_title),
                 onClick = { showMapInfo = true },
+            )
+            HorizontalDivider()
+            NavRow(
+                title = stringResource(R.string.data_status_title),
+                onClick = { showDataStatus = true },
             )
             HorizontalDivider()
             NavRow(
@@ -778,6 +784,7 @@ fun SettingsScreen(
                 )
             }
             if (showLicences) LicencesDialog(onDismiss = { showLicences = false })
+            if (showDataStatus) DataStatusDialog(container, onDismiss = { showDataStatus = false })
         }
     }
 }

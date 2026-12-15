@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="data_status_title">Состояние данных</string>
+    <string name="data_status_intro">На чём основаны ответы в приложении. Каждый набор данных — это снимок на определённую дату: перед поездкой проверьте по официальному источнику.</string>
+    <string name="data_status_name_visa">Визовые требования</string>
+    <string name="data_status_name_advisory">Рекомендации для путешественников</string>
+    <string name="data_status_name_entry">Ссылки для въезда и срок действия паспорта</string>
+    <string name="data_status_name_vaccines">Прививки</string>
+    <string name="data_status_name_facts">Сведения о стране: розетки, валюта, часовые пояса, сторона движения, праздники</string>
+    <string name="data_status_name_climate">Климат</string>
+    <string name="data_status_source_visa">Источник: авторы Википедии, набор данных Visa-requirements</string>
+    <string name="data_status_source_advisory">Источник: Госдепартамент США, FCDO Великобритании, Auswärtiges Amt</string>
+    <string name="data_status_source_entry">Источник: FCDO Великобритании, Википедия, Викиданные</string>
+    <string name="data_status_source_vaccines">Источник: UKHSA TravelHealthPro</string>
+    <string name="data_status_source_facts">Источник: Викиданные, Unicode CLDR, база часовых поясов IANA, python-holidays</string>
+    <string name="data_status_source_climate">Источник: Climatic Research Unit, University of East Anglia, средние за 1991-2020 годы</string>
+    <string name="data_status_origin_bundled">Используется: копия, поставляемая с приложением</string>
+    <string name="data_status_origin_downloaded">Используется: копия, обновлённая по сети</string>
+    <string name="data_status_asof">По состоянию на %1$s</string>
+    <string name="data_status_asof_unknown">Дата неизвестна</string>
+    <string name="data_status_age_today">обновлено сегодня</string>
+    <string name="data_status_current">Актуально</string>
+    <string name="data_status_getting_old">Устаревает</string>
+    <string name="data_status_out_of_date">Устарело</string>
+    <string name="data_status_unknown">Возраст неизвестен</string>
+    <string name="data_status_no_limit">Без срока давности</string>
+    <string name="data_status_old_visa">Через %1$d дн. у визовых ответов появляется пометка, что они могут быть устаревшими; через %2$d дн. пометка советует проверить официальный источник. Ответы остаются на экране.</string>
+    <string name="data_status_old_advisory">Через %1$d дн. у рекомендаций появляется пометка, что они быстро меняются; через %2$d дн. — что данные устарели, и «Следующая поездка» их не учитывает. Оценки остаются на экране.</string>
+    <string name="data_status_old_entry">Ссылка, не проверявшаяся %1$d дн., больше не показывается. У строк о сроке действия паспорта предельного возраста нет.</string>
+    <string name="data_status_old_vaccines">Через %1$d дн. раздел о прививках пропадает из карточки страны и со вкладки паспорта, без пометки.</string>
+    <string name="data_status_old_facts">Сведение старше %1$d мес. пропадает из карточки страны, без пометки.</string>
+    <string name="data_status_old_climate">Многолетние средние: карточка никогда не скрывает их из-за возраста.</string>
+    <plurals name="data_status_age_days">
+        <item quantity="one">%d день назад</item>
+        <item quantity="few">%d дня назад</item>
+        <item quantity="many">%d дней назад</item>
+        <item quantity="other">%d дня назад</item>
+    </plurals>
+    <plurals name="data_status_age_weeks">
+        <item quantity="one">%d неделя назад</item>
+        <item quantity="few">%d недели назад</item>
+        <item quantity="many">%d недель назад</item>
+        <item quantity="other">%d недели назад</item>
+    </plurals>
+    <plurals name="data_status_age_months">
+        <item quantity="one">%d месяц назад</item>
+        <item quantity="few">%d месяца назад</item>
+        <item quantity="many">%d месяцев назад</item>
+        <item quantity="other">%d месяца назад</item>
+    </plurals>
+    <plurals name="data_status_age_years">
+        <item quantity="one">%d год назад</item>
+        <item quantity="few">%d года назад</item>
+        <item quantity="many">%d лет назад</item>
+        <item quantity="other">%d года назад</item>
+    </plurals>
+</resources>

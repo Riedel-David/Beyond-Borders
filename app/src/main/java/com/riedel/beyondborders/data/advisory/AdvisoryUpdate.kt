@@ -195,6 +195,14 @@ class AdvisoryRepository(
         result
     }
 
+    /** Whether the copy in use is a downloaded one (strictly newer than the bundled asset), for the Data status screen. */
+    suspend fun downloadedInUse(): Boolean = withContext(Dispatchers.IO) {
+        val bundled = runCatching { bundledLoader()?.let { parseAdvisory(it.toString(Charsets.UTF_8)) } }.getOrNull()
+        val stored = runCatching { store.read()?.let { parseAdvisory(it.toString(Charsets.UTF_8)) } }.getOrNull()
+        val chosen = chooseAdvisory(bundled, stored, now())
+        chosen != null && chosen !== bundled
+    }
+
     /**
      * The data if [current] has already loaded it, else null (also null for "no data"). Never
      * touches the disk, so a screen can use it as a first value without waiting for [current].

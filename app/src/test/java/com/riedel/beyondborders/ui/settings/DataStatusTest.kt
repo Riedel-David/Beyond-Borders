@@ -1,0 +1,91 @@
+package com.riedel.beyondborders.ui.settings
+
+import java.time.LocalDate
+import org.junit.Test
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+
+class DataStatusTest {
+    private val today = LocalDate.of(2026, 12, 16)
+    private fun status(kind: DatasetKind, daysOld: Long) = dataStatusOf(kind, today.minusDays(daysOld), today)
+
+    @Test fun `visa data is current to 120 days then getting old then out of date after a year`() {
+        assertEquals(DataStatus.CURRENT, status(DatasetKind.VISA, 120))
+        assertEquals(DataStatus.GETTING_OLD, status(DatasetKind.VISA, 121))
+        assertEquals(DataStatus.GETTING_OLD, status(DatasetKind.VISA, 365))
+        assertEquals(DataStatus.OUT_OF_DATE, status(DatasetKind.VISA, 366))
+    }
+
+    @Test fun `advisories are current to 30 days then getting old then out of date after 90`() {
+        assertEquals(DataStatus.CURRENT, status(DatasetKind.ADVISORY, 30))
+        assertEquals(DataStatus.GETTING_OLD, status(DatasetKind.ADVISORY, 31))
+        assertEquals(DataStatus.GETTING_OLD, status(DatasetKind.ADVISORY, 90))
+        assertEquals(DataStatus.OUT_OF_DATE, status(DatasetKind.ADVISORY, 91))
+    }
+
+    @Test fun `entry links go straight from current to out of date after 120 days`() {
+        assertEquals(DataStatus.CURRENT, status(DatasetKind.ENTRY, 120))
+        assertEquals(DataStatus.OUT_OF_DATE, status(DatasetKind.ENTRY, 121))
+    }
+
+    @Test fun `vaccine advice goes from current to out of date after 180 days`() {
+        assertEquals(DataStatus.CURRENT, status(DatasetKind.VACCINES, 180))
+        assertEquals(DataStatus.OUT_OF_DATE, status(DatasetKind.VACCINES, 181))
+    }
+
+    @Test fun `facts go from current to out of date after 18 months`() {
+        assertEquals(DataStatus.CURRENT, dataStatusOf(DatasetKind.FACTS, today.minusMonths(18), today))
+        assertEquals(DataStatus.OUT_OF_DATE, dataStatusOf(DatasetKind.FACTS, today.minusMonths(18).minusDays(1), today))
+    }
+
+    @Test fun `climate has no age limit whatever its date`() {
+        assertEquals(DataStatus.NO_LIMIT, status(DatasetKind.CLIMATE, 5000))
+        assertEquals(DataStatus.NO_LIMIT, dataStatusOf(DatasetKind.CLIMATE, null, today))
+    }
+
+    @Test fun `a dataset without a readable date is unknown rather than guessed`() {
+        DatasetKind.entries.filter { it != DatasetKind.CLIMATE }.forEach {
+            assertEquals(DataStatus.UNKNOWN, dataStatusOf(it, null, today))
+        }
+    }
+
+    @Test fun `a date in the future counts as current`() {
+        assertEquals(DataStatus.CURRENT, status(DatasetKind.ADVISORY, -3))
+        assertEquals(DataStatus.CURRENT, status(DatasetKind.VISA, -3))
+    }
+
+    @Test fun `the limits quoted in the old-data lines are the rules' own constants`() {
+        assertEquals(120 to 365, VISA_LIMITS)
+        assertEquals(30 to 90, ADVISORY_LIMITS)
+        assertEquals(120, ENTRY_LIMIT_DAYS)
+        assertEquals(180, VACCINE_LIMIT_DAYS)
+        assertEquals(18, FACT_LIMIT_MONTHS)
+    }
+
+    @Test fun `age is said in days then weeks then months then years`() {
+        fun age(days: Long) = dataAge(today.minusDays(days), today)
+        assertEquals(DataAge(AgeUnit.TODAY, 0), age(0))
+        assertEquals(DataAge(AgeUnit.TODAY, 0), age(-2))
+        assertEquals(DataAge(AgeUnit.DAYS, 1), age(1))
+        assertEquals(DataAge(AgeUnit.DAYS, 13), age(13))
+        assertEquals(DataAge(AgeUnit.WEEKS, 2), age(14))
+        assertEquals(DataAge(AgeUnit.WEEKS, 8), age(59))
+        assertEquals(DataAge(AgeUnit.MONTHS, 2), age(60))
+        assertEquals(DataAge(AgeUnit.MONTHS, 24), age(729))
+        assertEquals(DataAge(AgeUnit.YEARS, 2), age(730))
+    }
+
+    @Test fun `a day is read from a plain date or a timestamp and nothing else`() {
+        assertEquals(LocalDate.of(2026, 12, 11), parseDataDay("2026-12-11"))
+        assertEquals(LocalDate.of(2026, 12, 11), parseDataDay("2026-12-11T13:41:07Z"))
+        assertNull(parseDataDay("49.0.0"))
+        assertNull(parseDataDay(""))
+        assertNull(parseDataDay(null))
+    }
+
+    @Test fun `a row carries the status of its own rule and where its copy came from`() {
+        val row = datasetStatusRow(DatasetKind.ADVISORY, today.minusDays(45), downloaded = true, today)
+        assertEquals(DataStatus.GETTING_OLD, row.status)
+        assertEquals(true, row.downloaded)
+    }
+}

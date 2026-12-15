@@ -1,6 +1,7 @@
 package com.riedel.beyondborders.data.info
 
 import android.content.Context
+import com.riedel.beyondborders.data.info.update.DATASET_SPECS
 import com.riedel.beyondborders.data.info.update.DatasetEnv
 import com.riedel.beyondborders.data.info.update.FileDatasetStore
 import com.riedel.beyondborders.data.info.update.StoredDataset
@@ -47,6 +48,9 @@ enum class ValidityFrom { ARRIVAL, DEPARTURE }
 
 /** The destination's own passport-validity rule: [n] months or days, counted [from] arrival or departure. */
 data class PassportValidity(val n: Int, val inDays: Boolean, val from: ValidityFrom)
+
+/** The day a reference file carries ("" when unreadable) and whether it is a downloaded copy rather than the bundled one. */
+data class DatasetOrigin(val day: String, val downloaded: Boolean)
 
 /** What the bundled files held; each part is null when its file is missing or unreadable. */
 data class CountryInfoData(
@@ -242,6 +246,23 @@ class CountryInfoRepository internal constructor(
             if (fromStored != null) return fromStored
         }
         return runCatching { read(asset)?.let(parse) }.getOrNull()
+    }
+
+    /**
+     * Where each reference file in use comes from and which day it carries, for the Data status screen. The same
+     * [chooseStored] and parse rule as [load], so the answer is what the sheet is really running on, including a
+     * downloaded copy that has silently fallen back to the bundled one (no manifest accepted for 90 days).
+     */
+    suspend fun datasetOrigins(): Map<String, DatasetOrigin> = withContext(Dispatchers.IO) {
+        DATASET_SPECS.mapNotNull { spec ->
+            val stored = runCatching {
+                readStored(spec.id)?.takeIf { chooseStored(spec, it, env()) && spec.parses(it.text) }
+            }.getOrNull()
+            val text = stored?.text ?: runCatching { read(spec.assetName) }.getOrNull() ?: return@mapNotNull null
+            val key = if (spec.id == "facts") "generatedAt" else "asOf"
+            val day = runCatching { JSONObject(text).optString(key).take(10) }.getOrDefault("")
+            spec.id to DatasetOrigin(day, downloaded = stored != null)
+        }.toMap()
     }
 
     companion object {
