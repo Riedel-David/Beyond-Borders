@@ -2,6 +2,7 @@ package com.riedel.beyondborders.ui.settings
 
 import com.riedel.beyondborders.data.info.EntryLink
 import com.riedel.beyondborders.data.info.Fact
+import com.riedel.beyondborders.data.info.FactHolidays
 import com.riedel.beyondborders.data.info.FactsData
 import com.riedel.beyondborders.data.info.PlaceFacts
 import java.time.LocalDate
@@ -114,6 +115,30 @@ class DataStatusTest {
         )
         assertEquals(HiddenCount(2, 4), hiddenFacts(facts, today))
         assertNull(hiddenFacts(null, today))
+    }
+
+    @Test fun `holidays count as hidden for every place when the file does not cover the current year`() {
+        val h = Fact(FactHolidays("en", emptyMap()), today.minusMonths(1).toString())
+        fun facts(years: List<Int>) = FactsData("${today}T00:00:00Z", years, mapOf("AA" to PlaceFacts(holidays = h), "BB" to PlaceFacts(holidays = h, plugs = Fact(listOf("C"), today.toString()))))
+        assertEquals(HiddenCount(0, 3), hiddenFacts(facts(listOf(2026, 2027)), today))
+        assertEquals(HiddenCount(2, 3), hiddenFacts(facts(listOf(2027)), today))
+        assertEquals(HiddenCount(2, 3), hiddenFacts(facts(emptyList()), today))
+    }
+
+    @Test fun `visa passports are the own and second one then the default when none is chosen`() {
+        assertEquals(listOf("DE", "FR"), visaPassportsInUse("DE", "FR", "US"))
+        assertEquals(listOf("DE"), visaPassportsInUse("DE", "DE", "US"))
+        assertEquals(listOf("DE"), visaPassportsInUse("DE", null, "US"))
+        assertEquals(listOf("US"), visaPassportsInUse(null, null, "US"))
+    }
+
+    @Test fun `the visa row takes its origin from the passport that supplies the oldest date`() {
+        val bundledOld = VisaCopy("2026-10-01", false)
+        val downloadedNew = VisaCopy("2026-12-10", true)
+        assertEquals(bundledOld, displayedVisaCopy(listOf(downloadedNew, bundledOld)))
+        assertEquals(VisaCopy("2026-10-01", true), displayedVisaCopy(listOf(VisaCopy("2026-10-01", true), VisaCopy("2026-12-10", false))))
+        assertEquals(VisaCopy("", false), displayedVisaCopy(listOf(downloadedNew, VisaCopy("garbled", true))))
+        assertNull(displayedVisaCopy(emptyList()))
     }
 
     @Test fun `a count of hidden entries decides the status over the file date`() {

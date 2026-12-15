@@ -42,7 +42,6 @@ import com.riedel.beyondborders.BeyondBordersApp
 import com.riedel.beyondborders.R
 import com.riedel.beyondborders.data.info.CountryInfoRepository
 import com.riedel.beyondborders.data.visa.VisaRegistry
-import com.riedel.beyondborders.ui.oldestVisaAsOf
 import com.riedel.beyondborders.ui.passport.asOfDate
 import com.riedel.beyondborders.ui.passport.formatAdvisoryDate
 import java.time.LocalDate
@@ -134,8 +133,8 @@ private fun ageText(age: DataAge): String = when (age.unit) {
 
 @Composable
 private fun hiddenText(kind: DatasetKind, count: HiddenCount): String = when (kind) {
-    DatasetKind.ENTRY -> pluralStringResource(R.plurals.data_status_hidden_entry, count.hidden, count.hidden, count.total)
-    else -> pluralStringResource(R.plurals.data_status_hidden_facts, count.hidden, count.hidden, count.total)
+    DatasetKind.ENTRY -> pluralStringResource(R.plurals.data_status_hidden_entry, count.total, count.hidden, count.total)
+    else -> pluralStringResource(R.plurals.data_status_hidden_facts, count.total, count.hidden, count.total)
 }
 
 /** The numbers come from the same constants the sheet uses, so the sentence cannot drift from the rule. */
@@ -186,11 +185,11 @@ private fun statusIcon(status: DataStatus) = when (status) {
 /**
  * Reads what is in use right now: the reference files and the advisory feed through their repositories (so a
  * downloaded copy that lost to the bundled one is reported as bundled), and the visa dataset of every passport the
- * user has set (the oldest date, as every visa surface shows; the default passport when none is set).
+ * user has set, outside partner mode (the oldest date, as every visa surface shows, and that passport's origin; the default passport when none is set).
  */
 private suspend fun loadDataStatusRows(context: android.content.Context, container: AppContainer, today: LocalDate): List<DatasetStatusRow> {
     val infoRepo = CountryInfoRepository.shared(context)
-    val origins = runCatching { infoRepo.datasetOrigins() }.getOrDefault(emptyMap())
+    val origins = runCatching { infoRepo.datasetOrigins(setOf("entry", "vaccines", "facts", "climate")) }.getOrDefault(emptyMap())
     val infoData = runCatching { infoRepo.current() }.getOrNull()
     fun info(id: String, kind: DatasetKind, hidden: HiddenCount? = null) =
         datasetStatusRow(kind, parseDataDay(origins[id]?.day), origins[id]?.downloaded == true, today, hidden)
@@ -198,15 +197,16 @@ private suspend fun loadDataStatusRows(context: android.content.Context, contain
     val advisory = runCatching { container.advisory.currentWithOrigin() }.getOrNull()
 
     val settings = container.settings
-    val passports = listOfNotNull(settings.nationality.value, settings.secondNationality.value, settings.partnerNationality.value)
-        .distinct().ifEmpty { listOf(VisaRegistry.DEFAULT_PASSPORT) }
-    val registries = passports.mapNotNull { runCatching { container.visa.registry(it) }.getOrNull() }
-    val visaDownloaded = registries.any { active ->
-        runCatching { VisaRegistry.load(context.assets, active.passport).asOf != active.asOf }.getOrDefault(false)
+    val passports = visaPassportsInUse(settings.nationality.value, settings.secondNationality.value, VisaRegistry.DEFAULT_PASSPORT)
+    val copies = passports.mapNotNull { code ->
+        runCatching { container.visa.registry(code) }.getOrNull()?.let { active ->
+            VisaCopy(active.asOf, runCatching { VisaRegistry.load(context.assets, active.passport).asOf != active.asOf }.getOrDefault(false))
+        }
     }
+    val visaCopy = displayedVisaCopy(copies)
 
     return listOf(
-        datasetStatusRow(DatasetKind.VISA, parseDataDay(oldestVisaAsOf(registries.map { it.asOf })), visaDownloaded, today),
+        datasetStatusRow(DatasetKind.VISA, parseDataDay(visaCopy?.asOf), visaCopy?.downloaded == true, today),
         datasetStatusRow(DatasetKind.ADVISORY, advisory?.data?.let(::asOfDate), advisory?.downloaded == true, today),
         info("entry", DatasetKind.ENTRY, hiddenEntryLinks(infoData?.entry, today)),
         info("vaccines", DatasetKind.VACCINES),

@@ -252,9 +252,10 @@ class CountryInfoRepository internal constructor(
      * Where each reference file in use comes from and which day it carries, for the Data status screen. The same
      * [chooseStored] and parse rule as [load], so the answer is what the sheet is really running on, including a
      * downloaded copy that has silently fallen back to the bundled one (no manifest accepted for 90 days).
+     * [ids] limits the read to the datasets the caller shows; null reads every one.
      */
-    suspend fun datasetOrigins(): Map<String, DatasetOrigin> = withContext(Dispatchers.IO) {
-        DATASET_SPECS.mapNotNull { spec ->
+    suspend fun datasetOrigins(ids: Set<String>? = null): Map<String, DatasetOrigin> = withContext(Dispatchers.IO) {
+        DATASET_SPECS.filter { ids == null || it.id in ids }.mapNotNull { spec ->
             val stored = runCatching {
                 readStored(spec.id)?.takeIf { chooseStored(spec, it, env()) && spec.parses(it.text) }
             }.getOrNull()

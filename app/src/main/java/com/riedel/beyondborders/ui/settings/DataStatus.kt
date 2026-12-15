@@ -9,6 +9,7 @@ import com.riedel.beyondborders.ui.Freshness
 import com.riedel.beyondborders.ui.VISA_SOFT_AFTER_DAYS
 import com.riedel.beyondborders.ui.VISA_STRONG_AFTER_DAYS
 import com.riedel.beyondborders.ui.advisoryFreshness
+import com.riedel.beyondborders.ui.oldestVisaAsOf
 import com.riedel.beyondborders.ui.places.ENTRY_MAX_AGE_DAYS
 import com.riedel.beyondborders.ui.places.FACT_MAX_AGE_MONTHS
 import com.riedel.beyondborders.ui.places.factIsFresh
@@ -84,18 +85,47 @@ internal fun datasetStatusRow(kind: DatasetKind, asOf: LocalDate?, downloaded: B
 internal fun hiddenEntryLinks(links: Map<String, EntryLink>?, today: LocalDate): HiddenCount? =
     links?.let { l -> HiddenCount(l.values.count { it.checkedAt.isBefore(today.minusDays(ENTRY_MAX_AGE_DAYS)) }, l.size) }
 
-/** The facts the sheet would drop for age, by [factIsFresh], counted per field; null when the file is unreadable. */
+/**
+ * The facts the sheet would drop for age, by [factIsFresh], counted per field; null when the file is unreadable.
+ * Holidays are also dropped whole when the file's years do not include the current one (see
+ * [com.riedel.beyondborders.ui.places.holidaysInfo]), whatever their own date says.
+ */
 internal fun hiddenFacts(facts: FactsData?, today: LocalDate): HiddenCount? {
     facts ?: return null
     var hidden = 0
     var total = 0
+    fun count(asOf: String, alsoHidden: Boolean = false) {
+        total++
+        if (alsoHidden || !factIsFresh(asOf, facts.generatedAt, today)) hidden++
+    }
+    val yearCovered = today.year in facts.holidayYears
     facts.places.values.forEach { p ->
-        listOfNotNull(p.plugs?.asOf, p.currencies?.asOf, p.timezones?.asOf, p.driving?.asOf, p.holidays?.asOf).forEach {
-            total++
-            if (!factIsFresh(it, facts.generatedAt, today)) hidden++
-        }
+        listOfNotNull(p.plugs?.asOf, p.currencies?.asOf, p.timezones?.asOf, p.driving?.asOf).forEach { count(it) }
+        p.holidays?.let { count(it.asOf, alsoHidden = !yearCovered) }
     }
     return HiddenCount(hidden, total)
+}
+
+/** One passport's visa dataset in use: its as-of date and whether it is a downloaded copy rather than the bundled one. */
+internal data class VisaCopy(val asOf: String, val downloaded: Boolean)
+
+/**
+ * The passports whose visa data the visa surfaces show outside partner mode: the user's own and the second one
+ * (partner mode is a toggle inside the Places tab that Settings cannot see). None chosen reads the default
+ * passport, as before this screen existed.
+ */
+internal fun visaPassportsInUse(own: String?, second: String?, default: String): List<String> =
+    listOfNotNull(own, second).distinct().ifEmpty { listOf(default) }
+
+/**
+ * The copy that supplies the date every visa surface shows, the oldest ([oldestVisaAsOf]'s rule, so one unreadable
+ * date makes the whole answer undated). Its origin is the row's origin: a downloaded copy of another passport must
+ * not make a bundled, older one read as downloaded.
+ */
+internal fun displayedVisaCopy(copies: List<VisaCopy>): VisaCopy? {
+    val asOf = oldestVisaAsOf(copies.map { it.asOf })
+    if (asOf.isEmpty()) return copies.takeIf { it.isNotEmpty() }?.let { VisaCopy("", false) }
+    return copies.first { it.asOf == asOf }
 }
 
 /** An ISO day (or the first ten characters of a timestamp), null when it is not one. */
