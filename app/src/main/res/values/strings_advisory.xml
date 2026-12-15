@@ -31,4 +31,5 @@
     <string name="advisory_details_hide">Hide details</string>
     <string name="advisory_state_expanded">Expanded</string>
     <string name="advisory_state_collapsed">Collapsed</string>
+    <string name="advisory_german_original">German original</string>
 </resources>

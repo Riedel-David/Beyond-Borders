@@ -31,4 +31,5 @@
     <string name="advisory_details_hide">Details ausblenden</string>
     <string name="advisory_state_expanded">Aufgeklappt</string>
     <string name="advisory_state_collapsed">Zugeklappt</string>
+    <string name="advisory_german_original">Deutsches Original</string>
 </resources>

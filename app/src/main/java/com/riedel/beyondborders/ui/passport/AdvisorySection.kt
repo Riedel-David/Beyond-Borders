@@ -140,13 +140,13 @@ internal fun AdvisorySection(countryCode: String, modifier: Modifier = Modifier,
         AdvisoryChips(advisory, entries)
         // Only while collapsed: the open rows quote every note, so the preview would repeat itself.
         if (!expanded) {
-            advisoryPreviewNote(entries)?.let { (key, note) -> AdvisoryPreview(key, note) }
+            advisoryPreviewNote(entries)?.let { (key, note) -> AdvisoryPreview(key, note, locale.language) }
         }
         if (advisoryHasDetails(agreement)) {
             AdvisoryToggle(expanded) { expanded = !expanded }
             if (expanded) {
                 ADVISORY_SOURCES.forEach { key ->
-                    AdvisoryRow(key, advisory.sourceLabels[key] ?: key, entries[key])
+                    AdvisoryRow(key, advisory.sourceLabels[key] ?: key, entries[key], locale.language)
                 }
             }
         }
@@ -267,11 +267,13 @@ private fun AdvisoryChip(key: String, source: String, entry: AdvisoryEntry?, mod
  * The source key is plain text and only the quoted sentence carries its language tag.
  */
 @Composable
-private fun AdvisoryPreview(key: String, note: String) {
+private fun AdvisoryPreview(key: String, note: String, appLanguage: String) {
     val quoted = quoteAdvisoryNote(key, note)
+    val tag = if (showsGermanOriginalTag(key, appLanguage)) stringResource(R.string.advisory_german_original) else null
     Text(
         buildAnnotatedString {
-            append("$key: ")
+            // The tag labels the quote and is not part of it: it sits in the app's language, before the quote.
+            append(if (tag != null) "$key ($tag): " else "$key: ")
             withStyle(SpanStyle(localeList = sourceLocaleList(key))) { append(quoted) }
         },
         style = MaterialTheme.typography.bodySmall,
@@ -294,7 +296,7 @@ private fun AdvisoryToggle(expanded: Boolean, onToggle: () -> Unit) {
 }
 
 @Composable
-private fun AdvisoryRow(key: String, source: String, entry: AdvisoryEntry?) {
+private fun AdvisoryRow(key: String, source: String, entry: AdvisoryEntry?, appLanguage: String) {
     val uriHandler = LocalUriHandler.current
     val openLabel = stringResource(R.string.advisory_open_source_for, source)
     // One TalkBack stop per source (name, stance, notes, date). With an entry the whole block is the
@@ -348,6 +350,13 @@ private fun AdvisoryRow(key: String, source: String, entry: AdvisoryEntry?) {
         // app locale and the US and UK ones English, so each is tagged with its own language for
         // TalkBack's pronunciation. Never truncated (the app drops a note over its length cap rather than cut it): the AA's terms forbid showing its text incomplete, so a sentence
         // wraps in full at any font scale.
+        if (entry.notes.isNotEmpty() && showsGermanOriginalTag(key, appLanguage)) {
+            Text(
+                stringResource(R.string.advisory_german_original),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         entry.notes.forEach { note ->
             Text(
                 sourceLanguageText(key, quoteAdvisoryNote(key, note)),
@@ -397,6 +406,14 @@ private fun sourceLanguageText(sourceKey: String, text: String): AnnotatedString
 
 /** The source key whose notes are German. */
 internal const val GERMAN_SOURCE = "DE"
+
+/**
+ * Whether the Auswärtiges Amt's German sentences need a "German original" label: only for a reader
+ * whose app language is not German. The notes are shown as published (their terms forbid altering
+ * them), so the label explains the language instead of a translation.
+ */
+internal fun showsGermanOriginalTag(sourceKey: String, appLanguage: String): Boolean =
+    sourceKey == GERMAN_SOURCE && appLanguage != "de"
 
 /** German sentences in German quotes, English ones in English quotes. */
 internal fun quoteAdvisoryNote(sourceKey: String, note: String): String =

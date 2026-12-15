@@ -4,6 +4,7 @@ import com.riedel.beyondborders.R
 import com.riedel.beyondborders.data.advisory.AdvisoryEntry
 import com.riedel.beyondborders.data.advisory.Agreement
 import java.util.Locale
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertEquals
@@ -210,5 +211,23 @@ class AdvisorySectionTest {
     fun `the preview shows the first note exactly as published`() {
         val long = "Avoid the border regions " + "x".repeat(600) + "  trailing "
         assertEquals("US" to long, advisoryPreviewNote(mapOf("US" to noted(2, long, "second"))))
+    }
+
+    @Test
+    fun `the German original tag shows for the German source in a non-German app`() {
+        assertTrue(showsGermanOriginalTag("DE", "en"))
+        assertTrue(showsGermanOriginalTag("DE", "ru"))
+    }
+
+    @Test
+    fun `the German original tag is hidden for a German reader`() {
+        assertFalse(showsGermanOriginalTag("DE", "de"))
+    }
+
+    @Test
+    fun `the German original tag is never shown for the US or UK source`() {
+        assertFalse(showsGermanOriginalTag("US", "en"))
+        assertFalse(showsGermanOriginalTag("UK", "ru"))
+        assertFalse(showsGermanOriginalTag("UK", "de"))
     }
 }
