@@ -95,6 +95,20 @@ class WarningBaseline(unittest.TestCase):
         # Counts are not normalised away: 3 rows -> 300 must not read as the same warning.
         self.assertIn("new", h.visa_hold("3 changed row(s).", "WARNING: 300 rows skipped\n", self.base("WARNING: 3 rows skipped")))
 
+    def test_a_withheld_list_that_shrinks_is_known_but_one_that_grows_is_new(self):
+        line = "warning: German entries withheld this week (no DE entry for these countries): "
+        base = self.base(line + "CN, GM, GR")
+        self.assertEqual([], h.new_warnings([line + "GM"], base))
+        self.assertEqual([line + "GM, GR"], h.new_warnings([line + "GM, GR"], self.base(line + "GM")))
+        self.assertEqual([line + "XX"], h.new_warnings([line + "XX"], base))
+
+    def test_a_shrunken_withheld_list_keeps_the_date_it_was_first_seen(self):
+        line = "warning: German entries withheld this week (no DE entry for these countries): "
+        base = h.baseline_from_prs([_pr([line + "CN, GM"])])
+        text, since = h.warning_report([line + "GM"], base, "2026-12-30")
+        self.assertNotIn("- NEW:", text)
+        self.assertEqual(list(since.values()), [next(iter(base.values()))])
+
     def test_a_warning_with_double_dashes_is_known_the_second_week(self):
         w = "WARNING: bad flag --foo in rule"
         self.assertIsNone(h.visa_hold("3 changed row(s).", w + "\n", self.base(w)))
