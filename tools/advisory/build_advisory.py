@@ -1197,6 +1197,12 @@ _REASON_HAZARD = re.compile(
     r"|\bBedrohung\w*|\bPutsch\w*|\bAusnahmezustand\w*|\bMachtübernahme\w*|\bMacht\s+übernommen|\bbewaffnet\w*|\bAuseinandersetzung\w*"
     r"|\bEskalation\w*|\bPlünder\w*|\bTodesopfer\w*|\bSprengsätz\w*|\bSprengstoff\w*|\bLebensgefahr|\bGefahr\b|\bTaliban\b|\bKriminalität\w*"
     r"|\bÜberfäll\w*|\bRaub\w*|\bFolter\w*|\bAusschreitung\w*|\bMörser\w*|\bBomben?\b|\bBombard\w*", re.I)
+# 'wieder' also means 'again and again' ('immer wieder mit Mörsern beschossen', 'jederzeit wieder Kämpfe', 'wiederholte
+# Angriffe'), which says more danger, not less. Only these exact phrases are lifted out before the marker search, and
+# only when a hazard word follows within three words, so 'jederzeit wieder aufgenommen' or 'immer wieder geöffnet'
+# keep their marker and refuse. Every other 'wieder...' ('wieder geöffnet', 'wieder in Betrieb') refuses as before.
+_REASON_AGAIN = re.compile(
+    r"\b(?:immer wieder|jederzeit wieder|wiederholt(?:e[mnrs]?)?)(?=(?:\s+[\w-]+){0,3}?\s+(?:" + _REASON_HAZARD.pattern + r"))", re.I)
 
 
 def de_reason_refusal(para: str, warning: bool = True) -> "str | None":
@@ -1229,7 +1235,7 @@ def de_reason_refusal(para: str, warning: bool = True) -> "str | None":
         m = _REASON_REASSURANCE.search(sent)
         if m:
             return f"reassurance cue {m.group(0)!r}"
-        m = _REASON_MARKER.search(sent)
+        m = _REASON_MARKER.search(_REASON_AGAIN.sub(" ", sent))
         if m:
             return f"negation, comparison or recovery marker {m.group(0)!r}"
         if _REASON_LEAD.search(sent):

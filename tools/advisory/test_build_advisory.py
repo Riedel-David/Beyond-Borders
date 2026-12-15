@@ -2051,6 +2051,14 @@ class DeReasonRefusalTest(unittest.TestCase):
                   "Die Truppen zogen zurück.", "Der Norden ist sicherer.", "Tourismusgebiete sind nicht betroffen."):
             self.assertIn("marker", self.refused("Es kommt zu Kämpfen. " + m) or "", m)
 
+    def test_again_and_again_phrases_pass_but_other_wieder_still_refuses(self):
+        for ok in ("Somalia wird immer wieder mit Mörsern beschossen.", "Es können jederzeit wieder Kämpfe ausbrechen.",
+                   "Es kommt wiederholt zu Angriffen.", "Im Norden kam es zu wiederholten Angriffen.", "Das Land wird immer wieder zu Drohnen- und Raketenangriffen genutzt."):
+            self.assertIsNone(self.refused(ok), ok)
+        for bad in ("Der Flughafen ist wieder geöffnet.", "Die Lage hat sich wieder beruhigt.", "Es kommt immer wieder zu Kämpfen, die Lage ist aber wieder ruhig.",
+                    "Es gab Angriffe. Der Flugbetrieb wurde wiederaufgenommen.", "Der Flugbetrieb kann jederzeit wieder aufgenommen werden.", "Die Grenze kann jederzeit wieder öffnen.", "Der Hafen ist immer wieder geschlossen."):
+            self.assertIsNotNone(self.refused("Es kommt zu Kämpfen. " + bad), bad)
+
     def test_sicherheit_is_not_the_word_sicher(self):
         self.assertIsNone(self.refused("Es kommt zu Anschlägen auf Sicherheitskräfte. Die Sicherheitslage ist volatil."))
 
