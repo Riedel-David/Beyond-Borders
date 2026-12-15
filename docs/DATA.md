@@ -352,7 +352,11 @@ The build writes nothing unless every feed is reachable and each yields at least
 entry that does not map to an ISO code is skipped and listed (the source shows "No data" for it), not an
 error; add the name to `US_ALIASES` or
 `UK_ALIASES` in `build_advisory.py` (the US feed's `Category` is FIPS, not ISO, and the UK feed has no
-code at all, so both are matched by name against `places.json`).
+code at all, so both are matched by name against `places.json`). For a row that is otherwise valid, a name in
+neither table is auto-mapped only when exactly one place is a near match (`fuzzy_resolve`: similarity at least
+0.92, a runner-up more than 0.05 behind, no sibling-territory word such as South/New/Papua/Dominican among the
+differing words); the guess is logged as an `AUTO-MAPPED` build warning, so the first week holds the data PR for a
+look, and adding the name to the alias table makes it permanent. No match means skipped as before.
 
 `.github/workflows/advisory-refresh.yml` runs it on Mondays at 08:00 UTC (after visa-refresh) and publishes the result to GitHub Pages
 (the `publish` job), and its `pull-request` job rebuilds independently and opens a data pull request on
@@ -379,7 +383,7 @@ unchanged. `visa-freshness.yml` opens an issue when it is more than 10 days old 
 `advisory.json` is live. German pages with no warning flag are scanned for travel-advice sentences
 that extraction missed. A hit does not stop the build and needs no one. A sentence whose sha256 is in
 `tools/advisory/de_reviewed.json` (per country code, with a reason) is known and ignored; any other hit
-*quarantines* that feed entry (a reworded sentence has a new hash). The one exception is a deterministic rule layer, `auto_review` in `build_advisory.py` (no LLM, no network): a short sentence that is clearly hazard or hygiene guidance (fires, floods, volcanoes, bird flu, sun, food, night driving) and contains no conflict, border, ban or travel word is allowed, and the build adds its hash and reason to `de_reviewed.json` (`--reviewed FILE` picks another file), so the bot's additions show up as a diff of that file in the data PR. A miss stays withheld: its German
+*quarantines* that feed entry (a reworded sentence has a new hash). The one exception is a deterministic rule layer, `auto_review` in `build_advisory.py` (no LLM, no network): a short sentence that is clearly hazard or hygiene guidance (fires, floods, volcanoes, bird flu, sun, food, night driving) and contains no conflict, border, ban or travel word is allowed, and the build adds its hash and reason to `de_reviewed.json` (`--reviewed FILE` picks another file), so the bot's additions show up as a diff of that file in the data PR. A reworded sentence of a country the last merged PR already withheld does not hold the PR again (its German entry is absent either way) as long as it replaces that sentence one for one; a second distinct sentence, a country not withheld before, a sibling record or a hashless record still holds. A miss stays withheld: its German
 entry is left out (the app shows only the sources that are present, so nothing says "no warning"), every
 other country and source builds, and the run stays green. If last week's file has a German stance of 1 or
 more for that code, that entry is carried forward instead of dropped (`carriedForward` and
@@ -430,6 +434,12 @@ Brazil (C, N) and South Africa (C, M, N) from the IEC World Plugs list and the n
 14136, SANS 164). An override applies only where Wikidata produced nothing, so a mapped Wikidata value
 always wins. Rows from an override carry source tag `std` (listed under `sources.std`). If Wikidata later
 supplies those countries, the facts gate sees a plug change and holds the run for review.
+
+`facts.json` carries time zones, currency, holidays, plugs and driving side. Emergency numbers, calling
+codes and official languages were removed from the app and the build on 2026-12-15 (not actionable enough to
+keep unattended; the parser ignores such keys, so no schema change). The gate (`tools/facts/gate.py`) holds the run on any
+change or removal of a plug or driving-side value. The first facts PR after that removal shrinks the file:
+if `datasets-publish.yml` stops at the size gate, check the data PR, then Run workflow with `allow_big_change`.
 
 ## Entry portals and passport validity (`entry.json`)
 

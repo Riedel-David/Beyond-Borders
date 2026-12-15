@@ -47,10 +47,11 @@ so a cascade is not a bug that was fixed, it is a thing the code cannot express.
   [the official source](#data-and-licences) before you travel.
 - **Partner mode**: a second passport; the Visa tab and the map's Visa lens show the
   stricter of the two and who sets the limit.
-- **Travel advisories**: the US, UK and German governments' advisories side by side, each
-  with its own date and a link to its country page.
+- **Travel advisories**: the US, UK and German governments' advisories side by side as three
+  chips (level word and icon, not colour alone), with the details and a link to each country page
+  behind a *Show details* toggle and one advisory date in the footer.
 - **Country sheet**: weather (monthly temperature and rainfall, regional for 64 countries, metric or
-  imperial), vaccination advice from UKHSA TravelHealthPro compared with ticks you set in Settings (stored
+  imperial), vaccination advice (a section you can fold away) from UKHSA TravelHealthPro compared with ticks you set in Settings (stored
   only on the phone, not in backups; not medical advice), the official entry portal for 45 destinations, each destination's own minimum passport validity where the UK FCDO states one,
   plug types, currency, time zone with local time, driving side (when it differs from your passport
   country's) and public holidays, all offline.
