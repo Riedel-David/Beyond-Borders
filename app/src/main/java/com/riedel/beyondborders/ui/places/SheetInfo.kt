@@ -253,7 +253,7 @@ internal fun drivingRowFor(destinationLeft: Boolean?, homeLeft: Boolean?): Boole
 }
 
 /**
- * The destination plug letters to flag with a "!": those the home plug set does not cover. A place
+ * The destination plug letters to flag with a "!": those no home plug fits (see [plugHint]). A place
  * that shares no letter with home flags every letter; no hint (no passport or no home data) flags nothing.
  */
 internal fun flaggedPlugs(plugs: List<String>, hint: PlugHint?): Set<String> = when (hint) {
@@ -264,20 +264,39 @@ internal fun flaggedPlugs(plugs: List<String>, hint: PlugHint?): Set<String> = w
 
 /** The plug advice against the user's own passport country; only what the data can say. */
 internal sealed interface PlugHint {
-    /** At least one plug type is shared; [shared] is those letters in the destination's order. */
+    /** At least one home plug fits; [shared] is the destination letters that do, in the destination's order. */
     data class Fits(val shared: List<String>) : PlugHint
 
     data object NeedsAdapter : PlugHint
 }
 
 /**
- * Conservative on purpose: types are compared by letter only. A C plug works in many E and F
- * sockets, but that is not in the data, so a place sharing no letter with home is "probably needs
- * an adapter" rather than a verdict. No home data (null or empty) is no hint.
+ * Which socket letters a plug letter physically fits, besides its own. The data names plug types
+ * per country in one letter vocabulary, so the home letters are read as plugs and the destination
+ * letters as sockets. Deliberately short: a pair is listed only when it is well established.
+ *  - C (Europlug, 2.5 A, no earth) fits E, F, J, K, L and N sockets.
+ *  - A fits B sockets (the B socket is an A socket with an earth hole).
+ *  - E fits F sockets (the F socket earths through side clips, not a pin).
+ * F does not fit E: the E socket's earth pin has no hole in an F plug.
+ */
+private val PLUG_FITS_SOCKETS: Map<String, Set<String>> = mapOf(
+    "C" to setOf("E", "F", "J", "K", "L", "N"),
+    "A" to setOf("B"),
+    "E" to setOf("F"),
+)
+
+private fun plugFitsSocket(plug: String, socket: String) =
+    plug == socket || PLUG_FITS_SOCKETS[plug]?.contains(socket) == true
+
+/**
+ * Conservative on purpose: a destination letter is fine when any home plug letter is the same or
+ * is in [PLUG_FITS_SOCKETS]; anything else is "probably needs an adapter" rather than a verdict.
+ * [PlugHint.Fits.shared] holds those destination letters, so [flaggedPlugs] agrees with the hint.
+ * No home data (null or empty) is no hint.
  */
 internal fun plugHint(destination: List<String>, home: List<String>?): PlugHint? {
     if (destination.isEmpty() || home.isNullOrEmpty()) return null
-    val shared = destination.filter { it in home }.distinct()
+    val shared = destination.filter { socket -> home.any { plugFitsSocket(it, socket) } }.distinct()
     return if (shared.isEmpty()) PlugHint.NeedsAdapter else PlugHint.Fits(shared)
 }
 

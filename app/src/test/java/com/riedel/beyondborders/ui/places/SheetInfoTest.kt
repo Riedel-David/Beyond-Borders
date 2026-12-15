@@ -228,4 +228,32 @@ class SheetInfoTest {
         assertEquals(listOf("USD \u00B7 US-Dollar"), currencyLabels(listOf("USD"), Locale.GERMAN))
         assertEquals(listOf("XXQ"), currencyLabels(listOf("XXQ"), Locale.ENGLISH))
     }
+
+    private fun flaggedFor(destination: List<String>, home: List<String>) =
+        flaggedPlugs(destination, plugHint(destination, home))
+
+    @Test
+    fun `Poland E and C sockets flag nothing for a home of C and F`() {
+        assertEquals(emptySet<String>(), flaggedFor(listOf("E", "C"), listOf("C", "F")))
+    }
+
+    @Test
+    fun `a home of F only visiting E flags E`() {
+        assertEquals(setOf("E"), flaggedFor(listOf("E"), listOf("F")))
+    }
+
+    @Test
+    fun `a home of A visiting B flags nothing`() {
+        assertEquals(emptySet<String>(), flaggedFor(listOf("B"), listOf("A")))
+    }
+
+    @Test
+    fun `a home of B visiting A flags A`() {
+        assertEquals(setOf("A"), flaggedFor(listOf("A"), listOf("B")))
+    }
+
+    @Test
+    fun `a US home of A and B visiting Germany flags both C and F`() {
+        assertEquals(setOf("C", "F"), flaggedFor(listOf("C", "F"), listOf("A", "B")))
+    }
 }
