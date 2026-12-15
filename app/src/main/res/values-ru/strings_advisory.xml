@@ -29,6 +29,6 @@
     <string name="advisory_chip_desc">%1$s — %2$s</string>
     <string name="advisory_details_show">Показать подробности</string>
     <string name="advisory_details_hide">Скрыть подробности</string>
-    <string name="advisory_state_expanded">Развернуто</string>
-    <string name="advisory_state_collapsed">Свернуто</string>
+    <string name="advisory_state_expanded">Развёрнуто</string>
+    <string name="advisory_state_collapsed">Свёрнуто</string>
 </resources>

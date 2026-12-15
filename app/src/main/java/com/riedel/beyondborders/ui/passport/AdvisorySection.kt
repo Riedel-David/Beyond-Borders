@@ -5,8 +5,9 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Row
@@ -53,6 +54,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.intl.LocaleList
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.riedel.beyondborders.BeyondBordersApp
@@ -169,8 +171,14 @@ internal fun rememberAdvisoryAsOfDay(enabled: Boolean): LocalDate? {
     return data?.let(::asOfDate)
 }
 
-/** One chip row's fixed height; the chip is at least this tall and wraps to a second row only at large font scales. */
-private val ADVISORY_CHIP_HEIGHT = 28.dp
+/**
+ * A chip's minimum height: the source line and one level line (the 16 dp line height of
+ * `labelMedium` each) between [ADVISORY_CHIP_PADDING_V] above and below, 6 + 16 + 16 + 6. A level
+ * word that wraps, or a large font scale, makes all three chips taller together.
+ */
+private val ADVISORY_CHIP_HEIGHT = 44.dp
+
+private val ADVISORY_CHIP_PADDING_V = 6.dp
 
 /** The toggle's touch target: the 48 dp minimum. */
 private val ADVISORY_TOGGLE_HEIGHT = 48.dp
@@ -179,32 +187,34 @@ private val ADVISORY_CHIP_GAP = 4.dp
 
 /**
  * What the collapsed block holds under its title while the data is read: one chip row, the gap
- * and the toggle, 80 dp, all from the constants above so nothing is measured. The title and the
- * panel padding belong to the section itself. A late arrival with data (one chip row and the
- * toggle) settles at this height; a place with no data at all has no toggle, so it settles 52 dp
- * shorter and the sheet does move by that much. A second chip row at a large font scale adds
- * about a chip.
+ * and the toggle, 96 dp (44 + 4 + 48), all from the constants above so nothing is measured. The
+ * title and the panel padding belong to the section itself. A late arrival with data settles at
+ * this height when no level word wraps; a place with no data at all has no toggle, so it settles
+ * 52 dp shorter and the sheet does move by that much. A wrapped level word adds one text line
+ * (about 16 dp) to the row.
  */
 private val ADVISORY_RESERVED_HEIGHT = ADVISORY_CHIP_HEIGHT + ADVISORY_CHIP_GAP + ADVISORY_TOGGLE_HEIGHT
 
-@OptIn(ExperimentalLayoutApi::class)
+/** Always three equal cells side by side, whatever the words: a row never wraps into two. */
 @Composable
 private fun AdvisoryChips(advisory: AdvisoryData, entries: Map<String, AdvisoryEntry>) {
-    FlowRow(
-        Modifier.fillMaxWidth(),
+    Row(
+        Modifier.fillMaxWidth().height(IntrinsicSize.Max),
         horizontalArrangement = Arrangement.spacedBy(ADVISORY_CHIP_GAP),
-        verticalArrangement = Arrangement.spacedBy(ADVISORY_CHIP_GAP),
     ) {
-        ADVISORY_SOURCES.forEach { key -> AdvisoryChip(key, advisory.sourceLabels[key] ?: key, entries[key]) }
+        ADVISORY_SOURCES.forEach { key ->
+            AdvisoryChip(key, advisory.sourceLabels[key] ?: key, entries[key], Modifier.weight(1f).fillMaxHeight())
+        }
     }
 }
 
 /**
  * Source, icon and short level in one chip: colour is never the only cue. A source without data is
- * outlined with no fill, so it cannot be mistaken for the neutral grey of "no warning".
+ * outlined with no fill, so it cannot be mistaken for the neutral grey of "no warning". The key and
+ * icon sit on the top line and the level word under it, so the longest words fit a third of the row.
  */
 @Composable
-private fun AdvisoryChip(key: String, source: String, entry: AdvisoryEntry?) {
+private fun AdvisoryChip(key: String, source: String, entry: AdvisoryEntry?, modifier: Modifier) {
     val tone = advisoryTone(entry?.stance ?: 0)
     val (container, content) = if (entry == null) {
         Color.Transparent to MaterialTheme.colorScheme.onSurfaceVariant
@@ -212,30 +222,36 @@ private fun AdvisoryChip(key: String, source: String, entry: AdvisoryEntry?) {
     val level = stringResource(if (entry == null) R.string.advisory_no_data else advisoryChipLabelRes(entry.stance))
     val description = stringResource(R.string.advisory_chip_desc, source, level)
     val shape = RoundedCornerShape(8.dp)
-    Row(
-        Modifier
+    Column(
+        modifier
             .heightIn(min = ADVISORY_CHIP_HEIGHT)
             .background(container, shape)
             .border(1.dp, content.copy(alpha = if (entry == null) 0.5f else 0.45f), shape)
-            .padding(horizontal = 8.dp)
+            .padding(horizontal = 4.dp, vertical = ADVISORY_CHIP_PADDING_V)
             .semantics(mergeDescendants = true) { contentDescription = description },
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
     ) {
-        Icon(
-            if (entry == null) NoDataIcon else advisoryIcon(tone),
-            contentDescription = null,
-            tint = content,
-            modifier = Modifier.size(14.dp),
-        )
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Icon(
+                if (entry == null) NoDataIcon else advisoryIcon(tone),
+                contentDescription = null,
+                tint = content,
+                modifier = Modifier.size(14.dp),
+            )
+            Text(
+                key,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = content,
+            )
+        }
         Text(
-            buildAnnotatedString {
-                withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(key) }
-                append(" ")
-                append(level)
-            },
+            level,
             style = MaterialTheme.typography.labelMedium,
             color = content,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
         )
     }
 }
