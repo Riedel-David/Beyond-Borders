@@ -139,6 +139,10 @@ internal fun AdvisorySection(countryCode: String, modifier: Modifier = Modifier,
         loadingHeight = ADVISORY_RESERVED_HEIGHT,
     ) {
         AdvisoryChips(advisory, entries)
+        // Only while collapsed: the open rows quote every note, so the preview would repeat itself.
+        if (!expanded) {
+            advisoryPreviewNote(entries)?.let { (key, note) -> AdvisoryPreview(key, note) }
+        }
         if (advisoryHasDetails(agreement)) {
             AdvisoryToggle(expanded) { toggled = !expanded }
             if (expanded) {
@@ -191,7 +195,9 @@ private val ADVISORY_CHIP_GAP = 4.dp
  * title and the panel padding belong to the section itself. A late arrival with data settles at
  * this height when no level word wraps; a place with no data at all has no toggle, so it settles
  * 52 dp shorter and the sheet does move by that much. A wrapped level word adds one text line
- * (about 16 dp) to the row.
+ * (about 16 dp) to the row. The collapsed preview note (see [advisoryPreviewNote]) is full,
+ * uncut text of any length, so the settled height varies by its line count and cannot be reserved
+ * from constants; the placeholder stays the preview-free height and the sheet may grow by the note.
  */
 private val ADVISORY_RESERVED_HEIGHT = ADVISORY_CHIP_HEIGHT + ADVISORY_CHIP_GAP + ADVISORY_TOGGLE_HEIGHT
 
@@ -254,6 +260,26 @@ private fun AdvisoryChip(key: String, source: String, entry: AdvisoryEntry?, mod
             maxLines = 2,
         )
     }
+}
+
+/**
+ * The first note of the strongest source, shown under the chips while the rows are collapsed, so a
+ * regional warning is visible without a tap. Never truncated or ellipsized (no maxLines): the
+ * Auswärtiges Amt's terms forbid showing its text cut, so it wraps in full at any font scale.
+ * The source key is plain text and only the quoted sentence carries its language tag.
+ */
+@Composable
+private fun AdvisoryPreview(key: String, note: String) {
+    val quoted = quoteAdvisoryNote(key, note)
+    Text(
+        buildAnnotatedString {
+            append("$key: ")
+            withStyle(SpanStyle(localeList = sourceLocaleList(key))) { append(quoted) }
+        },
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+    )
 }
 
 /** The chevron-and-label row that opens the full rows; its state is spoken, not just drawn. */
@@ -391,6 +417,21 @@ internal fun quoteAdvisoryNote(sourceKey: String, note: String): String =
 
 /** True when any source rates the place do-not-travel (stance 3): the rows open on their own then. */
 internal fun advisoryAutoOpen(entries: Map<String, AdvisoryEntry>): Boolean = entries.values.any { it.stance >= 3 }
+
+/**
+ * (source key, first note) of the entry with the highest stance that has any notes, ties going to
+ * US, UK, DE in that order; null when no entry has notes. Stance 0 qualifies (a German "advised
+ * against" sentence sits there). The note is returned exactly as published, never cut.
+ */
+internal fun advisoryPreviewNote(entries: Map<String, AdvisoryEntry>): Pair<String, String>? {
+    var best: Pair<String, AdvisoryEntry>? = null
+    for (key in ADVISORY_SOURCES) {
+        val e = entries[key] ?: continue
+        if (e.notes.isEmpty()) continue
+        if (best == null || e.stance > best.second.stance) best = key to e
+    }
+    return best?.let { (key, e) -> key to e.notes.first() }
+}
 
 /** The rows have something to show only when at least one source has data; all "No data" is not worth a toggle. */
 internal fun advisoryHasDetails(a: Agreement): Boolean = a.withData > 0

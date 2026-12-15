@@ -186,4 +186,43 @@ class AdvisorySectionTest {
         assertEquals(R.string.advisory_chip_level_unknown, advisoryChipLabelRes(-1))
         assertNotEquals(R.string.advisory_chip_level_unknown, ids.first())
     }
+
+    // --- preview note ------------------------------------------------------------
+
+    private fun noted(stance: Int, vararg notes: String) =
+        AdvisoryEntry(stance, "x", "2026-12-01", "https://example.org", notes = notes.toList())
+
+    @Test
+    fun `the preview note comes from the highest stance that has notes`() {
+        val entries = mapOf("US" to noted(1, "us"), "UK" to noted(2, "uk"), "DE" to noted(0, "de"))
+        assertEquals("UK" to "uk", advisoryPreviewNote(entries))
+    }
+
+    @Test
+    fun `equal stances are broken in the order US UK DE`() {
+        assertEquals("US" to "us", advisoryPreviewNote(mapOf("DE" to noted(2, "de"), "UK" to noted(2, "uk"), "US" to noted(2, "us"))))
+        assertEquals("UK" to "uk", advisoryPreviewNote(mapOf("DE" to noted(2, "de"), "UK" to noted(2, "uk"))))
+    }
+
+    @Test
+    fun `a stance 0 entry with notes still qualifies`() {
+        assertEquals("DE" to "Von Reisen wird abgeraten", advisoryPreviewNote(mapOf("DE" to noted(0, "Von Reisen wird abgeraten"))))
+    }
+
+    @Test
+    fun `a higher stance without notes does not hide a lower one with notes`() {
+        assertEquals("UK" to "uk", advisoryPreviewNote(mapOf("US" to noted(3), "UK" to noted(1, "uk"))))
+    }
+
+    @Test
+    fun `no notes anywhere gives no preview`() {
+        assertNull(advisoryPreviewNote(mapOf("US" to noted(3), "DE" to noted(2))))
+        assertNull(advisoryPreviewNote(emptyMap()))
+    }
+
+    @Test
+    fun `the preview shows the first note exactly as published`() {
+        val long = "Avoid the border regions " + "x".repeat(600) + "  trailing "
+        assertEquals("US" to long, advisoryPreviewNote(mapOf("US" to noted(2, long, "second"))))
+    }
 }
