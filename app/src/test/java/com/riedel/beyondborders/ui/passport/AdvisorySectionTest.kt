@@ -170,6 +170,8 @@ class AdvisorySectionTest {
         val ids = (0..3).map { advisoryChipLabelRes(it) }
         assertEquals(4, ids.toSet().size)
         assertEquals(R.string.advisory_chip_level_unknown, advisoryChipLabelRes(7))
+        assertEquals(R.string.advisory_chip_level_unknown, advisoryChipLabelRes(0, hasNotes = true))
+        assertEquals(R.string.advisory_chip_level_0, advisoryChipLabelRes(0, hasNotes = false))
         assertEquals(R.string.advisory_chip_level_unknown, advisoryChipLabelRes(-1))
         assertNotEquals(R.string.advisory_chip_level_unknown, ids.first())
     }

@@ -224,7 +224,7 @@ private fun AdvisoryChip(key: String, source: String, entry: AdvisoryEntry?, mod
     val (container, content) = if (entry == null) {
         Color.Transparent to MaterialTheme.colorScheme.onSurfaceVariant
     } else advisoryColors(tone)
-    val level = stringResource(if (entry == null) R.string.advisory_no_data else advisoryChipLabelRes(entry.stance))
+    val level = stringResource(if (entry == null) R.string.advisory_no_data else advisoryChipLabelRes(entry.stance, entry.notes.isNotEmpty()))
     val description = stringResource(R.string.advisory_chip_desc, source, level)
     val shape = RoundedCornerShape(8.dp)
     Column(
@@ -437,9 +437,13 @@ internal fun advisoryPreviewNote(entries: Map<String, AdvisoryEntry>): Pair<Stri
 /** The rows have something to show only when at least one source has data; all "No data" is not worth a toggle. */
 internal fun advisoryHasDetails(a: Agreement): Boolean = a.withData > 0
 
-/** The short level wording for a chip, by stance; an unknown stance points at the details rather than guessing. */
-internal fun advisoryChipLabelRes(stance: Int): Int = when (stance) {
-    0 -> R.string.advisory_chip_level_0
+/**
+ * The short level wording for a chip, by stance; an unknown stance points at the details rather than guessing.
+ * A stance-0 entry that carries notes (a "no formal warning, but advised against" sentence) must not read
+ * "No warning" beside its own note, so it points at the details too.
+ */
+internal fun advisoryChipLabelRes(stance: Int, hasNotes: Boolean = false): Int = when (stance) {
+    0 -> if (hasNotes) R.string.advisory_chip_level_unknown else R.string.advisory_chip_level_0
     1 -> R.string.advisory_chip_level_1
     2 -> R.string.advisory_chip_level_2
     3 -> R.string.advisory_chip_level_3

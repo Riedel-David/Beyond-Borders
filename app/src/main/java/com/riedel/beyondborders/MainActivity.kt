@@ -76,7 +76,7 @@ class MainActivity : AppCompatActivity() {
             val databaseHealth by container.databaseHealth.collectAsStateWithLifecycle()
             val vaccinesCollapsed by container.settings.vaccinesCollapsed.collectAsStateWithLifecycle()
             val vaccinesFold = remember(vaccinesCollapsed) {
-                VaccinesFold(vaccinesCollapsed) { container.settings.setVaccinesCollapsed(!vaccinesCollapsed) }
+                VaccinesFold(vaccinesCollapsed) { container.settings.setVaccinesCollapsed(!container.settings.vaccinesCollapsed.value) }
             }
             BeyondBordersTheme(themeMode, pureBlack, mapColors, mapBase) {
                 CompositionLocalProvider(LocalVaccinesFold provides vaccinesFold) {

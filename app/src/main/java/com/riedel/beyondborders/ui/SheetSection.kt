@@ -172,7 +172,7 @@ internal fun SheetSection(
                 Text(summary, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
             }
         }
-        if (fold != null && state is SheetState.Available) {
+        if (fold != null && (state is SheetState.Available || state is SheetState.Stale)) {
             SectionToggle(!fold.collapsed, fold.showLabel, fold.hideLabel, fold.expandedState, fold.collapsedState, fold.onToggle)
         }
         when (state) {
