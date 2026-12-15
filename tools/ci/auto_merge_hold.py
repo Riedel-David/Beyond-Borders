@@ -188,11 +188,12 @@ def record_pairs(sidecar):
 
 
 def _loose_parts(key):
-    """(kind, code) of a withheld/sibling key that carries a real sentence sha, else None. The sha part of
-    a hashless record starts with "~" (see record_key), so it never takes part in the loose match."""
+    """(kind, code) of a withheld key that carries a real 12-hex sentence sha, else None. Hashless records
+    ("~" prefix, see record_key, or the older keys of those) never take part in the loose match, and
+    neither do sibling records: their German entry is published, so a reworded sentence is visible."""
     parts = key.split("|")
-    if len(parts) == 4 and parts[0] == "rec" and parts[1] in ("withheld", "sibling") \
-            and parts[3] and not parts[3].startswith("~"):
+    if len(parts) == 4 and parts[0] == "rec" and parts[1] == "withheld" \
+            and re.fullmatch(r"[0-9a-f]{12}", parts[3]):
         return parts[1], parts[2]
     return None
 

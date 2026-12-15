@@ -196,7 +196,9 @@ class SidecarBaseline(unittest.TestCase):
         sib = dict(self.GM, siblingPublished=True)
         self.assertIn("new", h.advisory_hold("1 change(s)", [dict(sib, sha="b" * 40)], "", _rec_baseline([self.GM])))
         self.assertIn("new", h.advisory_hold("1 change(s)", [dict(self.GM, sha="b" * 40)], "", _rec_baseline([sib])))
-        self.assertIsNone(h.advisory_hold("1 change(s)", [dict(sib, sha="b" * 40)], "", _rec_baseline([sib])))
+        # a reworded sibling sentence stands behind a published German entry, so it is seen
+        self.assertIn("new", h.advisory_hold("1 change(s)", [dict(sib, sha="b" * 40)], "", _rec_baseline([sib])))
+        self.assertIsNone(h.advisory_hold("1 change(s)", [sib], "", _rec_baseline([sib])))
 
     def test_a_second_distinct_sentence_for_a_known_code_holds(self):
         b = _rec_baseline([self.GM])
