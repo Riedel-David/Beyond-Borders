@@ -394,25 +394,46 @@ def us_notes(summary: str, country: str) -> list:
 
 # FCDO's newer template opens the section with "You should not travel to X." (no "advises against" in it,
 # which is why no note was found) and then says why; some pages skip the label sentence and start with the
-# reason ("This is due to ...", "Cuba is experiencing ...").
+# reason ("This is due to ...", "Cuba is experiencing ..."). Both 'all travel' and 'all but essential travel'
+# sections are covered: Cuba and North Korea are the latter, and their first sentence is a plain reason.
 _UK_LABEL = re.compile(r"^(?:You should not travel\b|Do not travel\b|You should avoid (?:all )?travel\b)", re.I)
 _UK_POINTER = re.compile(r"^(?:See|Read|Find out more|Check|For more)\b", re.I)
-# Calls to action and conditionals are guidance for the reader, not FCDO's reason. None of them shows up in
-# the first two units of the four real pages that take this path (Afghanistan, Cuba, Niger, North Korea,
-# checked 2026-12-16), so a reason cue is not required (it would only drop 'The level of tension ... remains
-# high.'); this is the guard for the day a page opens with 'If you are already in X, you should leave.'.
-_UK_CALL = re.compile(r"^(?:If you|You should|Check|Read|See|For more|Find out|Make sure)\b", re.I)
+# Not FCDO's reason, so passed over: calls to action, conditionals and anything addressed to the reader
+# ('should', 'must'; 'If your ...', 'Anyone ...', 'British nationals ...'). A sentence led by a pronoun with no
+# antecedent in it ('This is affecting ...', 'It remains ...', 'They have ...') is passed over too: alone it
+# says nothing, or says the wrong thing. The one exception is 'This is due to ...' as the section's very first
+# sentence: its antecedent is the section's own label, which is then carried with it, whole.
+_UK_CALL = re.compile(r"^(?:If|Anyone|British (?:nationals|citizens|visitors)|Check|Read|See|For more|Find out|Make sure)\b"
+                      r"|\b(?:should|must)\b", re.I)
+_UK_PRONOUN = re.compile(r"^(?:This|These|It|They|Such|That|Those|He|She)\b", re.I)
+_UK_DUE_TO = re.compile(r"^This is due to\b")
 
 
-def _uk_reason(units: list) -> "str | None":
-    """The first sentence of the section's first two units that is neither a label ('You should not travel
-    to X.'), a pointer ('See Safety and security.'), a call to action or conditional, nor the lead-in to a list
-    (ends with a colon): FCDO's stated reason, carried whole. Every sentence of those two units is walked, so a
-    label that shares its unit with the reason does not hide it. Further down a section drifts into unrelated
-    detail, so nothing is taken from there."""
+def _uk_reason(units: list, heading: str = "") -> "str | None":
+    """FCDO's stated reason for an 'advises against' section, whole: the first sentence of the section's first two
+    units that is neither a label ('You should not travel to X.'), a pointer ('See Safety and security.'), a call to
+    action or conditional, a pronoun-led sentence, nor a colon lead-in to a list (found before the list items are
+    merged into it). Every sentence of those two units is walked, so a label that shares its unit with the reason
+    does not hide it. 'This is due to ...' as the first sentence after the label (or at the top of the section, where
+    the heading is the label) is carried together with that label, so its 'This' has its antecedent. Further down a
+    section drifts into unrelated detail, so nothing is taken from there."""
+    label = None  # the label sentence, or the heading, that stands right before the sentence being looked at
+    first = True
     for u in units[:2]:
+        if u.lead_in:
+            label = None
+            first = False
+            continue
         for sent in _split_sentences(u.text):
-            if sent.rstrip().endswith(":") or _UK_LABEL.search(sent) or _UK_POINTER.search(sent) or _UK_CALL.search(sent):
+            if _UK_LABEL.search(sent):
+                label, first = sent, True
+                continue
+            at_top, first = first, False
+            if sent.rstrip().endswith(":") or _UK_POINTER.search(sent) or _UK_CALL.search(sent):
+                continue
+            if _UK_PRONOUN.search(sent):
+                if at_top and _UK_DUE_TO.search(sent) and (label or heading):
+                    return f"{label or heading.rstrip('.') + '.'} {sent}"
                 continue
             return sent
     return None
@@ -474,7 +495,7 @@ def uk_notes(page: dict, name: str = "?") -> list:
         if not found and re.match(r"^FCDO advises against\b", re.sub(r"\s+", " ", heading).strip()):
             # only the whole-country section ('FCDO advises against all travel to X'); an 'Areas where ...' list
             # that yields no sentence has nothing but place names to offer
-            reason = _uk_reason(units)
+            reason = _uk_reason(units, heading)
             if reason:
                 note = trim_note(reason, drop_for=f"UK {name}")
                 if note is not None:
@@ -744,8 +765,9 @@ def _blocks(content: str) -> list:
 class Unit:
     """One sentence of a page: `text` is the whole sentence, judged, hashed and (if selected) shown."""
 
-    def __init__(self, text: str, context: str = "", heading: str = ""):
-        self.text, self.context, self.heading = text, context, heading
+    def __init__(self, text: str, context: str = "", heading: str = "", lead_in: bool = False):
+        # lead_in: the sentence is a colon lead-in merged with its list items (the merge hides the colon)
+        self.text, self.context, self.heading, self.lead_in = text, context, heading, lead_in
 
 
 def _join_items(items: list, english: bool = False) -> str:
@@ -769,7 +791,8 @@ def _list_unit(head: str, items: list, tail: str, context: str, heading: str = "
     not shortened: if it is selected as a note, trim_note raises NoteTooLong, which parse_de handles
     (notes left out under a formal flag, else the entry is withheld), naming the country."""
     tail = (" " + tail) if tail else ""
-    return Unit(head + " " + _join_items(items, english) + tail, context=context, heading=heading)
+    return Unit(head + " " + _join_items(items, english) + tail, context=context, heading=heading,
+                lead_in=head.rstrip().endswith(":"))
 
 
 def de_units(content: str, english: bool = False) -> list:
@@ -1050,8 +1073,8 @@ def de_notes(content: str, is_foreign=None, is_own=None, full_warning: bool = Fa
 # that is not a plain reason, and a refusal costs nothing but the explanation (the entry keeps stance 3).
 # Shown whole, unaltered, attributed as any AA text is and never cut; over DE_NOTE_MAX_CHARS it is dropped.
 # Every sentence must pass every test. Behaviour worth knowing: a warning whose ordinary notes were left out
-# as too long (NoteTooLong) gets a reason paragraph like any other warning without notes, the 'notes left out'
-# warning line still holds the data PR; a Teilreisewarnung (partial only) is never looked at, because all 19
+# as too long (NoteTooLong) gets no reason paragraph: area notes were left out, and a reason shown in their place
+# would make the entry look complete (the 'notes left out' warning line holds the data PR); a Teilreisewarnung (partial only) is never looked at, because all 19
 # of them carry advice notes (checked 2026-12-16) and a reason would be a second, softer headline.
 _SITUATION_HEADING = re.compile(
     r"Kurzinfo|Aktuell|Sicherheit|\bLage\b|Terror|Konflikt|Krieg|Kampf|Gefecht|Auseinandersetz|Gewalt|Unruhe|Anschl|"
@@ -1075,7 +1098,8 @@ def de_reason_paragraph(content: str) -> "str | None":
     The paragraph is then, in this order: the first one under a 'Kurzinfo' heading anywhere on the page; the
     first one after the lead inside the lead's own section (to the next heading); the first one under the next
     heading, only if that is named like a situation ('Aktuelles', 'Sicherheitslage', 'Terrorismus', ...) and not
-    like Einreise, Visum, Zoll or Gesundheit. A paragraph that is advice ('Von Reisen ... wird abgeraten'), a
+    like Einreise, Visum, Zoll or Gesundheit. A Kurzinfo heading with no usable paragraph under it hands over to
+    the next Kurzinfo heading and then to the two searches that follow. A paragraph that is advice ('Von Reisen ... wird abgeraten'), a
     stock call or embassy notice, or a headline without a full stop ('Angriffe der Huthi-Miliz im Roten Meer')
     is not a candidate. Whether the chosen paragraph may be shown is de_reason_refusal's decision."""
     blocks = _blocks(content)
@@ -1091,9 +1115,11 @@ def de_reason_paragraph(content: str) -> "str | None":
                 return text
         return None
 
-    kz = next((i for i, (k, t) in enumerate(blocks) if k == "h" and t.lower() == "kurzinfo"), None)
-    if kz is not None:
-        return first_in(kz)
+    for i, (k, t) in enumerate(blocks):  # every Kurzinfo heading in turn: one with nothing usable under it is not the end
+        if k == "h" and t.lower() == "kurzinfo":
+            para = first_in(i)
+            if para is not None:
+                return para
     own = first_in(lead)
     if own is not None:
         return own
@@ -1127,32 +1153,72 @@ _REASON_REASSURANCE = re.compile(
 _REASON_LEAD = re.compile(r"^(?:Vor Reisen\b|Deutsche\w*\s+Staatsangehörige\w*\b)", re.I)
 _REASON_ADDRESSEE = re.compile(r"\b(?:Sie|Ihnen|Ihr|Ihre[mnrs]?)\b")
 _REASON_POINTER = re.compile(r"\bsiehe\b|\bs\.\s?u\b|\bs\.\s?o\b", re.I)
+# What to do, said in any sentence (not only the first, which _NOT_A_REASON judges when the paragraph is chosen):
+# an AA reason paragraph that ends 'Reisende sollten das Land umgehend verlassen.' is advice, not a reason.
+# 'verlass', 'Ausreis' and 'empfehl' are stems on purpose: a refusal costs only the explanation.
+_REASON_DIRECTIVE = re.compile(
+    r"aufgefordert|\bAusreis\w*|\bausreis\w*|Krisenvorsorge|\bempfohlen|\bempfehl\w*|\bsollten?\b|\bbitte\b|\brät\b|\braten\b|\bverlass\w*"
+    r"|\bAufforderung", re.I)
+# The German mission: its opening hours and closure are not a reason. 'Botschaften' (plural, Somalia's Green Zone
+# 'in dem sich verschiedene Botschaften befinden') is a place description and passes; the singular and
+# 'Deutsche ... Vertretung' do not.
+_REASON_MISSION = re.compile(r"\b(?:Botschaft(?!en\b)|Vertretung|Auslandsvertretung|Konsulat|Generalkonsulat)\w*|\bDeutsche\w*\s+(?:\w+\s+)?(?:Botschaften|Vertretungen)", re.I)
+# Fail closed, part (a): negation, comparison and recovery are how an AA text says that something is less bad
+# than before or somewhere else ('nicht mehr so angespannt', 'im Norden besser', 'wieder in Betrieb', 'Grenzen
+# sind offen'). No closed list of reassuring words can anticipate those, so any sentence carrying one of these
+# markers refuses the paragraph, even where the sentence is a true reason ('nicht durchgehend gewährleistet').
+# 'sicher' in any form ('sicherer'), but not 'Sicherheit...'.
+_REASON_MARKER = re.compile(
+    r"\bnicht\b|\bkein\w*|\bbesser\w*|\bweniger\b|\bwieder\w*|\boffen\b|\bgeöffnet|\bnormal\w*|\bgering\w*|\bzurück\w*"
+    r"|\bsicher(?!heit)\w*|\bausgenommen|\baußer\b|\blediglich", re.I)
+# Part (b): at least one sentence must say what the danger is, in words read off the 18 real pages (2026-12-16)
+# and the hazard sentences of all 200 AA pages. No hazard word, no reason shown.
+_REASON_HAZARD = re.compile(
+    r"\bAngriff\w*|\bangegriff\w*|\bangreif\w*|\bAnschl\w*|\banschl\w*|\bKampf\w*|\bKämpf\w*|\bkämpf\w*|\bGefecht\w*|\bKonflikt\w*|\bKrieg\w*|\bBürgerkrieg\w*"
+    r"|\bTerror\w*|\bterror\w*|\bEntführ\w*|\bentführ\w*|\bGewalt\w*|\bgewalt\w*|\bUnruhe\w*|\bDrohn\w*|\bRaket\w*|\bBeschuss\w*|\bbeschossen\w*|\bMiliz\w*"
+    r"|\bRebell\w*|\bBande\w*|\bGangs?\b|\bFestnahme\w*|\bVerhaftung\w*|\bWillkür\w*|\bwillkür\w*|\bHaft\b|\bGeisel\w*|\bMinen?\b|\bGefährdung\w*"
+    r"|\bBedrohung\w*|\bPutsch\w*|\bAusnahmezustand\w*|\bMachtübernahme\w*|\bMacht\s+übernommen|\bbewaffnet\w*|\bAuseinandersetzung\w*"
+    r"|\bEskalation\w*|\bPlünder\w*|\bTodesopfer\w*|\bSprengsätz\w*|\bSprengstoff\w*|\bLebensgefahr|\bGefahr\b|\bTaliban\b|\bKriminalität\w*"
+    r"|\bÜberfäll\w*|\bRaub\w*|\bFolter\w*|\bAusschreitung\w*|\bMörser\w*|\bBomben?\b|\bBombard\w*", re.I)
 
 
 def de_reason_refusal(para: str, warning: bool = True) -> "str | None":
-    """Why this paragraph may not be shown as a reason, or None when it may. Checked on every sentence."""
+    """Why this paragraph may not be shown as a reason, or None when it may. Checked on every sentence, and it fails
+    closed: a paragraph is shown only when no sentence carries a directive, a mission notice, a closed-list
+    reassurance cue or a negation / comparison / recovery marker, and at least one names a hazard."""
     if not warning:
         return "not a full Reisewarnung"
     if utf16_len(para) > DE_NOTE_MAX_CHARS:
         return f"over {DE_NOTE_MAX_CHARS} chars"
     if para.rstrip()[-1:] not in tuple(".!?"):
         return "not full sentences (no closing punctuation, a headline)"
-    for sent in _split_sentences(para):
+    sents = _split_sentences(para)
+    for sent in sents:
         if len(sent.split()) < 3 or sent.rstrip()[-1:] not in tuple(".!?"):
             return f"not a full sentence: {sent[:40]!r}"
         if _ADVICE.search(sent):
             return "advice wording (abgeraten/gewarnt)"
         if _REASON_CONTACT.search(sent):
             return "contact detail (URL, e-mail, phone or street address)"
+        m = _REASON_DIRECTIVE.search(sent)
+        if m:
+            return f"directive wording {m.group(0)!r}"
+        if _REASON_MISSION.search(sent):
+            return "embassy or mission notice"
         m = _REASON_REASSURANCE.search(sent)
         if m:
             return f"reassurance cue {m.group(0)!r}"
+        m = _REASON_MARKER.search(sent)
+        if m:
+            return f"negation, comparison or recovery marker {m.group(0)!r}"
         if _REASON_LEAD.search(sent):
             return "stock warning lead"
         if _REASON_ADDRESSEE.search(sent):
             return "addresses the reader"
         if _REASON_POINTER.search(sent):
             return "points to another section the app does not carry"
+    if not any(_REASON_HAZARD.search(sent) for sent in sents):
+        return "no hazard vocabulary in any sentence"
     return None
 
 
@@ -1385,10 +1451,12 @@ def parse_de(feed, valid_codes: set, details: dict = None, reviewed: dict = None
                 here.append({"code": code, "sha": "",
                              "sentence": "(German page text missing, so 'no warning' cannot be verified)"})
         else:
+            left_out = False
             try:
                 notes = de_notes(content, foreign_matcher(code, names), own_matcher(code, names), warning,
                                 territory_matcher(code))
             except NoteTooLong as exc:
+                left_out = True
                 # Never cut (the AA's terms). With a formal flag the stance and label come from the flag, so
                 # only the over-long notes are left out (and said so); the entry is never softer than the flag.
                 # Without a flag the page cannot be judged: withheld and listed like any unreadable sentence,
@@ -1398,7 +1466,7 @@ def parse_de(feed, valid_codes: set, details: dict = None, reviewed: dict = None
                 else:
                     here.append({"code": code, "sha": "", "sentence": f"[no hash, nothing to review] German note too long to carry whole: {exc}. "
                                     "Remedy: raise DE_NOTE_MAX_CHARS (and MAX_ADVISORY_NOTE_CHARS in the app) or change the extractor."})
-            if warning and not notes:
+            if warning and not notes and not left_out:
                 notes = de_reason_notes(code, content, reason_log)
             if not warning and not partial and not notes and not here:
                 is_foreign = foreign_matcher(code, names)
