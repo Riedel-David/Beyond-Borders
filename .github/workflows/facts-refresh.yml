@@ -1,9 +1,8 @@
 name: Facts data refresh
 
 # Monthly rebuild of the bundled country facts (app/src/main/assets/facts.json, tools/facts/build_facts.py):
-# time zones (IANA), currencies and languages (Unicode CLDR), emergency numbers, plug types, driving side and
-# calling code (Wikidata, behind patterns and a diff gate) and public holidays (python-holidays, this and
-# next year). Sources and licences: tools/facts/ATTRIBUTION.txt.
+# time zones (IANA), currencies (Unicode CLDR), plug types and driving side (Wikidata, behind patterns and a
+# diff gate) and public holidays (python-holidays, this and next year). Sources and licences: tools/facts/ATTRIBUTION.txt.
 #
 # Like advisory-refresh.yml's pull-request job it opens one data/facts-YYYY-MM-DD pull request, only when the
 # rebuilt file differs from main in more than the stamps that move on every build (tools/facts/data_pr.py;
@@ -11,7 +10,7 @@ name: Facts data refresh
 # older open one, and arms auto-merge (tools/ci/enable_auto_merge.sh) unless the PR looks unusual. Merging
 # does NOT release anything. Nothing is published to Pages: the app only reads the bundled copy.
 #
-# The review gate (tools/facts/gate.py): a changed or removed emergency number or plug type, more than five
+# The review gate (tools/facts/gate.py): a changed or removed plug type, more than five
 # countries with a changed Wikidata value, a coverage drop of more than three in a field, a currency missing
 # from ISO 4217, or no previous file at all makes the build exit 3. The file is still written and the PR still
 # opens, but the build leaves a hold marker and the PR is held for a human. A source that is unreachable or

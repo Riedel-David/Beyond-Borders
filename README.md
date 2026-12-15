@@ -52,8 +52,8 @@ so a cascade is not a bug that was fixed, it is a thing the code cannot express.
 - **Country sheet**: weather (monthly temperature and rainfall, regional for 64 countries, metric or
   imperial), vaccination advice from UKHSA TravelHealthPro compared with ticks you set in Settings (stored
   only on the phone, not in backups; not medical advice), the official entry portal for 45 destinations, each destination's own minimum passport validity where the UK FCDO states one,
-  emergency numbers with roles, plug types, currency, languages, time zone with local time, driving side,
-  calling code and public holidays, all offline.
+  plug types, currency, time zone with local time, driving side (when it differs from your passport
+  country's) and public holidays, all offline.
 - **Updater**: a weekly check on an unmetered network for newer visa files, advisories and country
   reference data (HTTPS, signature-checked before use; the bundled data is the fallback). Switch it off in
   Settings; *Check now* still works.
@@ -135,8 +135,8 @@ The country sheet also shows data bundled with the app:
   Database Contents License 1.0).
 - **Regional weather**: the same averages per first-level region for some countries, derived from CRU TS v4.10
   (ODbL 1.0); region boundaries from Natural Earth (public domain).
-- **Emergency numbers, plug types, driving side, calling codes**: Wikidata (CC0). **Time zones**: IANA tz
-  database (public domain). **Currency and languages**: Unicode CLDR (Unicode License v3). **Public holidays**:
+- **Plug types, driving side**: Wikidata (CC0). **Time zones**: IANA tz
+  database (public domain). **Currency**: Unicode CLDR (Unicode License v3). **Public holidays**:
   generated with python-holidays (MIT).
 - **Entry links** (the official application page for e-visa and ETA destinations): UK FCDO travel advice (Open
   Government Licence v3.0), external links of English Wikipedia articles (CC BY-SA 4.0) and Wikidata (CC0);

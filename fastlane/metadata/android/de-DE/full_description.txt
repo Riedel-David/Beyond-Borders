@@ -23,7 +23,7 @@ REISEFAKTEN ZU JEDEM LAND
 • Wetter: Temperatur und Regen je Monat nach Klimazone für 64 Länder, beste Monate, metrisch oder imperial
 • Impfhinweise in Stufen, verglichen mit den Impfungen, die du in den Einstellungen abhakst (die Haken bleiben auf deinem Gerät, nicht im Backup)
 • Link zum offiziellen Einreiseportal für 45 Reiseziele
-• Notrufnummern, Steckertypen, Währung, Sprachen, Zeitzone mit Ortszeit, Fahrtrichtung, Vorwahl, Feiertage
+• Steckertypen, Währung, Zeitzone mit Ortszeit, Fahrtrichtung, Feiertage
 
 GESUNDHEITSHINWEIS
 Beyond Borders ist kein Medizinprodukt und dient weder der Diagnose noch der Behandlung, Heilung oder Vorbeugung von Krankheiten. Die Impfhinweise sind allgemein gehalten und stammen aus öffentlichen Gesundheitsquellen; deine eigenen Impfangaben bleiben auf deinem Gerät. Lass dich vor der Reise immer von medizinischem Fachpersonal oder einer reisemedizinischen Praxis beraten.
