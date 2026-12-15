@@ -77,8 +77,8 @@ import java.util.Locale
 /**
  * What the three governments say about one place, side by side: three compact chips (source,
  * level) that are always shown, and the full rows (label, notes, tags) behind a toggle. The chips
- * replace the old always-open rows; the sheet stays short and the rows are one tap away, open
- * from the start when any source says do not travel. There is no blended number
+ * replace the old always-open rows; the sheet stays short and the rows are one tap away, always
+ * closed to start with (a preview note under the chips carries the warning). There is no blended number
  * and no "safe" colour: stance 0 is a neutral grey, the colour only escalates from there, and a
  * source without data is an outlined chip, never a calm one.
  * [showAsOf] adds one "Data as of" line, for the passport list, which has no sheet footer to carry it.
@@ -124,13 +124,11 @@ internal fun AdvisorySection(countryCode: String, modifier: Modifier = Modifier,
         outdated = R.string.advisory_outdated_soft,
         veryOutdated = R.string.advisory_outdated_strong,
     )
-    // Closed by default, open when a source says do not travel. Not persisted: a fresh look at a
-    // place starts from the same rule. The user's own toggle, once made, wins over the rule, so a
-    // data refresh that changes the rule never undoes it; keyed on the place so a sheet reused for
-    // the next country does not keep the last one's choice.
-    val autoOpen = advisoryAutoOpen(entries)
+    // Always closed to start with: the chips and the preview note carry the warning, the rows are for
+    // the curious. Not persisted; keyed on the place so a sheet reused for the next country does not
+    // keep the last one's choice.
     var toggled by remember(countryCode) { mutableStateOf<Boolean?>(null) }
-    val expanded = toggled ?: autoOpen
+    val expanded = toggled ?: false
     SheetSection(
         title,
         state,
@@ -414,9 +412,6 @@ internal const val GERMAN_SOURCE = "DE"
 /** German sentences in German quotes, English ones in English quotes. */
 internal fun quoteAdvisoryNote(sourceKey: String, note: String): String =
     if (sourceKey == GERMAN_SOURCE) "„$note“" else "“$note”"
-
-/** True when any source rates the place do-not-travel (stance 3): the rows open on their own then. */
-internal fun advisoryAutoOpen(entries: Map<String, AdvisoryEntry>): Boolean = entries.values.any { it.stance >= 3 }
 
 /**
  * (source key, first note) of the entry with the highest stance that has any notes, ties going to

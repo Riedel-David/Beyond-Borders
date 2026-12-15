@@ -158,20 +158,6 @@ class AdvisorySectionTest {
         assertEquals(false, showsAdvisory("fr", own))
     }
 
-    private fun entry(stance: Int) = AdvisoryEntry(stance, "x", "2026-12-01", "https://example.org")
-
-    @Test
-    fun `the rows open on their own when any source says do not travel`() {
-        assertEquals(true, advisoryAutoOpen(mapOf("US" to entry(1), "DE" to entry(3))))
-        assertEquals(true, advisoryAutoOpen(mapOf("UK" to entry(3))))
-    }
-
-    @Test
-    fun `the rows stay closed below stance 3 and for a place with no entries`() {
-        assertEquals(false, advisoryAutoOpen(mapOf("US" to entry(0), "UK" to entry(1), "DE" to entry(2))))
-        assertEquals(false, advisoryAutoOpen(emptyMap()))
-    }
-
     @Test
     fun `a place with no data from any source has no toggle and one with some data has`() {
         assertEquals(false, advisoryHasDetails(Agreement(withData = 0, against = 0)))
