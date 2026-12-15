@@ -284,3 +284,15 @@ is on, and says whether each was already current (one "Everything is up to date.
 failing never stops the other. The Data updates section also shows the date of the advisory data in
 use. The weekly automatic check runs on unmetered networks only, and the Settings → *Data updates*
 switch turns that weekly check off for all of them; it does not stop *Check now*.
+
+## Data status
+
+Settings → *Data status* lists the six datasets the answers run on (visa requirements, travel advisories, entry links and
+passport validity, vaccinations, country facts, climate): each with its as-of date and age, its source, whether the bundled
+or an over-the-air copy is in use, a status (current, getting old, out of date, age unknown; climate has "no age limit")
+and one line on what the app does once that data is old. The status uses the rules the sheet already applies (visa 120/365
+days, advisories 30/90, entry links 120, vaccines 180, facts 18 months) and the row's old-data line names them; for entry
+links, vaccines and facts that means the content is dropped without a note. Entry links and facts are dropped one by one by
+their own dates, so those two rows count the entries currently hidden ("Some hidden", e.g. 3 of 40 links) instead of judging
+the file's date alone (holidays also count as hidden when the file does not cover the current year). The visa row's origin is
+that of the passport supplying the displayed, oldest date. Everything is read from the phone, so it works offline; the screen loads off the main thread.

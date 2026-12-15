@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="data_status_title">Data status</string>
+    <string name="data_status_intro">What the answers in this app are running on. Every dataset is a snapshot: confirm with the official source before you travel.</string>
+    <string name="data_status_name_visa">Visa requirements</string>
+    <string name="data_status_name_advisory">Travel advisories</string>
+    <string name="data_status_name_entry">Entry links and passport validity</string>
+    <string name="data_status_name_vaccines">Vaccinations</string>
+    <string name="data_status_name_facts">Country facts: plugs, currency, time zones, driving side, holidays</string>
+    <string name="data_status_name_climate">Climate</string>
+    <string name="data_status_source_visa">Source: Wikipedia contributors, via the Visa-requirements dataset</string>
+    <string name="data_status_source_advisory">Source: US State Department, UK FCDO, Auswärtiges Amt</string>
+    <string name="data_status_source_entry">Source: UK FCDO, Wikipedia, Wikidata</string>
+    <string name="data_status_source_vaccines">Source: UKHSA TravelHealthPro</string>
+    <string name="data_status_source_facts">Source: Wikidata, Unicode CLDR, IANA tz database, python-holidays</string>
+    <string name="data_status_source_climate">Source: Climatic Research Unit, University of East Anglia, 1991-2020 averages</string>
+    <string name="data_status_origin_bundled">In use: the copy bundled with the app</string>
+    <string name="data_status_origin_downloaded">In use: a copy updated over the air</string>
+    <string name="data_status_asof">As of %1$s</string>
+    <string name="data_status_asof_unknown">Date unknown</string>
+    <string name="data_status_age_today">updated today</string>
+    <string name="data_status_current">Current</string>
+    <string name="data_status_getting_old">Getting old</string>
+    <string name="data_status_out_of_date">Out of date</string>
+    <string name="data_status_unknown">Age unknown</string>
+    <string name="data_status_no_limit">No age limit</string>
+    <string name="data_status_old_visa">After %1$d days the visa answers carry a note that they may be out of date; after %2$d days the note says to check the official source. The answers stay visible.</string>
+    <string name="data_status_old_advisory">After %1$d days the advisories carry a note that they change quickly; after %2$d days the note says the data is out of date and Next trip ignores them. The ratings stay visible.</string>
+    <string name="data_status_old_entry">Each link is judged by its own check date, one by one: a link not re-checked within %1$d days is no longer used. The date above is when the file was built. Passport-validity lines have no age limit.</string>
+    <string name="data_status_old_vaccines">After %1$d days the vaccination section is left out of the country sheet and the Passport tab, without a note.</string>
+    <string name="data_status_old_facts">Each fact is judged by its own date: one older than %1$d months is left out of the country sheet, one by one, without a note. Holidays are also left out when the file does not cover the current year. The date above is when the file was built.</string>
+    <string name="data_status_old_climate">Long-term averages: the sheet never hides them because of age.</string>
+    <plurals name="data_status_age_days">
+        <item quantity="one">%d day old</item>
+        <item quantity="other">%d days old</item>
+    </plurals>
+    <plurals name="data_status_age_weeks">
+        <item quantity="one">%d week old</item>
+        <item quantity="other">%d weeks old</item>
+    </plurals>
+    <plurals name="data_status_age_months">
+        <item quantity="one">%d month old</item>
+        <item quantity="other">%d months old</item>
+    </plurals>
+    <plurals name="data_status_age_years">
+        <item quantity="one">%d year old</item>
+        <item quantity="other">%d years old</item>
+    </plurals>
+    <string name="data_status_some_hidden">Some hidden</string>
+    <string name="data_status_close">Close</string>
+    <string name="data_status_loading">Loading the data status</string>
+    <plurals name="data_status_hidden_entry">
+        <item quantity="one">Not re-checked in time: %1$d of %2$d link</item>
+        <item quantity="other">Not re-checked in time: %1$d of %2$d links</item>
+    </plurals>
+    <plurals name="data_status_hidden_facts">
+        <item quantity="one">Left out as out of date: %1$d of %2$d fact</item>
+        <item quantity="other">Left out as out of date: %1$d of %2$d facts</item>
+    </plurals>
+</resources>

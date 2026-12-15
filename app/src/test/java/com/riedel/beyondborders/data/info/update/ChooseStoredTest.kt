@@ -96,4 +96,20 @@ class ChooseStoredTest {
         assertEquals(setOf("vaccines"), m.datasets.keys)
         assertNull(parseDatasetManifest("not json", "2026-12-14"))
     }
+
+    @Test
+    fun `datasetOrigins says downloaded for an eligible stored copy and bundled otherwise`() {
+        val fromStored = runBlocking { repo(stored(), bundled = null).datasetOrigins() }
+        assertTrue(fromStored.getValue("vaccines").downloaded)
+        val bundledOnly = runBlocking { repo(null, bundled = text).datasetOrigins() }
+        assertFalse(bundledOnly.getValue("vaccines").downloaded)
+        assertEquals(runCatching { org.json.JSONObject(text).optString("asOf").take(10) }.getOrNull(), bundledOnly.getValue("vaccines").day)
+    }
+
+    @Test
+    fun `datasetOrigins reports a lapsed stored copy as bundled and a thrown read too`() {
+        assertFalse(runBlocking { repo(stored(acceptedAt = now.minusSeconds(91L * 86400)), bundled = text).datasetOrigins() }.getValue("vaccines").downloaded)
+        assertFalse(runBlocking { repo(null, bundled = text, throwing = true).datasetOrigins() }.getValue("vaccines").downloaded)
+        assertNull(runBlocking { repo(null, bundled = null).datasetOrigins() }["vaccines"])
+    }
 }

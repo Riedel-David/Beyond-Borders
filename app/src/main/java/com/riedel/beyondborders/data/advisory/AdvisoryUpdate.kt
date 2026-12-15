@@ -158,6 +158,9 @@ internal fun runAdvisoryUpdate(
     }
 }
 
+/** The advisory data in use and whether it came from a downloaded copy rather than the bundled asset. */
+data class AdvisoryInUse(val data: AdvisoryData?, val downloaded: Boolean)
+
 /**
  * Parsed advisory data, bundled asset first and a downloaded copy when it is strictly newer.
  * A missing or unparsable asset is "no advisory data" ([current] is null), never a crash.
@@ -168,6 +171,7 @@ class AdvisoryRepository(
     private val now: () -> Instant = ::nowInstant,
 ) {
     private var cache: AdvisoryData? = null
+    private var cacheDownloaded = false
     private var loaded = false
     // Bumped by invalidate(); a load that began before it must not publish its stale result.
     private var generation = 0
@@ -178,18 +182,28 @@ class AdvisoryRepository(
     /** Changes on every [invalidate]; a screen holding data reloads when it does. */
     val dataVersion: StateFlow<Int> = _dataVersion.asStateFlow()
 
-    suspend fun current(): AdvisoryData? = withContext(Dispatchers.IO) {
-        var result: AdvisoryData? = null
+    suspend fun current(): AdvisoryData? = currentWithOrigin().data
+
+    /**
+     * The data in use together with whether it is a downloaded copy (strictly newer than the bundled asset), read
+     * in one pass and cached together, so the Data status screen cannot report a different copy than the one used.
+     */
+    suspend fun currentWithOrigin(): AdvisoryInUse = withContext(Dispatchers.IO) {
+        var result = AdvisoryInUse(null, false)
         var done = false
         while (!done) {
-            val startedAt = synchronized(lock) { if (loaded) { result = cache; done = true }; generation }
+            val startedAt = synchronized(lock) { if (loaded) { result = AdvisoryInUse(cache, cacheDownloaded); done = true }; generation }
             if (done) break
             val bundled = runCatching { bundledLoader()?.let { parseAdvisory(it.toString(Charsets.UTF_8)) } }.getOrNull()
             val stored = runCatching { store.read()?.let { parseAdvisory(it.toString(Charsets.UTF_8)) } }.getOrNull()
             val chosen = chooseAdvisory(bundled, stored, now())
+            val downloaded = chosen != null && chosen !== bundled
             // Invalidated while reading: what was read may predate the new file, so read again.
             synchronized(lock) {
-                if (generation == startedAt) { cache = chosen; loaded = true; result = chosen; done = true }
+                if (generation == startedAt) {
+                    cache = chosen; cacheDownloaded = downloaded; loaded = true
+                    result = AdvisoryInUse(chosen, downloaded); done = true
+                }
             }
         }
         result
