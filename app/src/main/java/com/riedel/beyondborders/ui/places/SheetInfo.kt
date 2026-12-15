@@ -184,6 +184,19 @@ internal fun currencyLabels(codes: List<String>, locale: Locale): List<String> =
         if (name.isNullOrBlank() || name == code) code else "$code \u00B7 $name"
     }
 
+/**
+ * The language of the stored holiday names, "German" for "de_DE", but only when it needs saying: the
+ * sheet is read in English or in the user's own language without a note. The list falls back to the
+ * holiday library's default language where English is unsupported, so a name can arrive in a tongue
+ * the reader does not speak. Null for a blank or unparseable tag.
+ */
+internal fun holidayLanguageNote(tag: String, locale: Locale): String? {
+    if (tag.isBlank()) return null
+    val lang = Locale.forLanguageTag(tag.replace('_', '-'))
+    if (lang.language.isBlank() || lang.language == "en" || lang.language == locale.language) return null
+    return lang.getDisplayLanguage(locale).takeIf { it.isNotBlank() }
+}
+
 /** "3 Apr 2026" in the user's locale; a date that does not exist (a Feb 29 in a common year) is null and skipped. */
 internal fun formatHoliday(h: Holiday, year: Int, locale: Locale): String? = runCatching {
     val md = MonthDay.parse("--" + h.monthDay)

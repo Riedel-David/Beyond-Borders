@@ -32,19 +32,25 @@ class GateTests(unittest.TestCase):
         self.assertEqual(len(r), 1)
         self.assertTrue(r[0].startswith("WARNING: gate: plugs changed or removed"))
 
-    def test_six_countries_changing_driving_side_hold_but_five_do_not(self):
-        base = {c: "right" for c in "ABCDEF"}
-        flip = lambda n: {c: ("left" if i < n else "right") for i, c in enumerate("ABCDEF")}  # noqa: E731
-        self.assertEqual(gate.check(doc(driving=base), doc(driving=flip(5))), [])
-        r = gate.check(doc(driving=base), doc(driving=flip(6)))
+    def test_a_flipped_driving_side_holds_like_a_plug(self):
+        r = gate.check(doc(driving={"GB": "left"}), doc(driving={"GB": "right"}))
         self.assertEqual(len(r), 1)
-        self.assertIn("6 countries", r[0])
+        self.assertTrue(r[0].startswith("WARNING: gate: driving changed or removed"))
 
-    def test_coverage_dropping_by_four_holds_and_by_three_does_not(self):
+    def test_a_driving_side_where_there_was_none_passes(self):
+        self.assertEqual(gate.check(doc(driving={"GB": "left"}), doc(driving={"GB": "left", "IE": "left"})), [])
+
+    def test_six_countries_changing_plugs_hold_on_the_count_too(self):
+        base = {c: ["C"] for c in "ABCDEF"}
+        r = gate.check(doc(plugs=base), doc(plugs={c: ["F"] for c in "ABCDEF"}))
+        self.assertTrue(any("6 countries" in l for l in r))
+
+    def test_coverage_dropping_by_four_adds_a_coverage_finding(self):
         base = {c: "right" for c in "ABCDEFG"}
-        self.assertEqual(gate.check(doc(driving=base), doc(driving={c: "right" for c in "ABCD"})), [])
         r = gate.check(doc(driving=base), doc(driving={c: "right" for c in "ABC"}))
         self.assertTrue(any("coverage dropped by 4" in l for l in r))
+        r = gate.check(doc(driving=base), doc(driving={c: "right" for c in "ABCD"}))
+        self.assertFalse(any("coverage dropped" in l for l in r))
 
     def test_changes_to_other_sources_do_not_count(self):
         old, new = doc(plugs={"DE": ["C"]}), doc(plugs={"DE": ["C"]})

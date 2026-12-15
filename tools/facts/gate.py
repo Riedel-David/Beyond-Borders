@@ -5,14 +5,14 @@ so a run is compared with the previously published file. Findings come back as "
 the format tools/ci/auto_merge_hold.py already parses from a build log. Any finding means: write the file,
 exit 3 and leave a hold marker, so the data PR opens but is not armed for auto-merge.
 
-  - any change or removal of a plug value (an addition where there was none passes)
+  - any change or removal of a plug or driving-side value (an addition where there was none passes)
   - more than MAX_COUNTRIES_CHANGED countries with a changed or removed Wikidata value in one run
   - a field whose coverage drops by more than MAX_COVERAGE_DROP
   - no previous file at all (the first publication is always reviewed)
 """
 
 WIKIDATA_FIELDS = ("plugs", "driving")
-SAFETY_FIELDS = ("plugs",)
+SAFETY_FIELDS = ("plugs", "driving")
 MAX_COUNTRIES_CHANGED = 5
 MAX_COVERAGE_DROP = 3
 

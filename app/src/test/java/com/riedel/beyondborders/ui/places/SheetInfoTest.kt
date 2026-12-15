@@ -184,6 +184,15 @@ class SheetInfoTest {
     }
 
     @Test
+    fun `the holiday language is named only when it is neither English nor the reader's own`() {
+        assertNull(holidayLanguageNote("en_US", Locale.GERMAN))
+        assertNull(holidayLanguageNote("de_DE", Locale.GERMAN))
+        assertNull(holidayLanguageNote("", Locale.US))
+        assertEquals("German", holidayLanguageNote("de_DE", Locale.US))
+        assertEquals("Spanisch", holidayLanguageNote("es", Locale.GERMAN))
+    }
+
+    @Test
     fun `holiday dates are localised and an impossible date is skipped`() {
         assertEquals("Jan 1, 2026", formatHoliday(Holiday("01-01", "x"), 2026, Locale.US))
         assertNull(formatHoliday(Holiday("02-29", "x"), 2026, Locale.US))

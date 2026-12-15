@@ -45,6 +45,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -79,6 +80,7 @@ import com.riedel.beyondborders.ui.places.WeatherInfo
 import com.riedel.beyondborders.ui.places.barFractions
 import com.riedel.beyondborders.ui.places.celsiusTenths
 import com.riedel.beyondborders.ui.places.formatHoliday
+import com.riedel.beyondborders.ui.places.holidayLanguageNote
 import com.riedel.beyondborders.ui.places.holidayCountFor
 import com.riedel.beyondborders.ui.places.localTimeText
 import com.riedel.beyondborders.ui.places.millisToNextMinute
@@ -359,11 +361,14 @@ internal fun PlugsBlock(plugs: List<String>, hint: PlugHint?) {
 /** The small red "!" on a destination plug type the home plugs do not cover; the meaning travels in the TalkBack text, so this draws no semantics. */
 @Composable
 private fun PlugFlag(modifier: Modifier) {
+    // The glyph is sized from dp, not sp: the badge is a fixed 16 dp, so a system font scale that
+    // enlarged the "!" would clip it. The theme's error pair reads on the dark sheet and the light ones.
+    val glyph = with(LocalDensity.current) { 11.dp.toSp() }
     Box(
-        modifier.size(14.dp).background(Color(0xFFD32F2F), CircleShape),
+        modifier.size(16.dp).background(MaterialTheme.colorScheme.error, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
-        Text("!", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold, lineHeight = 10.sp)
+        Text("!", color = MaterialTheme.colorScheme.onError, fontSize = glyph, fontWeight = FontWeight.Bold, lineHeight = glyph)
     }
 }
 
@@ -454,6 +459,13 @@ internal fun HolidaysBlock(info: HolidaysInfo, code: String) {
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.primary,
                 )
+                holidayLanguageNote(info.langTag, locale)?.let {
+                    Text(
+                        stringResource(R.string.sheet_holidays_lang, it),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
             Icon(
                 Icons.Default.KeyboardArrowDown,
