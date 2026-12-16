@@ -162,14 +162,37 @@ internal fun LicencesDialog(onDismiss: () -> Unit) {
     notice?.let { NoticeTextDialog(it) { notice = null } }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.settings_licences_title)) },
+        title = { Text(stringResource(R.string.settings_about_all_title)) },
         text = {
             SelectionContainer {
                 Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                    // The disclaimer and the map text lead, each under its old row title.
+                    Text(
+                        stringResource(R.string.settings_about_data_title),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    Text(
+                        stringResource(R.string.settings_about_disclaimer),
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                    Text(
+                        stringResource(R.string.settings_about_map_title),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(top = 24.dp),
+                    )
+                    Text(
+                        stringResource(R.string.settings_about_map),
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
                     Text(
                         stringResource(R.string.settings_sources_heading),
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(top = 24.dp),
                     )
                     SOURCE_ENTRIES.forEach { entry ->
                         // The three governments sit under one "Travel advisories" heading.

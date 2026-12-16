@@ -142,18 +142,17 @@
     <string name="settings_about_title">Info</string>
     <string name="settings_about_version">BeyondBorders %1$s</string>
     <string name="settings_about_open_source">Open Source (GPL-3.0)</string>
+    <string name="settings_about_all_title">Über die Daten und Lizenzen</string>
     <string name="settings_about_data_title">Über die Daten</string>
     <string name="settings_about_disclaimer">Eine unabhängige App, weder mit einer Regierung verbunden noch in deren Auftrag. Die Visumantworten gelten pro Reisepass, nur für Staatsangehörige: Aufenthaltstitel und Familienangehörigen-Regeln der EU/des Schengen-Raums sind nicht abgedeckt. Die Visumdaten sind aus Wikipedia übernommen und bearbeitet (CC BY-SA 4.0), die Reisehinweise stammen von den Regierungen der USA, Großbritanniens und Deutschlands. Beides ist in der App enthalten und wird, sofern nicht abgeschaltet, wöchentlich in einem nicht getakteten Netz von GitHub Pages aktualisiert; Visumdateien werden per Signatur geprüft, Reisehinweise nur auf Format und Datum. Die Daten sind eine Momentaufnahme und können veraltet sein: Einreisebestimmungen vor der Reise bei der offiziellen Regierungsquelle bestätigen.</string>
     <string name="settings_about_map_title">Kartendaten</string>
     <string name="settings_about_map">Grenzen von Natural Earth (gemeinfrei), gezeichnet mit MapLibre. Die Karte ist eingebaut und funktioniert offline.</string>
     <string name="settings_about_backup_title">Sicherungen</string>
     <string name="settings_about_backup">Die automatische Android-Sicherung überträgt einen Schnappschuss der markierten Orte in das Google-Konto – das System erstellt diese Kopie, die App lädt selbst nie etwas hoch. Ein neu installiertes oder neues Handy startet leer: Es wird nichts zurückgespielt, bis „Wiederherstellen“ getippt wird. Datenbank, Reisepässe, Einstellungen und eine installationsspezifische ID bleiben komplett außerhalb der Sicherung. In den Android-Sicherungseinstellungen lässt sie sich abschalten.</string>
-    <string name="settings_licences_button">Datenquellen und Lizenzen</string>
 
     <!-- Licences dialog -->
     <string name="settings_report_problem">Problem melden</string>
     <string name="settings_privacy_policy">Datenschutzerklärung</string>
-    <string name="settings_licences_title">Datenquellen und Lizenzen</string>
     <string name="settings_licences_close">Schließen</string>
     <string name="settings_licence_app">Beyond Borders</string>
     <string name="settings_licence_map">Karte</string>
