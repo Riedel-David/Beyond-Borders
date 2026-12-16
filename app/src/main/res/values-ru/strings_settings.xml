@@ -155,12 +155,10 @@
     <string name="settings_about_map">Границы из Natural Earth (общественное достояние), отрисовка — MapLibre. Карта встроена в приложение и работает офлайн.</string>
     <string name="settings_about_backup_title">Резервные копии</string>
     <string name="settings_about_backup">Собственное автоматическое резервное копирование Android переносит снимок отмеченных тобой мест в аккаунт Google — копию создаёт система, само приложение ничего не загружает. Переустановленное приложение или новый телефон начинают с пустых данных: ничего не возвращается, пока ты не нажмёшь «Восстановить». База данных, паспорта, настройки и идентификатор установки в резервную копию не попадают вовсе. Если не хочешь этого, отключи копирование в настройках Android.</string>
-    <string name="settings_licences_button">Источники данных и лицензии</string>
 
     <!-- Licences dialog -->
     <string name="settings_report_problem">Сообщить о проблеме</string>
     <string name="settings_privacy_policy">Политика конфиденциальности</string>
-    <string name="settings_licences_title">Источники данных и лицензии</string>
     <string name="settings_licences_close">Закрыть</string>
     <string name="settings_licence_app">Beyond Borders</string>
     <string name="settings_licence_map">Карта</string>

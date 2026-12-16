@@ -149,12 +149,10 @@
     <string name="settings_about_map">Grenzen von Natural Earth (gemeinfrei), gezeichnet mit MapLibre. Die Karte ist eingebaut und funktioniert offline.</string>
     <string name="settings_about_backup_title">Sicherungen</string>
     <string name="settings_about_backup">Die automatische Android-Sicherung überträgt einen Schnappschuss der markierten Orte in das Google-Konto – das System erstellt diese Kopie, die App lädt selbst nie etwas hoch. Ein neu installiertes oder neues Handy startet leer: Es wird nichts zurückgespielt, bis „Wiederherstellen“ getippt wird. Datenbank, Reisepässe, Einstellungen und eine installationsspezifische ID bleiben komplett außerhalb der Sicherung. In den Android-Sicherungseinstellungen lässt sie sich abschalten.</string>
-    <string name="settings_licences_button">Datenquellen und Lizenzen</string>
 
     <!-- Licences dialog -->
     <string name="settings_report_problem">Problem melden</string>
     <string name="settings_privacy_policy">Datenschutzerklärung</string>
-    <string name="settings_licences_title">Datenquellen und Lizenzen</string>
     <string name="settings_licences_close">Schließen</string>
     <string name="settings_licence_app">Beyond Borders</string>
     <string name="settings_licence_map">Karte</string>

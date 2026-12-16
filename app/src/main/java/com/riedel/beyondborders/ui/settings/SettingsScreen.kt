@@ -619,6 +619,7 @@ fun SettingsScreen(
             NavRow(
                 title = stringResource(R.string.settings_about_backup_title),
                 onClick = { showBackupInfo = true },
+                modifier = Modifier.padding(top = 8.dp),
             )
             if (showBackupInfo) {
                 InfoDialog(
