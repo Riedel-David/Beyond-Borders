@@ -8,11 +8,12 @@ from. SHA-256 and byte size were computed from the files in the repo (`shasum -a
 "source" is what the generator scripts in `tools/` say they were built from.
 
 The `glyphs/` directory is covered in its own section below; the full third-party
-licence texts are in `THIRD_PARTY_NOTICES.md`. `licenses/` holds three files: `Inter-OFL.txt`
-(see the app font section), `maplibre-gl-android-LICENSE.txt` (provenance in its own header) and
-`THIRD_PARTY_NOTICES.txt`, a verbatim copy of `THIRD_PARTY_NOTICES.md` (11056 bytes, sha256
-`06deeef873d3c98ce58de94ddce9460e48467dd7005ace4b009f88a3987f3156`); regenerate it with `cp` whenever the
-`.md` changes. Nothing in the app code reads it.
+licence texts are in `THIRD_PARTY_NOTICES.md`. `licenses/` holds `Inter-OFL.txt`
+(see the app font section), `maplibre-gl-android-LICENSE.txt` (provenance in its own header),
+`UNICODE_LICENSE.txt` (Unicode License v3, for the CLDR data) and
+`THIRD_PARTY_NOTICES.txt`, a verbatim copy of `THIRD_PARTY_NOTICES.md` (11009 bytes, sha256
+`9333fac130c7173b5a20dbb054578dda6d1c5bf962e314b88992030ff1ae8162`); regenerate it with `cp` whenever the
+`.md` changes (`ThirdPartyNoticesTest` fails when they differ). The licences dialog in Settings reads the `.txt` and `UNICODE_LICENSE.txt`.
 
 ## Map geometry — `tools/geo/build_geo.py`
 

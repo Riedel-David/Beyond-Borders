@@ -1,5 +1,6 @@
 package com.riedel.beyondborders.data.visa.update
 
+import com.riedel.beyondborders.data.runCatchingUnlessStale
 import com.riedel.beyondborders.data.visa.VisaRegistry
 import java.io.IOException
 import java.security.MessageDigest
@@ -58,6 +59,9 @@ interface VisaStore {
     fun read(code: String): ByteArray?
     fun write(code: String, bytes: ByteArray)
     fun delete(code: String)
+
+    /** Removes every downloaded file. Only "Delete everything" calls this; see [FileVisaStore]. */
+    fun clear() { codes().forEach(::delete) }
 }
 
 data class UpdateResult(
@@ -128,7 +132,7 @@ internal fun runUpdate(
 
     val deleted = ArrayList<String>()
     for (code in plan.delete) {
-        runCatching { store.delete(code); deleted += code }
+        runCatchingUnlessStale { store.delete(code); deleted += code }
     }
 
     val applied = ArrayList<String>()
@@ -141,7 +145,7 @@ internal fun runUpdate(
             val inUse = newestInUse(storedAsOf[code], bundledAsOf(code), now)
             if (verifyDownload(bytes, entry, code, inUse, now) != null) continue
             // A disk error here is ours, not the network's: skip the passport, no retry.
-            if (runCatching { store.write(code, bytes) }.isFailure) continue
+            if (runCatchingUnlessStale { store.write(code, bytes) }.isFailure) continue
             applied += code
             if (appliedAsOf == null || entry.asOf > appliedAsOf) appliedAsOf = entry.asOf
         } catch (e: IOException) {
@@ -313,9 +317,10 @@ internal fun preferStored(bundled: VisaRegistry, today: () -> String = ::todayUt
     bundled
 }
 
-/** What a non-200 answer means: 404 is "not published", other non-retryable 4xx a rejection, the rest worth retrying. */
+/** What a non-200 answer means: 404 is "not published", a redirect or other non-retryable 4xx a rejection, the rest worth retrying. */
 internal fun failureForStatus(status: Int): Exception = when {
     status == 404 -> VisaFetchNotFound("HTTP 404")
+    status in 300..399 -> VisaFetchRejected("HTTP $status (redirects are not followed)")
     status in 400..499 && !isRetryableStatus(status) -> VisaFetchRejected("HTTP $status")
     else -> IOException("HTTP $status")
 }

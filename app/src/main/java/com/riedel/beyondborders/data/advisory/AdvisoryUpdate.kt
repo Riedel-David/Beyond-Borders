@@ -12,6 +12,9 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.riedel.beyondborders.BeyondBordersApp
 import com.riedel.beyondborders.BuildConfig
+import com.riedel.beyondborders.data.ResetGuard
+import com.riedel.beyondborders.data.StaleRunException
+import com.riedel.beyondborders.data.runCatchingUnlessStale
 import com.riedel.beyondborders.data.info.update.DATASETS_MANIFEST_FILE
 import com.riedel.beyondborders.data.info.update.DATASETS_SIGNATURE_FILE
 import com.riedel.beyondborders.data.info.update.MAX_DATASETS_MANIFEST_BYTES
@@ -48,6 +51,9 @@ import kotlinx.coroutines.withContext
 interface AdvisoryStore {
     fun read(): ByteArray?
     fun write(bytes: ByteArray)
+
+    /** Removes the downloaded copy so the bundled one is all that is left; only "Delete everything" calls it. A store with nothing to delete keeps this no-op. */
+    fun clear() {}
 }
 
 /**
@@ -73,6 +79,11 @@ class FileAdvisoryStore(private val dir: File) : AdvisoryStore {
         } finally {
             tmp.delete()
         }
+    } }
+
+    override fun clear() { synchronized(lock) {
+        File(dir, ADVISORY_FILE).delete()
+        dir.listFiles { f -> f.name.startsWith("advisory-") && f.name.endsWith(".tmp") }?.forEach { it.delete() }
     } }
 
     companion object {
@@ -151,7 +162,7 @@ internal fun runAdvisoryUpdate(
     val inUse = chooseAdvisory(runCatching(bundled).getOrNull(), stored, t)
     val inUseSources = inUse?.let(::advisorySourceCounts) ?: emptyMap()
     return when (verifyAdvisory(bytes, inUse?.generatedAt, t, inUse?.countries?.size ?: 0, minCountries, inUseSources)) {
-        null -> if (runCatching { store.write(bytes) }.isSuccess) AdvisoryOutcome.UPDATED else AdvisoryOutcome.REJECTED
+        null -> if (runCatchingUnlessStale { store.write(bytes) }.isSuccess) AdvisoryOutcome.UPDATED else AdvisoryOutcome.REJECTED
         AdvisoryRejection.NOT_NEWER -> AdvisoryOutcome.UP_TO_DATE
         AdvisoryRejection.NEWER_FORMAT -> AdvisoryOutcome.NEEDS_NEWER_APP
         else -> AdvisoryOutcome.REJECTED
@@ -226,14 +237,27 @@ internal fun readBundledAdvisory(assets: AssetManager): ByteArray? =
 
 suspend fun performAdvisoryUpdate(app: BeyondBordersApp, attempt: Int = 0): AdvisoryOutcome = withContext(Dispatchers.IO) {
     val container = app.container
-    val outcome = runAdvisoryUpdate(
+    val guard = container.resetGuard
+    val startedAt = guard.current()
+    val outcome = try { runAdvisoryUpdate(
         fetcher = HttpVisaFetcher(),
-        store = container.advisoryStore,
+        store = GuardedAdvisoryStore(container.advisoryStore, guard, startedAt),
         bundled = { runCatching { readBundledAdvisory(app.assets)?.toString(Charsets.UTF_8)?.let(::parseAdvisory) }.getOrNull() },
         attempt = attempt,
-    )
+    ) } catch (e: StaleRunException) {
+        // A reset overtook this run: nothing was written, and nothing is worth retrying.
+        return@withContext AdvisoryOutcome.UP_TO_DATE
+    }
     if (outcome == AdvisoryOutcome.UPDATED) container.advisory.invalidate()
     outcome
+}
+
+internal class GuardedAdvisoryStore(private val inner: AdvisoryStore, private val guard: ResetGuard, private val startedAt: Int) : AdvisoryStore {
+    override fun read() = inner.read()
+    override fun write(bytes: ByteArray) {
+        if (!guard.ifCurrent(startedAt) { inner.write(bytes) }) throw StaleRunException()
+    }
+    override fun clear() = inner.clear()
 }
 
 class AdvisoryUpdateWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
@@ -284,7 +308,7 @@ class WorkManagerAdvisoryScheduling(context: Context) : AdvisoryScheduling {
         AdvisoryOutcome.REJECTED
     }
 
-    private companion object {
+    companion object {
         const val PERIODIC_NAME = "advisory-update-periodic"
     }
 }

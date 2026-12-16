@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- WIDE's idea for a box too short for it: HyperOS places a "3x2" as about 193x132 dp,
+<!-- WIDE's idea for a box too short for it: some launchers place a "3x2" as about 193x132 dp,
      where WIDE's stacked tiles need 186. Each tile is one line (value, then label) instead
      of two, the wordmark and the progress bar go, and the padding drops to 12 dp. The tile
      column is 96 dp because "PLACES BEEN" is the longest label, and the tile labels

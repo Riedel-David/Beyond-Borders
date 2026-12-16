@@ -105,6 +105,7 @@ fun SettingsScreen(
             advisoryUpdates = container.advisoryUpdates,
             advisory = container.advisory,
             clearDatasets = container::clearDownloadedDatasets,
+            beginReset = container::beginReset,
         ),
     )
 

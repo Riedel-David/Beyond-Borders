@@ -12,6 +12,8 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.riedel.beyondborders.AppContainer
 import com.riedel.beyondborders.BeyondBordersApp
+import com.riedel.beyondborders.data.ResetGuard
+import com.riedel.beyondborders.data.StaleRunException
 import com.riedel.beyondborders.data.visa.VisaRegistry
 import java.io.File
 import java.io.IOException
@@ -29,8 +31,9 @@ import kotlinx.coroutines.withContext
  *
  * noBackupFilesDir, not filesDir: Auto Backup would otherwise carry these onto a fresh
  * install, where they would outrank a newer bundled asset. The directory is outside both
- * backup rule files' scope by definition, so no exclusion is needed there. These are
- * reference data, so "Delete everything" leaves them alone.
+ * backup rule files' scope by definition, so no exclusion is needed there. The file names
+ * reveal which passports were requested, so "Delete everything" removes them ([clear]); nothing
+ * else may call it, since an empty directory is also what a fresh install looks like.
  */
 class FileVisaStore(private val dir: File) : VisaStore {
     // Two workers (periodic and Check now) can overlap; one lock per store, and the
@@ -62,6 +65,12 @@ class FileVisaStore(private val dir: File) : VisaStore {
         synchronized(lock) { File(dir, "$code.json").delete() }
     }
 
+    override fun clear() {
+        synchronized(lock) {
+            if (dir.exists() && !dir.deleteRecursively()) throw IOException("could not delete downloaded visa files")
+        }
+    }
+
     companion object {
         fun forContext(context: Context) = FileVisaStore(File(context.noBackupFilesDir, "visa"))
     }
@@ -77,12 +86,14 @@ class HttpVisaFetcher(private val baseUrl: String = UPDATE_BASE_URL) : VisaFetch
             conn.connectTimeout = NETWORK_TIMEOUT_MS
             conn.readTimeout = NETWORK_TIMEOUT_MS
             conn.useCaches = false
+            // A redirect is a failure, not a detour: the data lives on one known host, and following
+            // a 3xx would let that host (or a hijacked path) send the app anywhere over https.
+            conn.instanceFollowRedirects = false
             // The platform default names the device model and Android build; send nothing of that.
             conn.setRequestProperty("User-Agent", "BeyondBorders")
             val status = conn.responseCode
             // Most 4xx will not fix themselves on a retry; 408, 429, timeouts and 5xx might.
             if (status != HttpURLConnection.HTTP_OK) throw failureForStatus(status)
-            if (!isHttps(conn.url.toString())) throw VisaFetchRejected("redirected off https")
             if (conn.contentLengthLong > maxBytes) throw VisaFetchRejected("too large")
             conn.inputStream.use { input ->
                 val out = java.io.ByteArrayOutputStream()
@@ -108,18 +119,36 @@ class HttpVisaFetcher(private val baseUrl: String = UPDATE_BASE_URL) : VisaFetch
  */
 suspend fun performVisaUpdate(container: AppContainer, assets: AssetManager): UpdateResult = withContext(Dispatchers.IO) {
     val settings = container.settings
+    val guard = container.resetGuard
+    val startedAt = guard.current()
     // The partner's passport too: a pair answer is only as fresh as the older of its two files.
     val wanted = setOfNotNull(settings.nationality.value, settings.secondNationality.value, settings.partnerNationality.value)
-    val result = runUpdate(
+    val result = try { runUpdate(
         fetcher = HttpVisaFetcher(),
-        store = container.visaStore,
+        store = GuardedVisaStore(container.visaStore, guard, startedAt),
         wanted = wanted,
         bundledAsOf = { code -> runCatching { VisaRegistry.load(assets, code).asOf }.getOrNull() },
         highestSeen = settings::visaHighestGeneratedAt,
-        recordHighest = settings::setVisaHighestGeneratedAt,
-    )
+        recordHighest = { v -> guard.ifCurrent(startedAt) { settings.setVisaHighestGeneratedAt(v) } },
+    ) } catch (e: StaleRunException) {
+        // A reset overtook this run: nothing was written, and nothing is worth retrying.
+        return@withContext UpdateResult()
+    }
     if (result.changed) container.visa.invalidate()
     result
+}
+
+/** Writes and deletes only while no "Delete everything" has happened since the run began; see [ResetGuard]. */
+internal class GuardedVisaStore(private val inner: VisaStore, private val guard: ResetGuard, private val startedAt: Int) : VisaStore {
+    override fun codes() = inner.codes()
+    override fun read(code: String) = inner.read(code)
+    override fun write(code: String, bytes: ByteArray) {
+        if (!guard.ifCurrent(startedAt) { inner.write(code, bytes) }) throw StaleRunException()
+    }
+    override fun delete(code: String) {
+        if (!guard.ifCurrent(startedAt) { inner.delete(code) }) throw StaleRunException()
+    }
+    override fun clear() = inner.clear()
 }
 
 class VisaUpdateWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
@@ -174,7 +203,7 @@ class WorkManagerVisaScheduling(context: Context) : VisaUpdateScheduling {
         VisaCheckOutcome.Unavailable
     }
 
-    private companion object {
+    companion object {
         const val PERIODIC_NAME = "visa-update-periodic"
     }
 }

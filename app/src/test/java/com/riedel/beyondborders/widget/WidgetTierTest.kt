@@ -82,8 +82,8 @@ class WidgetTierTest {
     }
 
     @Test
-    fun `a real HyperOS 3x2 is STRIP, which the tile layouts are too tall for`() {
-        // Measured from the options bundle on a Xiaomi 22101316UG: the two placed widgets
+    fun `a real 3x2 on a high-density phone is STRIP, which the tile layouts are too tall for`() {
+        // Measured from the options bundle on a phone at 3.0 density: the two placed widgets
         // report 193x132 and 209x148 dp. STRIP's layout measures 111 dp tall.
         assertEquals(WidgetTier.STRIP, widgetTier(193, 132))
         assertEquals(WidgetTier.STRIP, widgetTier(209, 148))
@@ -129,7 +129,7 @@ class WidgetTierTest {
     private fun tierOf(w: Int, h: Int) = widgetSizeDp(w, h).let { widgetTier(it.first, it.second) }
 
     @Test
-    fun `the preview starts at STRIP for a Xiaomi 3x2`() {
+    fun `the preview starts at STRIP for a 3x2 on a high-density phone`() {
         assertEquals(WidgetTier.STRIP, tierOf(193, 132))
         assertEquals(WidgetTier.STRIP, tierOf(209, 148))
     }

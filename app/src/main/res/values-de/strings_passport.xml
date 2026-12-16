@@ -45,8 +45,6 @@
     <string name="stats_least_covered">Am wenigsten abgedeckt</string>
     <string name="stats_next_up">Als Nächstes</string>
     <string name="stats_show_all_groupings">Alle Gruppen zeigen</string>
-    <string name="stats_collapse">Einklappen</string>
-    <string name="stats_expand">Ausklappen</string>
     <string name="stats_bar_details">Details zu %1$s anzeigen</string>
     <string name="stats_dialog_been">Besucht (%1$d)</string>
     <string name="stats_dialog_missing">Noch offen (%1$d)</string>

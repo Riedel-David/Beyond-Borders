@@ -6,6 +6,7 @@ import com.riedel.beyondborders.data.backup.BackupExport
 import com.riedel.beyondborders.data.backup.CloudSnapshot
 import com.riedel.beyondborders.data.backup.mayReplaceSnapshot
 import com.riedel.beyondborders.data.backup.shouldStageSnapshot
+import com.riedel.beyondborders.data.ResetGuard
 import com.riedel.beyondborders.data.db.BeyondBordersDatabase
 import com.riedel.beyondborders.data.db.DatabaseHealth
 import com.riedel.beyondborders.data.db.DatabaseRecovery
@@ -103,12 +104,12 @@ class AppContainer(context: Context) {
         )
     }
 
-    /** Downloaded visa files; see [FileVisaStore] for why they sit in noBackupFilesDir. */
+    /** Downloaded visa files; see [FileVisaStore] for why they sit in noBackupFilesDir. "Delete everything" removes them. */
     val visaStore: VisaStore by lazy { FileVisaStore.forContext(appContext) }
 
     /**
-     * Downloaded reference data (climate, facts, entry links, vaccines); see [FileDatasetStore]. Unlike the
-     * visa files, "Delete everything" removes these.
+     * Downloaded reference data (climate, facts, entry links, vaccines); see [FileDatasetStore].
+     * "Delete everything" removes these, like the visa files.
      */
     internal val datasetStore: FileDatasetStore by lazy { FileDatasetStore.forContext(appContext) }
 
@@ -120,13 +121,37 @@ class AppContainer(context: Context) {
     }
 
     /**
-     * What "Delete everything" calls, and nothing else does: the downloaded files and the parsed copies. The
+     * What "Delete everything" calls, and nothing else does: the downloaded dataset and visa files (the visa
+     * names reveal which passports were requested) and the parsed copies. The
      * accepted-manifest mark is a settings key outside KEPT_KEYS, so resetAll() has already cleared it. No read
      * path calls this: an empty or unreadable store is also what a fresh install looks like.
      */
     fun clearDownloadedDatasets() {
+        // A run that began after [beginReset] but before this wipe must not write into the emptied stores either.
+        resetGuard.bump()
         datasetStore.clear()
+        visaStore.clear()
+        visa.invalidate()
         CountryInfoRepository.shared(appContext).invalidate()
+        advisoryStore.clear()
+        advisory.invalidate()
+        // The periodic jobs were cancelled by [beginReset]; the on/off switch survives the reset, so honour it again.
+        runCatching { visaUpdates.sync(settings.visaAutoUpdate.value) }
+        runCatching { advisoryUpdates.sync(settings.visaAutoUpdate.value) }
+    }
+
+    /** Stale-run guard for the three updaters; bumped only by [beginReset], never by a read that finds nothing. */
+    val resetGuard = ResetGuard()
+
+    /**
+     * First step of "Delete everything", before anything is wiped: a run that started earlier can no longer
+     * write (the generation moves on), and the weekly jobs are cancelled so none starts mid-wipe.
+     * [clearDownloadedDatasets] re-enqueues them at the end.
+     */
+    fun beginReset() {
+        resetGuard.bump()
+        val wm = androidx.work.WorkManager.getInstance(appContext)
+        UPDATE_WORK_NAMES.forEach { wm.cancelUniqueWork(it) }
     }
 
     /** Downloaded travel advisories; independent of the visa files, see AdvisoryUpdate.kt. */
@@ -192,3 +217,10 @@ class AppContainer(context: Context) {
         }
     }
 }
+
+/** The unique periodic work of the three updaters, cancelled by [AppContainer.beginReset]; referenced, not retyped, so a rename cannot make the cancel a no-op. */
+internal val UPDATE_WORK_NAMES = listOf(
+    WorkManagerVisaScheduling.PERIODIC_NAME,
+    WorkManagerDatasetScheduling.PERIODIC_NAME,
+    WorkManagerAdvisoryScheduling.PERIODIC_NAME,
+)

@@ -51,7 +51,6 @@
     <string name="settings_dual_hint">Показывается паспорт с более простым ответом.</string>
     <string name="settings_remove_second_passport">Убрать второй паспорт</string>
 
-    <string name="settings_haptics_title">Вибрация</string>
     <string name="settings_haptics_toggle">Вибрировать при отметке</string>
 
     <string name="settings_colours_title">Цвета карты</string>
