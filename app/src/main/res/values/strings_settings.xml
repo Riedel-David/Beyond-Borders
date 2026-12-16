@@ -140,6 +140,7 @@
     <string name="settings_about_title">About</string>
     <string name="settings_about_version">BeyondBorders %1$s</string>
     <string name="settings_about_open_source">Open source (GPL-3.0)</string>
+    <string name="settings_about_all_title">About the data and licences</string>
     <string name="settings_about_data_title">About the data</string>
     <string name="settings_about_disclaimer">An independent app, not affiliated with or representing any government. Visa answers are per passport, for citizens only: residence permits and EU/Schengen family-member rules are not covered. Visa data is adapted from Wikipedia (CC BY-SA 4.0); travel advisories come from the US, UK and German governments. Both are bundled and, unless you switch it off, refreshed weekly from GitHub Pages on an unmetered connection; visa files are signature-checked, advisories only checked for format and date. The data is a snapshot and can be out of date: confirm entry rules with the official government source before you travel.</string>
     <string name="settings_about_map_title">Map data</string>

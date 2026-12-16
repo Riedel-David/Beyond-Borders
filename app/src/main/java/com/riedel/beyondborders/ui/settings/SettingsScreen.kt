@@ -615,6 +615,18 @@ fun SettingsScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 4.dp),
             )
+            var showBackupInfo by remember { mutableStateOf(false) }
+            NavRow(
+                title = stringResource(R.string.settings_about_backup_title),
+                onClick = { showBackupInfo = true },
+            )
+            if (showBackupInfo) {
+                InfoDialog(
+                    title = stringResource(R.string.settings_about_backup_title),
+                    body = stringResource(R.string.settings_about_backup),
+                    onDismiss = { showBackupInfo = false },
+                )
+            }
 
             if (snapshotAvailable) {
                 OutlinedButton(
@@ -723,34 +735,16 @@ fun SettingsScreen(
             )
             // Pulled left by the button's 12dp content padding so the text lines up with the rows below.
             RepoLink(Modifier.offset(x = (-12).dp))
-            var showDataInfo by remember { mutableStateOf(false) }
-            var showMapInfo by remember { mutableStateOf(false) }
-            var showBackupInfo by remember { mutableStateOf(false) }
             var showLicences by remember { mutableStateOf(false) }
             var showDataStatus by remember { mutableStateOf(false) }
             NavRow(
-                title = stringResource(R.string.settings_about_data_title),
-                onClick = { showDataInfo = true },
-            )
-            HorizontalDivider()
-            NavRow(
-                title = stringResource(R.string.settings_about_map_title),
-                onClick = { showMapInfo = true },
+                title = stringResource(R.string.settings_about_all_title),
+                onClick = { showLicences = true },
             )
             HorizontalDivider()
             NavRow(
                 title = stringResource(R.string.data_status_title),
                 onClick = { showDataStatus = true },
-            )
-            HorizontalDivider()
-            NavRow(
-                title = stringResource(R.string.settings_licences_button),
-                onClick = { showLicences = true },
-            )
-            HorizontalDivider()
-            NavRow(
-                title = stringResource(R.string.settings_about_backup_title),
-                onClick = { showBackupInfo = true },
             )
             HorizontalDivider()
             ReportProblemLink()
@@ -762,27 +756,6 @@ fun SettingsScreen(
                 title = stringResource(R.string.settings_rate_play),
                 onClick = { openPlayStorePage(playContext) },
             )
-            if (showDataInfo) {
-                InfoDialog(
-                    title = stringResource(R.string.settings_about_data_title),
-                    body = stringResource(R.string.settings_about_disclaimer),
-                    onDismiss = { showDataInfo = false },
-                )
-            }
-            if (showMapInfo) {
-                InfoDialog(
-                    title = stringResource(R.string.settings_about_map_title),
-                    body = stringResource(R.string.settings_about_map),
-                    onDismiss = { showMapInfo = false },
-                )
-            }
-            if (showBackupInfo) {
-                InfoDialog(
-                    title = stringResource(R.string.settings_about_backup_title),
-                    body = stringResource(R.string.settings_about_backup),
-                    onDismiss = { showBackupInfo = false },
-                )
-            }
             if (showLicences) LicencesDialog(onDismiss = { showLicences = false })
             if (showDataStatus) DataStatusDialog(container, onDismiss = { showDataStatus = false })
         }

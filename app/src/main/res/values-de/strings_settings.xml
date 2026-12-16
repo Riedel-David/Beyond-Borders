@@ -142,6 +142,7 @@
     <string name="settings_about_title">Info</string>
     <string name="settings_about_version">BeyondBorders %1$s</string>
     <string name="settings_about_open_source">Open Source (GPL-3.0)</string>
+    <string name="settings_about_all_title">Über die Daten und Lizenzen</string>
     <string name="settings_about_data_title">Über die Daten</string>
     <string name="settings_about_disclaimer">Eine unabhängige App, weder mit einer Regierung verbunden noch in deren Auftrag. Die Visumantworten gelten pro Reisepass, nur für Staatsangehörige: Aufenthaltstitel und Familienangehörigen-Regeln der EU/des Schengen-Raums sind nicht abgedeckt. Die Visumdaten sind aus Wikipedia übernommen und bearbeitet (CC BY-SA 4.0), die Reisehinweise stammen von den Regierungen der USA, Großbritanniens und Deutschlands. Beides ist in der App enthalten und wird, sofern nicht abgeschaltet, wöchentlich in einem nicht getakteten Netz von GitHub Pages aktualisiert; Visumdateien werden per Signatur geprüft, Reisehinweise nur auf Format und Datum. Die Daten sind eine Momentaufnahme und können veraltet sein: Einreisebestimmungen vor der Reise bei der offiziellen Regierungsquelle bestätigen.</string>
     <string name="settings_about_map_title">Kartendaten</string>
