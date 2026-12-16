@@ -12,6 +12,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.util.Locale
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -175,5 +176,60 @@ class SheetExtrasTest {
         val with = sheetFooterLines("visa", null, null, false, "check", entryCredit = "Entry links")
         assertEquals(listOf("visa", "Entry links"), with)
         assertEquals(listOf("visa"), sheetFooterLines("visa", null, null, false, "check"))
+    }
+}
+
+class HiddenForAgeTest {
+    private val today = LocalDate.of(2026, 12, 16)
+    private val freshDay = "2026-12-01"
+    private val oldDay = "2024-01-01"
+    private fun facts(asOf: String, years: List<Int> = listOf(2026)) =
+        FactsData("${today}T00:00:00Z", years, mapOf("TH" to PlaceFacts(plugs = Fact(listOf("A"), asOf))))
+    private fun link(checked: LocalDate) = EntryLink("https://x.example/", "x.example", checked)
+    private fun vaccines(asOf: String, vararg codes: String) = com.riedel.beyondborders.data.info.parseVaccineAdvice(
+        """{"asOf":"$asOf","places":{${codes.joinToString(",") { """"$it":{"req":[],"most":["HEPATITIS_A"],"some":[],"regional":false,"url":"https://x.example"}""" }}}}""",
+    )
+
+    @Test
+    fun `fresh data in all three files hides nothing`() {
+        val d = CountryInfoData(null, facts(freshDay), mapOf("TH" to link(today.minusDays(5))), vaccines = vaccines("2026-12-10", "TH"))
+        assertFalse(hiddenForAge("TH", d, VisaCategory.E_VISA, today))
+    }
+
+    @Test
+    fun `no data at all or a place the files do not cover is not hidden for age`() {
+        assertFalse(hiddenForAge("TH", null, null, today))
+        val d = CountryInfoData(null, facts(oldDay), mapOf("TH" to link(today.minusDays(900))), vaccines = vaccines("2020-01-01", "TH"))
+        assertFalse(hiddenForAge("FR", d, VisaCategory.E_VISA, today))
+    }
+
+    @Test
+    fun `vaccines older than the limit that list the place count as hidden`() {
+        val d = CountryInfoData(null, null, vaccines = vaccines(today.minusDays(181).toString(), "TH"))
+        assertTrue(hiddenForAge("th", d, null, today))
+        assertFalse(hiddenForAge("TH", CountryInfoData(null, null, vaccines = vaccines(today.minusDays(180).toString(), "TH")), null, today))
+    }
+
+    @Test
+    fun `an old entry link counts only where the visa answer would have shown it`() {
+        val d = CountryInfoData(null, null, mapOf("TH" to link(today.minusDays(121))))
+        assertTrue(hiddenForAge("TH", d, VisaCategory.ETA, today))
+        assertFalse(hiddenForAge("TH", d, VisaCategory.VISA_FREE, today))
+        assertFalse(hiddenForAge("TH", d, null, today))
+    }
+
+    @Test
+    fun `a stale fact counts and so do holidays when the file years miss this year`() {
+        assertTrue(hiddenForAge("TH", CountryInfoData(null, facts(oldDay)), null, today))
+        val h = Fact(com.riedel.beyondborders.data.info.FactHolidays("en", emptyMap()), freshDay)
+        val noYear = FactsData("${today}T00:00:00Z", listOf(2025), mapOf("TH" to PlaceFacts(holidays = h)))
+        assertTrue(hiddenForAge("TH", CountryInfoData(null, noYear), null, today))
+        assertFalse(hiddenForAge("TH", CountryInfoData(null, facts(freshDay)), null, today))
+    }
+
+    @Test
+    fun `the footer carries the note last and only when given`() {
+        assertEquals(listOf("climate", "note"), sheetFooterLines(null, null, "climate", false, "check", hiddenForAgeNote = "note"))
+        assertEquals(listOf("climate"), sheetFooterLines(null, null, "climate", false, "check"))
     }
 }

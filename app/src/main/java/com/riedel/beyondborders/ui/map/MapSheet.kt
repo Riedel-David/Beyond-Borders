@@ -436,6 +436,7 @@ internal fun SelectedPlaceCard(
                     checkOfficial = stringResource(R.string.advisory_check_official),
                     entryCredit = if (sheetInfo.entry != null) stringResource(R.string.sheet_footer_entry) else null,
                     vaccineCredit = sheetInfo.vaccines?.let { vaccineCreditText(it) },
+                    hiddenForAgeNote = if (sheetInfo.hiddenForAge) stringResource(R.string.sheet_hidden_for_age) else null,
                 ),
             )
         }

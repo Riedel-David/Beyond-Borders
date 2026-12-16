@@ -31,6 +31,7 @@
     <string name="sheet_entry_apply">Оформить или зарегистрироваться онлайн</string>
     <string name="sheet_entry_open_desc">Оформить или зарегистрироваться онлайн на %1$s, откроется в браузере</string>
     <string name="sheet_footer_entry">Ссылки о въезде: UK FCDO, Wikipedia, Wikidata</string>
+    <string name="sheet_hidden_for_age">Часть информации скрыта, потому что её данные устарели.</string>
     <string name="sheet_best_months">Лучшие месяцы: %1$s</string>
     <string name="sheet_best_months_all">Комфортно круглый год</string>
     <string name="sheet_best_months_hot">Нет явно комфортных месяцев: жарко круглый год</string>

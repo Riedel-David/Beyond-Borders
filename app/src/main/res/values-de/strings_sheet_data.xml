@@ -31,6 +31,7 @@
     <string name="sheet_entry_apply">Online beantragen oder registrieren</string>
     <string name="sheet_entry_open_desc">Online beantragen oder registrieren auf %1$s, öffnet im Browser</string>
     <string name="sheet_footer_entry">Einreise-Links: UK FCDO, Wikipedia, Wikidata</string>
+    <string name="sheet_hidden_for_age">Einige Angaben sind ausgeblendet, weil ihre Daten veraltet sind.</string>
     <string name="sheet_best_months">Beste Reisezeit: %1$s</string>
     <string name="sheet_best_months_all">Das ganze Jahr angenehm</string>
     <string name="sheet_best_months_hot">Keine eindeutig angenehmen Monate: das ganze Jahr zu heiß</string>

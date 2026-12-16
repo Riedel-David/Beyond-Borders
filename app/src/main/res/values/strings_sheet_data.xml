@@ -31,6 +31,7 @@
     <string name="sheet_entry_apply">Apply or register online</string>
     <string name="sheet_entry_open_desc">Apply or register online at %1$s, opens in browser</string>
     <string name="sheet_footer_entry">Entry links: UK FCDO, Wikipedia, Wikidata</string>
+    <string name="sheet_hidden_for_age">Some information is hidden because its data is out of date.</string>
     <string name="sheet_best_months">Best months: %1$s</string>
     <string name="sheet_best_months_all">Comfortable all year</string>
     <string name="sheet_best_months_hot">No clearly comfortable months: too hot all year</string>

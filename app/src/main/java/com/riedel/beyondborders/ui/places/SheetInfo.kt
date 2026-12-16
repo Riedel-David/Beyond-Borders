@@ -59,6 +59,8 @@ internal data class SheetInfo(
     val plugHint: PlugHint? = null,
     val entry: EntryLink? = null,
     val vaccines: VaccineAdvice? = null,
+    /** True when the file holds something for this place that the age rules dropped: see [hiddenForAge]. */
+    val hiddenForAge: Boolean = false,
 ) {
     /** The sections this place has, in the order the sheet shows them. */
     fun sections(): List<SheetSectionId> = buildList {
@@ -109,7 +111,29 @@ internal fun sheetInfoFor(
         plugHint = plugHint(base.plugs, homePlugs),
         entry = entryLinkFor(code, data, visaCategory, today),
         vaccines = vaccineAdviceFor(code, data, today),
+        hiddenForAge = hiddenForAge(code, data, visaCategory, today),
     )
+}
+
+/**
+ * Whether the files hold vaccine advice, an entry link or a fact for [code] that the sheet leaves out
+ * only because it is too old, so the sheet can say so. Each part asks the rule that does the hiding
+ * ([vaccineAdviceFor], [entryRowFor], [factIsFresh], [holidaysInfo]'s year check), so the two cannot
+ * drift. A place the files simply do not cover is not hidden for age.
+ */
+internal fun hiddenForAge(code: String, data: CountryInfoData?, visaCategory: VisaCategory?, today: LocalDate): Boolean {
+    data ?: return false
+    val key = code.uppercase()
+    val vaccines = data.vaccines?.let { key in it.places && vaccineAdviceFor(key, data, today) == null } == true
+    val entry = data.entry?.get(key)?.let { entryRowFor(visaCategory, it, today) == null &&
+        (visaCategory == VisaCategory.E_VISA || visaCategory == VisaCategory.ETA) } == true
+    val facts = data.facts?.let { f ->
+        f.places[key]?.let { p ->
+            listOfNotNull(p.plugs?.asOf, p.currencies?.asOf, p.timezones?.asOf, p.driving?.asOf).any { !factIsFresh(it, f.generatedAt, today) } ||
+                p.holidays?.let { h -> !factIsFresh(h.asOf, f.generatedAt, today) || today.year !in f.holidayYears } == true
+        }
+    } == true
+    return vaccines || entry || facts
 }
 
 private fun factsInfoFor(code: String, data: CountryInfoData?, today: LocalDate, now: Instant): SheetInfo {
@@ -231,6 +255,7 @@ internal fun sheetFooterLines(
     checkOfficial: String,
     entryCredit: String? = null,
     vaccineCredit: String? = null,
+    hiddenForAgeNote: String? = null,
 ): List<String> = buildList {
     visaNotice?.let(::add)
     advisoryAsOf?.let(::add)
@@ -238,6 +263,7 @@ internal fun sheetFooterLines(
     vaccineCredit?.let(::add)
     if (visaNotice == null && (advisoryAsOf != null || hasFacts)) add(checkOfficial)
     climateCredit?.let(::add)
+    hiddenForAgeNote?.let(::add)
 }
 
 /**
