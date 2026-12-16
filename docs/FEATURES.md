@@ -292,7 +292,7 @@ passport validity, vaccinations, country facts, climate): each with its as-of da
 or an over-the-air copy is in use, a status (current, getting old, out of date, age unknown; climate has "no age limit")
 and one line on what the app does once that data is old. The status uses the rules the sheet already applies (visa 120/365
 days, advisories 30/90, entry links 120, vaccines 180, facts 18 months) and the row's old-data line names them; for entry
-links, vaccines and facts that means the content is dropped without a note. Entry links and facts are dropped one by one by
+links, vaccines and facts that means the content is dropped, and the expanded sheet says so in one footer line ("Some information is hidden because its data is out of date", shown when any of the three is hidden for age). Entry links and facts are dropped one by one by
 their own dates, so those two rows count the entries currently hidden ("Some hidden", e.g. 3 of 40 links) instead of judging
 the file's date alone (holidays also count as hidden when the file does not cover the current year). The visa row's origin is
 that of the passport supplying the displayed, oldest date. Everything is read from the phone, so it works offline; the screen loads off the main thread.
