@@ -14,7 +14,7 @@ With --source DIR nothing is downloaded: DIR holds us.json, de.json, uk_index.js
 which is exactly what a cache directory looks like (plus de_detail/<node id>.json).
 
 Each source's own rating is kept verbatim in `label`; `stance` (0-3) is only a common key for the
-app's agreement count and row colour (docs/PLAN.md, "Country travel advisories"). No score is blended.
+app's agreement count and row colour (no score is blended, so the sources stay comparable).
 
 All or nothing, like tools/visa/build_visa.py: an unreachable feed, a feed with implausibly few
 countries, or a country that cannot be mapped to an ISO code is an error that names it, and nothing

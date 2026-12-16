@@ -49,8 +49,6 @@
     <string name="stats_least_covered">Меньше всего охвачено</string>
     <string name="stats_next_up">Следующие цели</string>
     <string name="stats_show_all_groupings">Показать все группы</string>
-    <string name="stats_collapse">Свернуть</string>
-    <string name="stats_expand">Развернуть</string>
     <string name="stats_bar_details">Показать подробности: %1$s</string>
     <string name="stats_dialog_been">Посещено (%1$d)</string>
     <string name="stats_dialog_missing">Осталось (%1$d)</string>

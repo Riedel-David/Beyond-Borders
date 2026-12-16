@@ -51,7 +51,6 @@
     <string name="settings_dual_hint">Zeigt jeweils den Pass mit der leichteren Antwort.</string>
     <string name="settings_remove_second_passport">Zweiten Reisepass entfernen</string>
 
-    <string name="settings_haptics_title">Haptik</string>
     <string name="settings_haptics_toggle">Beim Markieren vibrieren</string>
 
     <string name="settings_colours_title">Kartenfarben</string>

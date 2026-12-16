@@ -44,8 +44,6 @@
     <string name="stats_least_covered">Least covered</string>
     <string name="stats_next_up">Next up</string>
     <string name="stats_show_all_groupings">Show all groupings</string>
-    <string name="stats_collapse">Collapse</string>
-    <string name="stats_expand">Expand</string>
     <string name="stats_bar_details">Show details for %1$s</string>
     <string name="stats_dialog_been">Been (%1$d)</string>
     <string name="stats_dialog_missing">Still to go (%1$d)</string>

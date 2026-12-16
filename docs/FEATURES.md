@@ -127,7 +127,7 @@ The home-screen widget shows one headline number (countries, percent of the worl
 continents) and grows with its size: a corner logo and number when small, the wordmark
 when narrow but tall, a progress bar at 3×2 with the three stat tiles in a column beside
 it, and the tiles in a row beneath at 4×3. A box wide enough for tiles but too short for
-the progress bar (a 3×2 on HyperOS, for one) gets a strip instead: the number with three
+the progress bar (a 3×2 on some launchers, for one) gets a strip instead: the number with three
 one-line tiles beside it. Tapping a countries widget opens the map; percent and
 continents widgets open the stats screen.
 
@@ -154,7 +154,7 @@ the theme.
 
 The widget's configuration screen previews the widget at the size it will actually have
 on your home screen, and offers size chips (scrollable, so none is cut off) including a
-3×2 preset for HyperOS, whose launcher gives that size less height than other launchers.
+3×2 preset for launchers that give that size less height than others.
 
 ## Theme and type
 
@@ -272,11 +272,10 @@ second signed manifest, `datasets.json`, on the same GitHub Pages site. The app 
 and each file's SHA-256 before use, installs a file only if its revision is newer than what it has, skips a file
 whose format or minimum app version it does not know, and falls back to the bundled copy when nothing valid
 has been accepted for 90 days. Check now fetches everything on any connection, because you asked for it; the weekly job runs on
-unmetered networks only. *Delete everything* removes the downloaded copies, which is the one difference from the
-visa files.
+unmetered networks only. *Delete everything* removes the downloaded copies, as it does for the visa files.
 
 The visa manifest is signed (ECDSA P-256) and the app verifies the signature before it trusts
-any file the manifest lists; the travel advisory file is not signed, only checked for format, date
+any file the manifest lists; the travel advisory file is covered by the signed `datasets.json` manifest (signature, size and SHA-256) and is also checked for format, date
 and plausibility.
 
 *Check now* in Settings refreshes the visa data, the advisories and the reference data, on any connection, whether or not the automatic check

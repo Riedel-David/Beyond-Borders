@@ -49,7 +49,6 @@
     <string name="settings_dual_hint">Shows whichever passport gives the easier answer.</string>
     <string name="settings_remove_second_passport">Remove second passport</string>
 
-    <string name="settings_haptics_title">Haptics</string>
     <string name="settings_haptics_toggle">Vibrate on marking</string>
 
     <string name="settings_colours_title">Map colours</string>
