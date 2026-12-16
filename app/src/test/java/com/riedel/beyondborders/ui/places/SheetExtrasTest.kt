@@ -3,6 +3,7 @@ package com.riedel.beyondborders.ui.places
 import com.riedel.beyondborders.data.info.CountryInfoData
 import com.riedel.beyondborders.data.info.EntryLink
 import com.riedel.beyondborders.data.info.Fact
+import com.riedel.beyondborders.data.info.FactHolidays
 import com.riedel.beyondborders.data.info.FactsData
 import com.riedel.beyondborders.data.info.Holiday
 import com.riedel.beyondborders.data.info.PlaceFacts
@@ -181,6 +182,7 @@ class SheetExtrasTest {
 
 class HiddenForAgeTest {
     private val today = LocalDate.of(2026, 12, 16)
+    private val now = Instant.parse("2026-12-16T12:00:00Z")
     private val freshDay = "2026-12-01"
     private val oldDay = "2024-01-01"
     private fun facts(asOf: String, years: List<Int> = listOf(2026)) =
@@ -193,38 +195,81 @@ class HiddenForAgeTest {
     @Test
     fun `fresh data in all three files hides nothing`() {
         val d = CountryInfoData(null, facts(freshDay), mapOf("TH" to link(today.minusDays(5))), vaccines = vaccines("2026-12-10", "TH"))
-        assertFalse(hiddenForAge("TH", d, VisaCategory.E_VISA, today))
+        assertFalse(hiddenForAge("TH", d, VisaCategory.E_VISA, today, now))
     }
 
     @Test
     fun `no data at all or a place the files do not cover is not hidden for age`() {
-        assertFalse(hiddenForAge("TH", null, null, today))
+        assertFalse(hiddenForAge("TH", null, null, today, now))
         val d = CountryInfoData(null, facts(oldDay), mapOf("TH" to link(today.minusDays(900))), vaccines = vaccines("2020-01-01", "TH"))
-        assertFalse(hiddenForAge("FR", d, VisaCategory.E_VISA, today))
+        assertFalse(hiddenForAge("FR", d, VisaCategory.E_VISA, today, now))
     }
 
     @Test
     fun `vaccines older than the limit that list the place count as hidden`() {
         val d = CountryInfoData(null, null, vaccines = vaccines(today.minusDays(181).toString(), "TH"))
-        assertTrue(hiddenForAge("th", d, null, today))
-        assertFalse(hiddenForAge("TH", CountryInfoData(null, null, vaccines = vaccines(today.minusDays(180).toString(), "TH")), null, today))
+        assertTrue(hiddenForAge("th", d, null, today, now))
+        assertFalse(hiddenForAge("TH", CountryInfoData(null, null, vaccines = vaccines(today.minusDays(180).toString(), "TH")), null, today, now))
     }
 
     @Test
     fun `an old entry link counts only where the visa answer would have shown it`() {
         val d = CountryInfoData(null, null, mapOf("TH" to link(today.minusDays(121))))
-        assertTrue(hiddenForAge("TH", d, VisaCategory.ETA, today))
-        assertFalse(hiddenForAge("TH", d, VisaCategory.VISA_FREE, today))
-        assertFalse(hiddenForAge("TH", d, null, today))
+        assertTrue(hiddenForAge("TH", d, VisaCategory.ETA, today, now))
+        assertFalse(hiddenForAge("TH", d, VisaCategory.VISA_FREE, today, now))
+        assertFalse(hiddenForAge("TH", d, null, today, now))
     }
 
     @Test
     fun `a stale fact counts and so do holidays when the file years miss this year`() {
-        assertTrue(hiddenForAge("TH", CountryInfoData(null, facts(oldDay)), null, today))
-        val h = Fact(com.riedel.beyondborders.data.info.FactHolidays("en", emptyMap()), freshDay)
+        assertTrue(hiddenForAge("TH", CountryInfoData(null, facts(oldDay)), null, today, now))
+        val h = Fact(FactHolidays("en", mapOf(2026 to listOf(Holiday("01-01", "New Year")))), freshDay)
         val noYear = FactsData("${today}T00:00:00Z", listOf(2025), mapOf("TH" to PlaceFacts(holidays = h)))
-        assertTrue(hiddenForAge("TH", CountryInfoData(null, noYear), null, today))
-        assertFalse(hiddenForAge("TH", CountryInfoData(null, facts(freshDay)), null, today))
+        assertTrue(hiddenForAge("TH", CountryInfoData(null, noYear), null, today, now))
+        assertFalse(hiddenForAge("TH", CountryInfoData(null, facts(freshDay)), null, today, now))
+    }
+
+    @Test
+    fun `empty values and empty holiday lists are not hidden for age`() {
+        val emptyPlugs = FactsData("${today}T00:00:00Z", listOf(2026), mapOf("TH" to PlaceFacts(plugs = Fact(emptyList(), oldDay))))
+        assertFalse(hiddenForAge("TH", CountryInfoData(null, emptyPlugs), null, today, now))
+        val emptyHolidays = Fact(FactHolidays("en", emptyMap()), freshDay)
+        val noYear = FactsData("${today}T00:00:00Z", listOf(2025), mapOf("TH" to PlaceFacts(holidays = emptyHolidays)))
+        assertFalse(hiddenForAge("TH", CountryInfoData(null, noYear), null, today, now))
+    }
+
+    @Test
+    fun `the passport country's stale plugs and driving side count when they would have changed the sheet`() {
+        fun d(homeAsOf: String) = CountryInfoData(null, FactsData(
+            "${today}T00:00:00Z", listOf(2026),
+            mapOf(
+                "TH" to PlaceFacts(plugs = Fact(listOf("A"), freshDay), driving = Fact("left", freshDay)),
+                "DE" to PlaceFacts(plugs = Fact(listOf("C"), homeAsOf), driving = Fact("right", homeAsOf)),
+            ),
+        ))
+        assertTrue(hiddenForAge("TH", d(oldDay), null, today, now, homeCode = "DE"))
+        assertFalse(hiddenForAge("TH", d(freshDay), null, today, now, homeCode = "DE"))
+    }
+
+    @Test
+    fun `the flag is true exactly when the stale sheet is missing something the fresh one shows`() {
+        val holidays = { asOf: String -> Fact(FactHolidays("en", mapOf(2026 to listOf(Holiday("01-01", "New Year")))), asOf) }
+        fun data(asOf: String, years: List<Int> = listOf(2026)) = CountryInfoData(null, FactsData(
+            "${today}T00:00:00Z", years,
+            mapOf("TH" to PlaceFacts(
+                plugs = Fact(listOf("A"), asOf), currencies = Fact(listOf("THB"), asOf),
+                timezones = Fact(listOf("Asia/Bangkok"), asOf), driving = Fact("left", asOf), holidays = holidays(asOf),
+            )),
+        ))
+        val fresh = sheetInfoFor("TH", data(freshDay), today, now)
+        assertTrue(fresh.plugs.isNotEmpty() && fresh.currencies.isNotEmpty() && fresh.basics != null && fresh.holidays != null)
+        assertFalse(fresh.hiddenForAge)
+        val stale = sheetInfoFor("TH", data(oldDay), today, now)
+        assertEquals(SheetInfo(), stale.copy(hiddenForAge = false))
+        assertTrue(stale.hiddenForAge)
+        val noYear = sheetInfoFor("TH", data(freshDay, years = listOf(2025)), today, now)
+        assertNull(noYear.holidays)
+        assertTrue(noYear.hiddenForAge)
     }
 
     @Test
