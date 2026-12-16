@@ -103,12 +103,12 @@ class AppContainer(context: Context) {
         )
     }
 
-    /** Downloaded visa files; see [FileVisaStore] for why they sit in noBackupFilesDir. */
+    /** Downloaded visa files; see [FileVisaStore] for why they sit in noBackupFilesDir. "Delete everything" removes them. */
     val visaStore: VisaStore by lazy { FileVisaStore.forContext(appContext) }
 
     /**
-     * Downloaded reference data (climate, facts, entry links, vaccines); see [FileDatasetStore]. Unlike the
-     * visa files, "Delete everything" removes these.
+     * Downloaded reference data (climate, facts, entry links, vaccines); see [FileDatasetStore].
+     * "Delete everything" removes these, like the visa files.
      */
     internal val datasetStore: FileDatasetStore by lazy { FileDatasetStore.forContext(appContext) }
 
@@ -120,12 +120,15 @@ class AppContainer(context: Context) {
     }
 
     /**
-     * What "Delete everything" calls, and nothing else does: the downloaded files and the parsed copies. The
+     * What "Delete everything" calls, and nothing else does: the downloaded dataset and visa files (the visa
+     * names reveal which passports were requested) and the parsed copies. The
      * accepted-manifest mark is a settings key outside KEPT_KEYS, so resetAll() has already cleared it. No read
      * path calls this: an empty or unreadable store is also what a fresh install looks like.
      */
     fun clearDownloadedDatasets() {
         datasetStore.clear()
+        visaStore.clear()
+        visa.invalidate()
         CountryInfoRepository.shared(appContext).invalidate()
     }
 

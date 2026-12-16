@@ -58,6 +58,9 @@ interface VisaStore {
     fun read(code: String): ByteArray?
     fun write(code: String, bytes: ByteArray)
     fun delete(code: String)
+
+    /** Removes every downloaded file. Only "Delete everything" calls this; see [FileVisaStore]. */
+    fun clear() { codes().forEach(::delete) }
 }
 
 data class UpdateResult(
@@ -313,9 +316,10 @@ internal fun preferStored(bundled: VisaRegistry, today: () -> String = ::todayUt
     bundled
 }
 
-/** What a non-200 answer means: 404 is "not published", other non-retryable 4xx a rejection, the rest worth retrying. */
+/** What a non-200 answer means: 404 is "not published", a redirect or other non-retryable 4xx a rejection, the rest worth retrying. */
 internal fun failureForStatus(status: Int): Exception = when {
     status == 404 -> VisaFetchNotFound("HTTP 404")
+    status in 300..399 -> VisaFetchRejected("HTTP $status (redirects are not followed)")
     status in 400..499 && !isRetryableStatus(status) -> VisaFetchRejected("HTTP $status")
     else -> IOException("HTTP $status")
 }

@@ -29,8 +29,9 @@ import kotlinx.coroutines.withContext
  *
  * noBackupFilesDir, not filesDir: Auto Backup would otherwise carry these onto a fresh
  * install, where they would outrank a newer bundled asset. The directory is outside both
- * backup rule files' scope by definition, so no exclusion is needed there. These are
- * reference data, so "Delete everything" leaves them alone.
+ * backup rule files' scope by definition, so no exclusion is needed there. The file names
+ * reveal which passports were requested, so "Delete everything" removes them ([clear]); nothing
+ * else may call it, since an empty directory is also what a fresh install looks like.
  */
 class FileVisaStore(private val dir: File) : VisaStore {
     // Two workers (periodic and Check now) can overlap; one lock per store, and the
@@ -62,6 +63,12 @@ class FileVisaStore(private val dir: File) : VisaStore {
         synchronized(lock) { File(dir, "$code.json").delete() }
     }
 
+    override fun clear() {
+        synchronized(lock) {
+            if (dir.exists() && !dir.deleteRecursively()) throw IOException("could not delete downloaded visa files")
+        }
+    }
+
     companion object {
         fun forContext(context: Context) = FileVisaStore(File(context.noBackupFilesDir, "visa"))
     }
@@ -77,12 +84,14 @@ class HttpVisaFetcher(private val baseUrl: String = UPDATE_BASE_URL) : VisaFetch
             conn.connectTimeout = NETWORK_TIMEOUT_MS
             conn.readTimeout = NETWORK_TIMEOUT_MS
             conn.useCaches = false
+            // A redirect is a failure, not a detour: the data lives on one known host, and following
+            // a 3xx would let that host (or a hijacked path) send the app anywhere over https.
+            conn.instanceFollowRedirects = false
             // The platform default names the device model and Android build; send nothing of that.
             conn.setRequestProperty("User-Agent", "BeyondBorders")
             val status = conn.responseCode
             // Most 4xx will not fix themselves on a retry; 408, 429, timeouts and 5xx might.
             if (status != HttpURLConnection.HTTP_OK) throw failureForStatus(status)
-            if (!isHttps(conn.url.toString())) throw VisaFetchRejected("redirected off https")
             if (conn.contentLengthLong > maxBytes) throw VisaFetchRejected("too large")
             conn.inputStream.use { input ->
                 val out = java.io.ByteArrayOutputStream()

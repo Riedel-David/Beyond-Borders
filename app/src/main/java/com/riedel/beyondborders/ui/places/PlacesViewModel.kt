@@ -554,7 +554,7 @@ class PlacesViewModel(
         try {
             visaRepo.registry(passport)
         } catch (e: Exception) {
-            Log.w(TAG, "No usable visa data for passport $passport", e)
+            Log.w(TAG, "No usable visa data for the selected passport: ${e.javaClass.simpleName}")
             null
         }
 

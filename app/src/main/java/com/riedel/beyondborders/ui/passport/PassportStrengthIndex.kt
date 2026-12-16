@@ -56,7 +56,7 @@ class PassportStrengthIndex(
                                     throw e
                                 } catch (e: Exception) {
                                     dropped++
-                                    Log.w(TAG, "Skipping unreadable passport $code", e)
+                                    Log.w(TAG, "Skipping an unreadable passport: ${e.javaClass.simpleName}")
                                     null
                                 }
                             },
@@ -84,7 +84,7 @@ class PassportStrengthIndex(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.w(TAG, "Could not read $candidate", e)
+                Log.w(TAG, "Could not read a passport file: ${e.javaClass.simpleName}")
                 null
             }
         }
