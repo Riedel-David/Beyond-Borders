@@ -208,8 +208,8 @@ trip-planning facts, each section only where the data has something for that pla
 - **Public holidays**, collapsed by default, with the next 7 days highlighted.
 
 A fact whose as-of date is older than 18 months is hidden rather than shown stale. One combined footer
-lists every as-of date, the climate credit and the reminder to check official sources; Settings → *Data
-sources and licences* lists all sources with their licences, and the full notices.
+lists every as-of date, the climate credit and the reminder to check official sources; Settings → *About the data and licences* shows the data
+disclaimer and the map-data text, then lists all sources with their licences, and the full notices.
 
 ## Quick add
 
@@ -247,7 +247,7 @@ Germany, "wird abgeraten" advice, up to three of them are quoted word for word u
 ones in German quotation marks, tagged German for screen readers and, when the app is not in German, labelled "German original"). Nothing is combined or scored beyond a count of how many
 sources advise against travel to the whole country (US Level 4, UK all or all-but-essential, German formal Reisewarnung; a partial warning or the AA's "abgeraten" text does not count). That line appears only when the count is at least one; at zero the rows speak for themselves, so a quoted German "abgeraten" sentence is never contradicted by a "0 of 3". A place a source does not cover says so. The data is a
 snapshot, bundled with each release and refreshed weekly (see below), with one "as of" date
-in the sheet's footer; confirm with the official source before you travel. The expanded visa row no longer links to the official visa source or the IATA Travel Centre (deliberately removed: the advisory block has its own per-source links), though the data model still carries `officialUrl` and `iataUrl`. Settings → *Data sources and
+in the sheet's footer; confirm with the official source before you travel. The expanded visa row no longer links to the official visa source or the IATA Travel Centre (deliberately removed: the advisory block has its own per-source links), though the data model still carries `officialUrl` and `iataUrl`. Settings → *About the data and
 licences* names the three advisory sources and every other data source, with their licences and links.
 
 ## Next trip and passport strength
@@ -292,7 +292,7 @@ passport validity, vaccinations, country facts, climate): each with its as-of da
 or an over-the-air copy is in use, a status (current, getting old, out of date, age unknown; climate has "no age limit")
 and one line on what the app does once that data is old. The status uses the rules the sheet already applies (visa 120/365
 days, advisories 30/90, entry links 120, vaccines 180, facts 18 months) and the row's old-data line names them; for entry
-links, vaccines and facts that means the content is dropped without a note. Entry links and facts are dropped one by one by
+links, vaccines and facts that means the content is dropped, and the expanded sheet says so in one footer line ("Some information is hidden because its data is out of date", shown when any of the three is hidden for age). Entry links and facts are dropped one by one by
 their own dates, so those two rows count the entries currently hidden ("Some hidden", e.g. 3 of 40 links) instead of judging
 the file's date alone (holidays also count as hidden when the file does not cover the current year). The visa row's origin is
 that of the passport supplying the displayed, oldest date. Everything is read from the phone, so it works offline; the screen loads off the main thread.
