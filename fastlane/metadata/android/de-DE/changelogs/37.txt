@@ -1,0 +1,7 @@
+- Neu gestaltete Länderseite; Reisehinweise als drei Chips (US, UK, DE), Details auf Abruf.
+- Reisehinweise nennen die Gründe der britischen und deutschen Regierung.
+- Einstellungen > Info > Datenstand: Quelle und Alter jedes Datensatzes.
+- Hinweis, wenn veraltete Daten ausgeblendet sind.
+- Rotes ! wenn kein Stecker passt; Fahrseite nur, wenn sie abweicht.
+- Abgeschnittener Text auf Deutsch und Russisch behoben.
+- Entfernt: Notrufnummern, Vorwahlen, Amtssprachen.

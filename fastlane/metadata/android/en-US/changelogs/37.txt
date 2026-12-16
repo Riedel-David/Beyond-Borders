@@ -1,0 +1,7 @@
+- Redesigned country sheet; advisories as three chips (US, UK, DE) with details on demand.
+- Advisories show the reasons given by the UK and German governments.
+- Settings > About > Data status: source and age of each dataset.
+- A note on the sheet when outdated data is hidden.
+- Red ! when none of your plugs fit; driving side only if it differs.
+- Fixed clipped text in German and Russian.
+- Removed emergency numbers, calling codes and official languages.
