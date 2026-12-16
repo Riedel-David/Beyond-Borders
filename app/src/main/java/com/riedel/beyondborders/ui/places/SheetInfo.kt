@@ -59,6 +59,8 @@ internal data class SheetInfo(
     val plugHint: PlugHint? = null,
     val entry: EntryLink? = null,
     val vaccines: VaccineAdvice? = null,
+    /** True when the file holds something for this place that the age rules dropped: see [hiddenForAge]. */
+    val hiddenForAge: Boolean = false,
 ) {
     /** The sections this place has, in the order the sheet shows them. */
     fun sections(): List<SheetSectionId> = buildList {
@@ -97,28 +99,63 @@ internal fun sheetInfoFor(
     now: Instant,
     homeCode: String? = null,
     visaCategory: VisaCategory? = null,
-): SheetInfo {
-    val base = factsInfoFor(code, data, today, now)
-    val home = homeCode?.uppercase()?.takeIf { it != code.uppercase() }
-    val homePlugs = home?.let { h -> data?.facts?.let { f -> f.places[h]?.plugs?.takeIf { factIsFresh(it.asOf, f.generatedAt, today) }?.value } }
-    val homeLeft = homeCode?.let { h -> data?.facts?.let { f -> f.places[h.uppercase()]?.driving?.takeIf { factIsFresh(it.asOf, f.generatedAt, today) }?.value } }
-        ?.let { it == "left" }
-    val basics = base.basics?.let { it.copy(drivesLeft = drivingRowFor(it.drivesLeft, homeLeft)) }?.takeUnless { it.isEmpty }
-    return base.copy(
-        basics = basics,
-        plugHint = plugHint(base.plugs, homePlugs),
-        entry = entryLinkFor(code, data, visaCategory, today),
-        vaccines = vaccineAdviceFor(code, data, today),
-    )
+): SheetInfo = factsView(code, data, today, now, homeCode, ageFilter = true).copy(
+    entry = entryLinkFor(code, data, visaCategory, today),
+    vaccines = vaccineAdviceFor(code, data, today),
+    hiddenForAge = hiddenForAge(code, data, visaCategory, today, now, homeCode),
+)
+
+/**
+ * Whether the files hold vaccine advice, an entry link or a fact for [code] that the sheet leaves out
+ * only because it is too old, so the sheet can say so. Facts (the place's own, the holiday year check,
+ * and the passport country's plugs and driving side behind the plug hint and the driving row) are not
+ * re-derived: the facts view is built twice, with the age rules on and off, and any difference is a
+ * hidden item. Vaccines and entry links ask [vaccineAdviceFor] and [entryRowFor] directly. A place the
+ * files simply do not cover, or a fact with nothing in it, is not hidden for age.
+ */
+internal fun hiddenForAge(
+    code: String,
+    data: CountryInfoData?,
+    visaCategory: VisaCategory?,
+    today: LocalDate,
+    now: Instant,
+    homeCode: String? = null,
+): Boolean {
+    data ?: return false
+    val key = code.uppercase()
+    val vaccines = data.vaccines?.let { key in it.places && vaccineAdviceFor(key, data, today) == null } == true
+    val entry = (visaCategory == VisaCategory.E_VISA || visaCategory == VisaCategory.ETA) &&
+        data.entry?.get(key)?.let { entryRowFor(visaCategory, it, today) == null } == true
+    val facts = factsView(code, data, today, now, homeCode, ageFilter = true) != factsView(code, data, today, now, homeCode, ageFilter = false)
+    return vaccines || entry || facts
 }
 
-private fun factsInfoFor(code: String, data: CountryInfoData?, today: LocalDate, now: Instant): SheetInfo {
+/** The facts-driven parts of the sheet; [ageFilter] false keeps what the age rules would drop. */
+private fun factsView(code: String, data: CountryInfoData?, today: LocalDate, now: Instant, homeCode: String?, ageFilter: Boolean): SheetInfo {
+    fun fresh(asOf: String, generatedAt: String) = !ageFilter || factIsFresh(asOf, generatedAt, today)
+    val base = factsInfoFor(code, data, today, now, ::fresh, ageFilter)
+    val home = homeCode?.uppercase()?.takeIf { it != code.uppercase() }
+    val homePlugs = home?.let { h -> data?.facts?.let { f -> f.places[h]?.plugs?.takeIf { fresh(it.asOf, f.generatedAt) }?.value } }
+    val homeLeft = homeCode?.let { h -> data?.facts?.let { f -> f.places[h.uppercase()]?.driving?.takeIf { fresh(it.asOf, f.generatedAt) }?.value } }
+        ?.let { it == "left" }
+    val basics = base.basics?.let { it.copy(drivesLeft = drivingRowFor(it.drivesLeft, homeLeft)) }?.takeUnless { it.isEmpty }
+    return base.copy(basics = basics, plugHint = plugHint(base.plugs, homePlugs))
+}
+
+private fun factsInfoFor(
+    code: String,
+    data: CountryInfoData?,
+    today: LocalDate,
+    now: Instant,
+    isFresh: (String, String) -> Boolean,
+    ageFilter: Boolean,
+): SheetInfo {
     if (data == null) return SheetInfo()
     val key = code.uppercase()
     val climate = data.climate?.places?.get(key)?.let { WeatherInfo(it.tempC, it.precipMm, it.regionVaries, data.regions?.get(key)) }
     val facts = data.facts ?: return SheetInfo(weather = climate)
     val p = facts.places[key] ?: return SheetInfo(weather = climate)
-    fun <T> Fact<T>?.fresh(): T? = this?.takeIf { factIsFresh(it.asOf, facts.generatedAt, today) }?.value
+    fun <T> Fact<T>?.fresh(): T? = this?.takeIf { isFresh(it.asOf, facts.generatedAt) }?.value
 
     val basics = BasicsInfo(
         zone = p.timezones.fresh()?.let { zoneSummary(it, now) },
@@ -126,12 +163,14 @@ private fun factsInfoFor(code: String, data: CountryInfoData?, today: LocalDate,
         drivesLeft = p.driving.fresh()?.let { it == "left" },
     ).takeUnless { it.isEmpty }
 
+    // Unfiltered, the file's year list is taken to include this year, so only the holiday data itself decides.
+    val fileYears = if (ageFilter) facts.holidayYears else facts.holidayYears + today.year
     return SheetInfo(
         weather = climate,
         plugs = p.plugs.fresh().orEmpty(),
         currencies = p.currencies.fresh().orEmpty(),
         basics = basics,
-        holidays = p.holidays.fresh()?.let { holidaysInfo(it.lang, it.years, facts.holidayYears, today.year) },
+        holidays = p.holidays.fresh()?.let { holidaysInfo(it.lang, it.years, fileYears, today.year) },
     )
 }
 
@@ -231,6 +270,7 @@ internal fun sheetFooterLines(
     checkOfficial: String,
     entryCredit: String? = null,
     vaccineCredit: String? = null,
+    hiddenForAgeNote: String? = null,
 ): List<String> = buildList {
     visaNotice?.let(::add)
     advisoryAsOf?.let(::add)
@@ -238,6 +278,7 @@ internal fun sheetFooterLines(
     vaccineCredit?.let(::add)
     if (visaNotice == null && (advisoryAsOf != null || hasFacts)) add(checkOfficial)
     climateCredit?.let(::add)
+    hiddenForAgeNote?.let(::add)
 }
 
 /**
