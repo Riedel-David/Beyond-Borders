@@ -12,6 +12,8 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.riedel.beyondborders.AppContainer
 import com.riedel.beyondborders.BeyondBordersApp
+import com.riedel.beyondborders.data.ResetGuard
+import com.riedel.beyondborders.data.StaleRunException
 import com.riedel.beyondborders.data.info.CountryInfoRepository
 import com.riedel.beyondborders.data.visa.update.HttpVisaFetcher
 import com.riedel.beyondborders.data.visa.update.VisaCheckOutcome
@@ -145,19 +147,36 @@ internal suspend fun performDatasetUpdate(
 ): DatasetUpdateResult = withContext(Dispatchers.IO) {
     val appContext = context.applicationContext
     val settings = container.settings
-    val result = runDatasetUpdate(
+    val guard = container.resetGuard
+    val startedAt = guard.current()
+    val result = try { runDatasetUpdate(
         fetcher = HttpVisaFetcher(),
-        store = container.datasetStore,
+        store = GuardedDatasetStore(container.datasetStore, guard, startedAt),
         bundledSha = { id ->
             val spec = datasetSpec(id)
             spec?.let { runCatching { appContext.assets.open(it.assetName).use { s -> sha256Hex(s.readBytes()) } }.getOrNull() }
         },
         metered = metered,
         highestSeen = settings::datasetsHighestGeneratedAt,
-        recordHighest = settings::setDatasetsHighestGeneratedAt,
-    )
+        recordHighest = { v -> guard.ifCurrent(startedAt) { settings.setDatasetsHighestGeneratedAt(v) } },
+    ) } catch (e: StaleRunException) {
+        // A reset overtook this run: nothing was written, and nothing is worth retrying.
+        return@withContext DatasetUpdateResult()
+    }
     if (result.changed) CountryInfoRepository.shared(appContext).invalidate()
     result
+}
+
+internal class GuardedDatasetStore(private val inner: DatasetStore, private val guard: ResetGuard, private val startedAt: Int) : DatasetStore {
+    override fun entry(id: String) = inner.entry(id)
+    override fun intact(id: String) = inner.intact(id)
+    override fun markAccepted(at: Instant) {
+        if (!guard.ifCurrent(startedAt) { inner.markAccepted(at) }) throw StaleRunException()
+    }
+    override fun write(id: String, bytes: ByteArray, entry: StoredEntry, acceptedAt: Instant) {
+        if (!guard.ifCurrent(startedAt) { inner.write(id, bytes, entry, acceptedAt) }) throw StaleRunException()
+    }
+    override fun clear() = inner.clear()
 }
 
 class DatasetUpdateWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
@@ -200,7 +219,7 @@ internal class WorkManagerDatasetScheduling(context: Context) {
         }
     }
 
-    private companion object {
+    companion object {
         const val PERIODIC_NAME = "dataset-update-periodic"
     }
 }

@@ -1,5 +1,6 @@
 package com.riedel.beyondborders.data.info.update
 
+import com.riedel.beyondborders.data.runCatchingUnlessStale
 import com.riedel.beyondborders.BuildConfig
 import com.riedel.beyondborders.data.advisory.ADVISORY_DATASET_ID
 import com.riedel.beyondborders.data.advisory.SUPPORTED_ADVISORY_FORMAT
@@ -252,7 +253,7 @@ internal fun runDatasetUpdate(
     if (seen != null && manifest.generatedAt.isBefore(seen)) return DatasetUpdateResult()
     val notAhead = !manifest.generatedAt.atOffset(ZoneOffset.UTC).toLocalDate().isAfter(LocalDate.parse(today))
     if (notAhead && (seen == null || manifest.generatedAt.isAfter(seen))) runCatching { recordHighest(manifest.generatedAt.toString()) }
-    runCatching { store.markAccepted(start.now) }
+    runCatchingUnlessStale { store.markAccepted(start.now) }
 
     val applied = ArrayList<String>()
     val waiting = ArrayList<String>()
@@ -278,7 +279,7 @@ internal fun runDatasetUpdate(
             if (!runCatching { spec.parses(text) }.getOrDefault(false)) continue
             // A disk error here is ours, not the network's: skip the file, no retry.
             val kept = StoredEntry(entry.sha256, entry.revision, entry.format, entry.minAppVersionCode)
-            if (runCatching { store.write(spec.id, bytes, kept, current.now) }.isFailure) continue
+            if (runCatchingUnlessStale { store.write(spec.id, bytes, kept, current.now) }.isFailure) continue
             applied += spec.id
         } catch (e: IOException) {
             ioFailure = true

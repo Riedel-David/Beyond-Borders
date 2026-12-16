@@ -1,5 +1,6 @@
 package com.riedel.beyondborders.data.visa.update
 
+import com.riedel.beyondborders.data.runCatchingUnlessStale
 import com.riedel.beyondborders.data.visa.VisaRegistry
 import java.io.IOException
 import java.security.MessageDigest
@@ -131,7 +132,7 @@ internal fun runUpdate(
 
     val deleted = ArrayList<String>()
     for (code in plan.delete) {
-        runCatching { store.delete(code); deleted += code }
+        runCatchingUnlessStale { store.delete(code); deleted += code }
     }
 
     val applied = ArrayList<String>()
@@ -144,7 +145,7 @@ internal fun runUpdate(
             val inUse = newestInUse(storedAsOf[code], bundledAsOf(code), now)
             if (verifyDownload(bytes, entry, code, inUse, now) != null) continue
             // A disk error here is ours, not the network's: skip the passport, no retry.
-            if (runCatching { store.write(code, bytes) }.isFailure) continue
+            if (runCatchingUnlessStale { store.write(code, bytes) }.isFailure) continue
             applied += code
             if (appliedAsOf == null || entry.asOf > appliedAsOf) appliedAsOf = entry.asOf
         } catch (e: IOException) {

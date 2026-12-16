@@ -225,8 +225,8 @@ private fun ConfigScreen(
 
             // Preview only: the launcher still picks the real tier from the placed widget's
             // size. It starts on that reported size (or the matching grid preset); the presets
-            // show what each grid size will look like once resized to it, including HyperOS's
-            // 3×2, which lands on a different tier than One UI's.
+            // show what each grid size will look like once resized to it, including the 3×2 of
+            // launchers that give it less height, which lands on a different tier than One UI's.
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
@@ -285,13 +285,13 @@ private fun ConfigScreen(
 /** A preview box in dp. */
 internal data class PreviewSize(val label: String, val widthDp: Int, val heightDp: Int) {
     companion object {
-        /** Grid sizes with the dp a One UI home screen reports (3×2 is 220×202), plus HyperOS's 3×2, which is STRIP. */
+        /** Grid sizes with the dp a One UI home screen reports (3×2 is 220×202), plus a 3×2 that gets less height, which is STRIP. */
         private val THREE_BY_TWO = PreviewSize("3×2", 220, 202)
         val PRESETS = listOf(
             PreviewSize("2×1", 146, 101),
             PreviewSize("2×2", 146, 202),
             THREE_BY_TWO,
-            PreviewSize("3×2 HyperOS", 193, 132),
+            PreviewSize("3×2 short", 193, 132),
             PreviewSize("4×2", 293, 202),
             PreviewSize("4×3", 293, 303),
         )

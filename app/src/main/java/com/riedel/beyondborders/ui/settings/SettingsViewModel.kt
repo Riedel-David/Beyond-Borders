@@ -102,6 +102,7 @@ class SettingsViewModel(
     private val advisoryUpdates: AdvisoryScheduling = AdvisoryScheduling.None,
     private val advisory: AdvisoryRepository? = null,
     private val clearDatasets: () -> Unit = {},
+    private val beginReset: () -> Unit = {},
 ) : ViewModel() {
 
     val themeMode: StateFlow<ThemeMode> = settings.themeMode
@@ -281,6 +282,8 @@ class SettingsViewModel(
         _reset.value = TransferState.Busy
         viewModelScope.launch {
             _reset.value = try {
+                // Off the main thread: bumping the generation waits for any in-flight guarded disk write.
+                withContext(Dispatchers.IO) { runCatching { beginReset() } }
                 places.deleteAll()
                 settings.resetAll()
                 withContext(Dispatchers.IO) {
@@ -297,6 +300,9 @@ class SettingsViewModel(
                 _snapshotOwned.value = false
                 TransferState.Idle
             } catch (e: Exception) {
+                // [beginReset] cancelled the weekly jobs; a failed wipe must not leave them off until the next launch.
+                runCatching { visaUpdates.sync(settings.visaAutoUpdate.value) }
+                runCatching { advisoryUpdates.sync(settings.visaAutoUpdate.value) }
                 TransferState.Failed(loggedFailure(e, R.string.backup_delete_failed))
             }
         }
@@ -491,10 +497,11 @@ class SettingsViewModel(
             advisoryUpdates: AdvisoryScheduling = AdvisoryScheduling.None,
             advisory: AdvisoryRepository? = null,
             clearDatasets: () -> Unit = {},
+            beginReset: () -> Unit = {},
         ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             override fun <T : ViewModel> create(modelClass: Class<T>, extras: CreationExtras): T {
                 @Suppress("UNCHECKED_CAST")
-                return SettingsViewModel(settings, places, resolver, snapshot, visaUpdates, advisoryUpdates = advisoryUpdates, advisory = advisory, clearDatasets = clearDatasets) as T
+                return SettingsViewModel(settings, places, resolver, snapshot, visaUpdates, advisoryUpdates = advisoryUpdates, advisory = advisory, clearDatasets = clearDatasets, beginReset = beginReset) as T
             }
         }
     }

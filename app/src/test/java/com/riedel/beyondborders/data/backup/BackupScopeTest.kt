@@ -19,13 +19,23 @@ class BackupScopeTest {
     // files/cloud/snapshot.json is the one deliberate backup: the restore row in Settings reads it.
     private val intentionallyBackedUp = setOf("file:cloud")
 
-    private val consts = sources.flatMap { Regex("""const val (\w+)\s*=\s*"([^"]+)"""").findAll(it).map { m -> m.groupValues[1] to m.groupValues[2] }.toList() }.toMap()
+    // Every value a const name is declared with: a name declared twice with different values (PERIODIC_NAME
+    // is) must fail when a store is resolved through it, not silently pick one of them.
+    private val consts: Map<String, Set<String>> = sources
+        .flatMap { Regex("""const val (\w+)\s*=\s*"([^"]+)"""").findAll(it).map { m -> m.groupValues[1] to m.groupValues[2] }.toList() }
+        .groupBy({ it.first }, { it.second }).mapValues { it.value.toSet() }
+
+    private fun resolve(name: String): String {
+        val values = consts[name] ?: error("Unresolved prefs name $name")
+        check(values.size == 1) { "Ambiguous const $name has several values: $values" }
+        return values.single()
+    }
 
     private fun found(): Set<String> {
         val out = sortedSetOf<String>()
         code.flatten().forEach { line ->
-            Regex("""getSharedPreferences\((\w+)""").find(line)?.let { m ->
-                val name = consts[m.groupValues[1]] ?: error("Unresolved prefs name ${m.groupValues[1]}")
+            Regex("""getSharedPreferences\(\s*(?:"([^"]+)"|(\w+))""").find(line)?.let { m ->
+                val name = m.groupValues[1].ifEmpty { resolve(m.groupValues[2]) }
                 out += "sharedpref:$name.xml"
             }
             if (Regex("""(?<![A-Za-z])filesDir""").containsMatchIn(line)) {
@@ -36,14 +46,14 @@ class BackupScopeTest {
         // Room: one database, named by BeyondBordersDatabase.NAME (plus -wal/-shm); a second builder must be added here.
         val builders = code.flatten().count { it.contains("Room.databaseBuilder") }
         assertEquals("A new Room database needs a decision in BackupScopeTest", 1, builders)
-        out += "database:${consts.getValue("NAME")}"
+        out += "database:${resolve("NAME")}"
         // WorkManager's own database lives in databases/ and is excluded too.
         out += "database:androidx.work.workdb"
         return out
     }
 
     private fun excluded(rules: String): Set<String> =
-        Regex("""<exclude domain="(\w+)" path="([^"]+)"""").findAll(rules).map { "${it.groupValues[1]}:${it.groupValues[2]}" }.toSet()
+        Regex("""<!--.*?-->""", RegexOption.DOT_MATCHES_ALL).replace(rules, "").let { stripped -> Regex("""<exclude domain="(\w+)" path="([^"]+)"""").findAll(stripped).map { "${it.groupValues[1]}:${it.groupValues[2]}" }.toSet() }
 
     private fun scopes(): Map<String, Set<String>> {
         val backup = File("src/main/res/xml/backup_rules.xml").readText()

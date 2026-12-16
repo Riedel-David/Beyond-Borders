@@ -48,7 +48,7 @@ private const val STRIP_MIN_HEIGHT_DP = 120
  * LARGE at ≥ 290 dp wide and ≥ 261 dp tall; WIDE at ≥ 205 dp wide and ≥ 186 dp tall (the
  * tiles sit beside the hero, so it needs only MEDIUM's height; a One UI 3x2 reports
  * 220x202); MEDIUM for the 180-204 dp widths between; STRIP below MEDIUM's height but
- * ≥ 190x120 dp (HyperOS places a 3x2 at 193x132 and 209x148); NAMED when narrower but
+ * ≥ 190x120 dp (some launchers place a 3x2 at 193x132 and 209x148); NAMED when narrower but
  * ≥ 130 dp tall; COMPACT otherwise. WIDE's width and NAMED's height are estimates from the
  * layouts' dimensions,
  * not yet measured. LARGE's width is set by its narrowest stat tile label rather than by
