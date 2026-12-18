@@ -533,8 +533,26 @@ _UK_INSURANCE_LINE = re.compile(
     r"^Your travel insurance could be invalidated if you travel against (?:advice from the .{0,60}?\(FCDO\)|FCDO advice)\.\s*")
 
 
+# Han, kana, Hangul and fullwidth forms: the app's fonts carry Latin, Cyrillic and Greek only, so a Chinese word in a
+# US page ("identity card (身份证 shenfenzheng)") would draw as an empty box, and CI's font check rejects it.
+# The page prints the romanisation next to it, so dropping the script loses no word the reader could have read.
+_NO_GLYPH = re.compile("[\u2e80-\u9fff\uac00-\ud7af\uf900-\ufaff\uff00-\uffef]+")
+
+
+def drop_unrenderable(t: str) -> str:
+    out = _NO_GLYPH.sub("", t)
+    out = re.sub(r"\(\s*\)", "", out)       # "(" + script + ")" left empty
+    out = re.sub(r"\(\s+", "(", out)        # "( shenfenzheng)" -> "(shenfenzheng)"
+    return re.sub(r"\s{2,}", " ", out).strip()
+
+
 def text_lines(blocks: list) -> list:
-    return [f"# {t}" if k == "h" else f"\u2022 {t}" if k == "li" else t for k, t in blocks]
+    lines = []
+    for k, t in blocks:
+        t = drop_unrenderable(t)
+        if t:
+            lines.append(f"# {t}" if k == "h" else f"\u2022 {t}" if k == "li" else t)
+    return lines
 
 
 def capped_text(lines: list, who: str):

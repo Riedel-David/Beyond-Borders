@@ -1161,6 +1161,11 @@ class UsUkNotesTest(unittest.TestCase):
         e = b.merge_us([("Gaza", gaza), ("West Bank", wb)])
         self.assertEqual(e["text"], ["# Gaza", "Do not go."])
 
+    def test_script_the_fonts_lack_is_dropped_and_its_romanisation_kept(self):
+        lines = b.text_lines([("p", "If you hold a Chinese identity card (\u8eab\u4efd\u8bc1 shenfenzheng), or a book (\u6237\u53e3\u672c hukouben)."),
+                              ("p", "\u53f0\u80de\u8bc1")])
+        self.assertEqual(lines, ["If you hold a Chinese identity card (shenfenzheng), or a book (hukouben)."])
+
     def test_agreeing_merge_keeps_its_stance(self):
         row = {"stance": 3, "label": "Level 4: Do Not Travel", "updated": "2026-10-01",
                "url": "https://travel.state.gov/x", "tags": [], "notes": []}
