@@ -32,4 +32,6 @@
     <string name="advisory_state_expanded">Развёрнуто</string>
     <string name="advisory_state_collapsed">Свёрнуто</string>
     <string name="advisory_german_original">Оригинал на немецком</string>
+    <string name="advisory_text_show">Показать весь текст</string>
+    <string name="advisory_text_hide">Свернуть</string>
 </resources>

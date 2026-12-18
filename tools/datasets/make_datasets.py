@@ -42,6 +42,9 @@ from pathlib import Path
 MANIFEST_VERSION = 1
 LARGE_BYTES = 100_000
 MAX_FILE_BYTES = 1_000_000  # the app's hard per-file download cap
+# advisory.json carries each source's full text; the app's MAX_ADVISORY_BYTES (Advisory.kt) is 4 MiB.
+ADVISORY_MAX_BYTES = 4_000_000
+
 SKIP_WITHIN = timedelta(days=5)
 FORMATS_FILE = Path(__file__).resolve().parent / "formats.json"
 
@@ -149,8 +152,8 @@ def with_advisory(live: dict, advisory: bytes, formats: dict, now: datetime, gen
     generated_at = generated_at or now.isoformat(timespec="seconds")
     validate_generated_at(generated_at)
     place_keys("advisory", advisory)
-    if len(advisory) > MAX_FILE_BYTES:
-        raise DatasetError(f"advisory.json is {len(advisory)} bytes, over the app's {MAX_FILE_BYTES} download cap")
+    if len(advisory) > ADVISORY_MAX_BYTES:
+        raise DatasetError(f"advisory.json is {len(advisory)} bytes, over the app's {ADVISORY_MAX_BYTES} download cap")
     entries = dict(_live_entries(live))
     entries["advisory"] = _entry("advisory", advisory, formats, entries.get("advisory"), generated_at, now)
     return {"manifestVersion": MANIFEST_VERSION, "generatedAt": generated_at, "datasets": entries}
@@ -172,8 +175,9 @@ def build(assets: Path, formats: dict, live, now: datetime, generated_at: str = 
         else:
             raw = path.read_bytes()
         place_keys(ds_id, raw)
-        if len(raw) > MAX_FILE_BYTES:
-            raise DatasetError(f"{ds_id}.json is {len(raw)} bytes, over the app's {MAX_FILE_BYTES} download cap")
+        cap = ADVISORY_MAX_BYTES if ds_id == "advisory" else MAX_FILE_BYTES
+        if len(raw) > cap:
+            raise DatasetError(f"{ds_id}.json is {len(raw)} bytes, over the app's {cap} download cap")
         entries[ds_id] = _entry(ds_id, raw, formats, live_entries.get(ds_id), generated_at, now)
         if ds_id not in ENTRY_FILES:
             files[entry_file(ds_id)] = raw

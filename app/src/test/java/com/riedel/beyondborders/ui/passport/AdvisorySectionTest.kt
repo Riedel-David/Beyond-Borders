@@ -232,4 +232,77 @@ class AdvisorySectionTest {
         assertFalse(showsGermanOriginalTag("UK", "ru"))
         assertFalse(showsGermanOriginalTag("UK", "de"))
     }
+    // --- full text preview ----------------------------------------------------------
+
+    private val boiler = "Die Sicherheitslage in Ihrem Reiseland kann sich schnell verändern. Abonnieren Sie den Newsletter."
+
+    @Test
+    fun `the German newsletter notice before the first heading is skipped`() {
+        val text = listOf(boiler, "# Aktuelles", "Von Reisen nach Niger wird abgeraten.")
+        assertEquals("Von Reisen nach Niger wird abgeraten.", advisoryPreview("DE", text))
+    }
+
+    @Test
+    fun `a text with no heading is not skipped for any source but German keeps its whole text`() {
+        assertEquals("FCDO advises against all travel.", advisoryPreview("UK", listOf("FCDO advises against all travel.")))
+        assertEquals(boiler, advisoryPreview("DE", listOf(boiler)))
+    }
+
+    @Test
+    fun `consecutive headings are skipped and a list item counts as the first line`() {
+        val text = listOf("# Sicherheit", "# Terrorismus", "• Beachten Sie die Hinweise.", "Weiter.")
+        assertEquals("• Beachten Sie die Hinweise.", advisoryPreview("DE", text))
+    }
+
+    @Test
+    fun `a long paragraph is cut at a sentence end and ends in an ellipsis`() {
+        val first = "A".repeat(150) + "."
+        val second = " " + "B".repeat(100) + "."
+        val third = " " + "C".repeat(100) + "."
+        val p = advisoryPreview("US", listOf(first + second + third))!!
+        assertEquals(first + second + "\u2026", p)
+        assertTrue(p.length <= ADVISORY_PREVIEW_CHARS + 1)
+    }
+
+    @Test
+    fun `a sentence longer than the limit is cut at a word and still ends in an ellipsis`() {
+        val p = advisoryPreview("US", listOf("word ".repeat(100)))!!
+        assertTrue(p.endsWith("word\u2026"))
+        assertTrue(p.length <= ADVISORY_PREVIEW_CHARS + 1)
+    }
+
+    @Test
+    fun `a short paragraph is shown whole without an ellipsis`() {
+        assertEquals("Exercise normal precautions.", advisoryPreview("US", listOf("Exercise normal precautions.", "Second paragraph.")))
+    }
+
+    @Test
+    fun `a lead-in ending in a colon is joined with the list that follows it`() {
+        val text = listOf("FCDO advises against all travel to:", "• Agadez", "• Diffa", "# Other", "Never reached.")
+        assertEquals("FCDO advises against all travel to:\n• Agadez\n• Diffa", advisoryPreview("UK", text))
+    }
+
+    @Test
+    fun `a long list after a lead-in is cut at a line end`() {
+        val items = (1..40).map { "• Region number $it of the country" }
+        val p = advisoryPreview("UK", listOf("Advises against travel to:") + items)!!
+        assertTrue(p.endsWith("\u2026"))
+        assertTrue(p.length <= ADVISORY_PREVIEW_CHARS + 1)
+        assertFalse(p.dropLast(1).endsWith(" "))
+    }
+
+    @Test
+    fun `no text gives no preview so the row falls back to notes`() {
+        assertNull(advisoryPreview("US", emptyList()))
+        assertNull(advisoryPreview("DE", listOf("# Only", "# Headings")))
+    }
+
+    @Test
+    fun `line markers are removed and kinds are told apart`() {
+        val l = advisoryLines(listOf("# Head", "• item", "plain", "# "))
+        assertEquals(
+            listOf(AdvisoryLineKind.HEADING to "Head", AdvisoryLineKind.ITEM to "item", AdvisoryLineKind.PARAGRAPH to "plain"),
+            l.map { it.kind to it.text },
+        )
+    }
 }

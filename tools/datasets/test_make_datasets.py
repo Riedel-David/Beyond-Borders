@@ -227,6 +227,20 @@ class Advisory(unittest.TestCase):
         self.assertNotIn("advisory.json", files)
         self.assertNotIn("datasets/advisory.json", files)
 
+    def test_advisory_may_exceed_one_megabyte_but_not_four_and_others_stay_at_one(self):
+        big = doc("advisory", 200, pad=7000)  # about 1.4 MB
+        self.assertGreater(len(json.dumps(big)), mk.MAX_FILE_BYTES)
+        with tempfile.TemporaryDirectory() as d:
+            write_assets(Path(d), advisory=big)
+            m, _ = mk.build(Path(d), FORMATS, None, NOW, GEN)
+            self.assertGreater(m["datasets"]["advisory"]["bytes"], mk.MAX_FILE_BYTES)
+            huge = json.dumps(doc("advisory", 200, pad=20000)).encode()  # valid, about 4.0 MB
+            self.assertGreater(len(huge), mk.ADVISORY_MAX_BYTES)
+            with self.assertRaises(mk.DatasetError):
+                mk.build(Path(d), FORMATS, None, NOW, GEN, advisory=huge)
+            with self.assertRaises(mk.DatasetError):
+                mk.with_advisory({}, huge, FORMATS, NOW, GEN)
+
     def test_a_truncated_advisory_refuses_the_whole_build(self):
         with tempfile.TemporaryDirectory() as d:
             write_assets(Path(d), advisory=doc("advisory", 10))
