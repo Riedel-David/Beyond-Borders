@@ -1,0 +1,4 @@
+- Reisehinweise zeigen den vollständigen Text jeder Regierung: eine kurze Vorschau, die sich per Tipp aufklappen lässt.
+- Deutsche und russische Beschriftungen (Kontinente-Stempel, Reiter "Wohin ich reisen kann") werden nicht mehr abgeschnitten.
+- "Alles löschen" entfernt jetzt auch heruntergeladene Visa- und Reisehinweisdaten.
+- Der Datenschutztext entspricht jetzt dem, was die App tut.

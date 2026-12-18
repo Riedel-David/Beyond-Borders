@@ -1,0 +1,4 @@
+- Advisories now show each government's full text: a short preview that expands on tap.
+- German and Russian labels (continents stamp, "Where I can travel" tab) are no longer cut off.
+- Delete everything now also clears downloaded visa and advisory data.
+- The privacy text now matches what the app does.
