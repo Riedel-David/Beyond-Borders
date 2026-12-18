@@ -378,8 +378,9 @@ private fun AdvisoryRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        // Full text supersedes the quoted notes; an entry without it keeps today's display.
-        if (!hasText) entry.notes.forEach { note ->
+        // Full text supersedes the quoted notes; an entry without it (or with nothing to preview) keeps today's display.
+        val preview = if (hasText) advisoryPreview(key, entry.text) else null
+        if (preview == null) entry.notes.forEach { note ->
             Text(
                 sourceLanguageText(key, quoteAdvisoryNote(key, note)),
                 style = MaterialTheme.typography.bodySmall,
@@ -399,6 +400,45 @@ private fun AdvisoryRow(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
+        if (preview != null) AdvisoryText(key, entry.text, preview, textOpen, onToggleText)
+    }
+}
+
+/**
+ * A source's own text: the [preview] while closed, every line (headings bold, list items bulleted) while open.
+ * The text itself is the button (no extra label); the click label is for TalkBack; the pill and arrow above it still open the source.
+ */
+@Composable
+private fun AdvisoryText(key: String, text: List<String>, preview: String, open: Boolean, onToggle: () -> Unit) {
+    val more = stringResource(R.string.advisory_text_more)
+    val less = stringResource(R.string.advisory_text_less)
+    val stateText = stringResource(if (open) R.string.advisory_state_expanded else R.string.advisory_state_collapsed)
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 4.dp)
+            .clickable(onClickLabel = if (open) less else more, role = Role.Button, onClick = onToggle)
+            .semantics { stateDescription = stateText },
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        if (!open) {
+            Text(
+                sourceLanguageText(key, preview),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        } else {
+            advisoryBody(key, text).forEach { line ->
+                val heading = line.kind == AdvisoryLineKind.HEADING
+                Text(
+                    sourceLanguageText(key, if (line.kind == AdvisoryLineKind.ITEM) "\u2022 ${line.text}" else line.text),
+                    style = if (heading) MaterialTheme.typography.labelLarge else MaterialTheme.typography.bodySmall,
+                    fontWeight = if (heading) FontWeight.SemiBold else null,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = if (heading) Modifier.padding(top = 4.dp) else Modifier,
+                )
+            }
         }
     }
 }
@@ -476,37 +516,38 @@ internal fun advisoryLines(text: List<String>): List<AdvisoryLine> = text.mapNot
 }
 
 /** About how long a preview is before it is cut. */
-internal const val ADVISORY_PREVIEW_CHARS = 300
+internal const val ADVISORY_PREVIEW_CHARS = 400
 
 /** A sentence end earlier than this is not taken as the cut ("Dr." or a one-word sentence); the cut then falls on a word. */
 private const val ADVISORY_PREVIEW_MIN_CUT = 100
+
+/** The lines worth showing: the German page opens with an unheaded newsletter notice, dropped up to the first heading (a text with no heading is used whole). */
+internal fun advisoryBody(sourceKey: String, text: List<String>): List<AdvisoryLine> {
+    val lines = advisoryLines(text)
+    if (sourceKey != GERMAN_SOURCE) return lines
+    val firstHeading = lines.indexOfFirst { it.kind == AdvisoryLineKind.HEADING }
+    return if (firstHeading > 0) lines.drop(firstHeading) else lines
+}
 
 /**
  * The short text shown under a source's pill, or null when [text] has nothing to preview (the caller then falls
  * back to notes). Rules, in order: the German page opens with an unheaded newsletter notice, so for [GERMAN_SOURCE]
  * everything before the first heading is skipped (a German text with no heading at all is used whole); then
- * consecutive headings are skipped and the first line that is not a heading is the lead. A lead ending in ":"
- * introduces the lines after it ("FCDO advises against all travel to:" and its list), so those follow it, one per
- * line, up to the next heading. The result is whole when it fits [maxChars]; otherwise it is cut at the last sentence
+ * consecutive headings are skipped and the first line that is not a heading is the lead. The lines after the lead follow it, one per line, up to the next heading. The result is whole when it fits [maxChars]; otherwise it is cut at the last sentence
  * end (or line end) at or before [maxChars], else at the last space, and ends in an ellipsis. List items keep a bullet.
  */
 internal fun advisoryPreview(sourceKey: String, text: List<String>, maxChars: Int = ADVISORY_PREVIEW_CHARS): String? {
-    val lines = advisoryLines(text)
+    val lines = advisoryBody(sourceKey, text)
     var i = 0
-    if (sourceKey == GERMAN_SOURCE) {
-        val firstHeading = lines.indexOfFirst { it.kind == AdvisoryLineKind.HEADING }
-        if (firstHeading >= 0) i = firstHeading
-    }
     while (i < lines.size && lines[i].kind == AdvisoryLineKind.HEADING) i++
     if (i >= lines.size) return null
     fun shown(l: AdvisoryLine) = if (l.kind == AdvisoryLineKind.ITEM) "• ${l.text}" else l.text
     val out = StringBuilder(shown(lines[i]))
-    if (lines[i].text.endsWith(":")) {
-        var j = i + 1
-        while (j < lines.size && lines[j].kind != AdvisoryLineKind.HEADING && out.length <= maxChars) {
-            out.append('\n').append(shown(lines[j]))
-            j++
-        }
+    // Following lines join until the budget is spent or the next heading, so a short lead still gives a few lines.
+    var j = i + 1
+    while (j < lines.size && lines[j].kind != AdvisoryLineKind.HEADING && out.length <= maxChars) {
+        out.append('\n').append(shown(lines[j]))
+        j++
     }
     return cutAtSentence(out.toString(), maxChars)
 }

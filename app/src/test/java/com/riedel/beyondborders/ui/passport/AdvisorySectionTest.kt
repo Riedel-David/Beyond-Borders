@@ -249,15 +249,15 @@ class AdvisorySectionTest {
     }
 
     @Test
-    fun `consecutive headings are skipped and a list item counts as the first line`() {
+    fun `consecutive headings are skipped and a list item counts as the first line, the next lines follow`() {
         val text = listOf("# Sicherheit", "# Terrorismus", "• Beachten Sie die Hinweise.", "Weiter.")
-        assertEquals("• Beachten Sie die Hinweise.", advisoryPreview("DE", text))
+        assertEquals("• Beachten Sie die Hinweise.\nWeiter.", advisoryPreview("DE", text))
     }
 
     @Test
     fun `a long paragraph is cut at a sentence end and ends in an ellipsis`() {
         val first = "A".repeat(150) + "."
-        val second = " " + "B".repeat(100) + "."
+        val second = " " + "B".repeat(200) + "."
         val third = " " + "C".repeat(100) + "."
         val p = advisoryPreview("US", listOf(first + second + third))!!
         assertEquals(first + second + "\u2026", p)
@@ -272,8 +272,20 @@ class AdvisorySectionTest {
     }
 
     @Test
-    fun `a short paragraph is shown whole without an ellipsis`() {
-        assertEquals("Exercise normal precautions.", advisoryPreview("US", listOf("Exercise normal precautions.", "Second paragraph.")))
+    fun `a short text is shown whole without an ellipsis, one paragraph per line`() {
+        assertEquals("Exercise normal precautions.\nSecond paragraph.", advisoryPreview("US", listOf("Exercise normal precautions.", "Second paragraph.")))
+    }
+
+    @Test
+    fun `the preview stops at the next heading`() {
+        assertEquals("One.\nTwo.", advisoryPreview("US", listOf("One.", "Two.", "# Next", "Never reached.")))
+    }
+
+    @Test
+    fun `the German newsletter notice before the first heading is not part of the body`() {
+        val lines = advisoryBody("DE", listOf("Newsletter notice.", "# Sicherheit", "Text.")).map { it.text }
+        assertEquals(listOf("Sicherheit", "Text."), lines)
+        assertEquals(listOf("Newsletter notice.", "Text."), advisoryBody("US", listOf("Newsletter notice.", "Text.")).map { it.text })
     }
 
     @Test
