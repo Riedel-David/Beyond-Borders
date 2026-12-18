@@ -371,7 +371,8 @@ private fun AdvisoryRow(
         // app locale and the US and UK ones English, so each is tagged with its own language for
         // TalkBack's pronunciation. Never truncated (the app drops a note over its length cap rather than cut it): the AA's terms forbid showing its text incomplete, so a sentence
         // wraps in full at any font scale.
-        if ((entry.notes.isNotEmpty() || hasText) && showsGermanOriginalTag(key, appLanguage)) {
+        val preview = if (hasText) advisoryPreview(key, entry.text) else null
+        if ((entry.notes.isNotEmpty() || preview != null) && showsGermanOriginalTag(key, appLanguage)) {
             Text(
                 stringResource(R.string.advisory_german_original),
                 style = MaterialTheme.typography.labelSmall,
@@ -379,7 +380,6 @@ private fun AdvisoryRow(
             )
         }
         // Full text supersedes the quoted notes; an entry without it (or with nothing to preview) keeps today's display.
-        val preview = if (hasText) advisoryPreview(key, entry.text) else null
         if (preview == null) entry.notes.forEach { note ->
             Text(
                 sourceLanguageText(key, quoteAdvisoryNote(key, note)),

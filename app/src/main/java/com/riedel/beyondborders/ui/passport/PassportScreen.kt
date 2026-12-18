@@ -547,7 +547,8 @@ internal val SortIcon: ImageVector by lazy {
 private fun ShrinkToFitTabLabel(text: String) {
     var scale by androidx.compose.runtime.remember(text) { androidx.compose.runtime.mutableFloatStateOf(1f) }
     val base = androidx.compose.material3.LocalTextStyle.current.fontSize
-    val wrap = scale <= TabLabelMinScale
+    // Wrap only once the label has overflowed AT the floor; reaching the floor alone proves nothing.
+    var wrap by androidx.compose.runtime.remember(text) { androidx.compose.runtime.mutableStateOf(false) }
     androidx.compose.material3.Text(
         text,
         fontSize = if (base.isSpecified) base * scale else base,
@@ -555,7 +556,11 @@ private fun ShrinkToFitTabLabel(text: String) {
         softWrap = wrap,
         textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-        onTextLayout = { if (!wrap && it.didOverflowWidth) scale = maxOf(TabLabelMinScale, scale * 0.92f) },
+        onTextLayout = {
+            if (!wrap && it.didOverflowWidth) {
+                if (scale <= TabLabelMinScale) wrap = true else scale = maxOf(TabLabelMinScale, scale * 0.92f)
+            }
+        },
     )
 }
 

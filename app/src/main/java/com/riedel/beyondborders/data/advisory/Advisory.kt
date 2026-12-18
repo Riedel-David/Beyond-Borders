@@ -18,7 +18,7 @@ const val ADVISORY_DATASET_ID = "advisory"
 
 // A bound so a wrong file on the host cannot fill memory. The file carries each source's full text
 // (about 2 MB in December 2026), so it is larger than the visa files' limit. The pipeline's own limit
-// (tools/datasets/make_datasets.py, ADVISORY_MAX_BYTES) must stay equal.
+// (tools/datasets/make_datasets.py, ADVISORY_MAX_BYTES) must not exceed this one.
 const val MAX_ADVISORY_BYTES = 4 * 1024 * 1024
 
 /** The pipeline's own floor: a file with fewer countries than this is truncated, whatever else is valid. */
