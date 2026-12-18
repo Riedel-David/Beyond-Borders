@@ -846,7 +846,11 @@ DE_LABEL_NONE = "Keine formelle Reisewarnung"
 DE_LABEL_ADVISED_AGAINST = "Keine formelle Reisewarnung, aber Reiseabraten (siehe Hinweise)"
 
 
+# The label of a text-only entry (a withheld country published with the page text and no level, see parse_de).
+DE_LABEL_TEXT_ONLY = "German page text only; no level derived"
+
 DE_LABEL_KEYS = {
+    DE_LABEL_TEXT_ONLY: "de_text_only",
     DE_LABEL_NONE: "de_none",
     DE_LABEL_ADVISED_AGAINST: "de_advised_against",
     "Teilreisewarnung": "de_partial",
@@ -1567,6 +1571,7 @@ def parse_de(feed, valid_codes: set, details: dict = None, reviewed: dict = None
     out, missing, dead = {}, [], set()
     flagged = set()  # codes with an entry carrying a formal or partial warning
     held_entries = []  # (code, [{code, sha, sentence}]) per feed entry that is withheld; judged per entry
+    held_pages = {}  # code -> [(updated date, node key, content)] of its withheld entries, for a text-only entry
     total = 0
     names = {str(e.get("countryCode", "")).upper(): str(e.get("countryName", ""))
              for e in resp.values() if isinstance(e, dict)}
@@ -1649,6 +1654,7 @@ def parse_de(feed, valid_codes: set, details: dict = None, reviewed: dict = None
                          "situationPartWarning set, not modelled; clears when the AA clears the flag"})
         if here:
             held_entries.append((code, here))
+            held_pages.setdefault(code, []).append((updated.date().isoformat(), str(key), content))
             continue  # only this entry; a sibling of the same code may still publish
         entry = {
             "stance": de_stance(warning, partial, notes),
@@ -1727,6 +1733,22 @@ def parse_de(feed, valid_codes: set, details: dict = None, reviewed: dict = None
                 overdue.add(code)
             out[code] = copy.deepcopy(prev)
             carried[code], ages[code] = prev["stance"], age
+    # A withheld country with nothing carried would show "No data". Where the page has text, publish the text with
+    # no level instead (stance 0 claims nothing; textOnly says so): the tripwire still never lets "no warning"
+    # stand over a sentence the rules cannot judge. A dropped (expired) carry stays dropped: that is a standing
+    # warning going missing, which a human must see, not a quiet softening to text. Without text there is no entry.
+    text_only = set()
+    for code in sorted({c for c, _ in held_entries}):
+        if code in out or code in expired:
+            continue
+        for updated_iso, key, content in held_pages.get(code, []):
+            text = de_text(content, f"DE {code}") if content is not None else None
+            if text:
+                out[code] = {"stance": 0, "textOnly": True, "label": DE_LABEL_TEXT_ONLY,
+                             "labelKey": de_label_key(DE_LABEL_TEXT_ONLY, code), "updated": updated_iso,
+                             "url": DE_LINK + key, "text": text}
+                text_only.add(code)
+                break
     for r in records:
         if r["code"] in carried and not r.get("siblingPublished"):
             r["carriedForward"], r["previousStance"], r["ageDays"] = True, carried[r["code"]], ages[r["code"]]
@@ -1736,6 +1758,8 @@ def parse_de(feed, valid_codes: set, details: dict = None, reviewed: dict = None
             r["carryExpired"] = True
             if expired[r["code"]] is not None:
                 r["ageDays"] = expired[r["code"]]
+        if r["code"] in text_only and not r.get("siblingPublished"):
+            r["textOnlyPublished"] = True
         tail = (f" - kept last week's German stance {r['previousStance']}, "
                 f"{'age unknown' if r['ageDays'] is None else str(r['ageDays']) + ' days old'}"
                 if r.get("carriedForward") else "")
@@ -1746,10 +1770,12 @@ def parse_de(feed, valid_codes: set, details: dict = None, reviewed: dict = None
             when = ("last week's German entry has no readable updated date"
                     if r.get("ageDays") is None else f"last week's German entry is {r['ageDays']} days old")
             tail = f" - carry expired ({when}, limit {DE_MAX_CARRY_DAYS}), entry dropped; review needed"
+        if r.get("textOnlyPublished"):
+            tail += " - text-only entry published (page text, no level)"
         if r.get("siblingPublished"):
             warn(f"DE {r['code']} entry withheld, sibling entry published: {sha_tag(r)}{r['sentence'][:200]}")
         else:
-            warn(f"DE {r['code']} withheld, no German entry this week: {sha_tag(r)}{r['sentence'][:200]}{tail}")
+            warn(f"DE {r['code']} withheld, {'no level this week' if r.get('textOnlyPublished') else 'no German entry this week'}: {sha_tag(r)}{r['sentence'][:200]}{tail}")
     if total and len(missing) > DE_MAX_MISSING_SHARE * total:
         raise BuildError(f"DE page text missing for {len(missing)} of {total} countries: " + ", ".join(sorted(missing)))
     return {c: r for c, r in out.items() if c not in dead}
@@ -2043,9 +2069,11 @@ def main(argv=None, today: datetime.date = None) -> int:
     print(f"wrote {args.out}: {len(doc['countries'])} countries, per source {counts}")
     if withheld:
         codes = sorted({r["code"] for r in withheld if not r.get("siblingPublished")})
+        texts = sorted({r["code"] for r in withheld if r.get("textOnlyPublished")})
         if codes:
-            print("warning: German entries withheld this week (no DE entry for these countries): "
-                  + ", ".join(codes), file=sys.stderr)
+            print("warning: German entries withheld this week (no level; "
+                  + (f"text-only entry published for {', '.join(texts)}, " if texts else "")
+                  + "no DE entry for the others): " + ", ".join(codes), file=sys.stderr)
     return 0
 
 

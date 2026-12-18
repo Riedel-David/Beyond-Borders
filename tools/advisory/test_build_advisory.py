@@ -893,6 +893,50 @@ class DeQuarantineTest(unittest.TestCase):
         self.assertEqual(held[0]["previousStance"], 3)
         self.assertEqual(held[0]["ageDays"], 14)
 
+    TEXT_PAGE = "<p>Meiden Sie das betroffene Gebiet.</p><h2>Reiseinfos</h2><p>Einreise mit Reisepass.</p>"
+
+    def _tripping_text(self, previous_de=None, content=None):
+        feed = {"response": {"lastModified": 1234567890, "1": de("FR"), **{str(i): de("MX") for i in range(2, 30)}}}
+        details = {str(i): page("<p>x</p>", str(i)) for i in range(1, 30)}
+        details["1"] = page(content or self.TEXT_PAGE)
+        held = []
+        return b.parse_de(feed, VALID, details, None, held, previous_de, self.TODAY), held
+
+    def test_a_withheld_country_with_page_text_gets_a_text_only_entry_that_claims_no_level(self):
+        out, held = self._tripping_text()
+        fr = out["FR"]
+        self.assertEqual(fr["stance"], 0)
+        self.assertIs(fr["textOnly"], True)
+        self.assertEqual(fr["label"], "German page text only; no level derived")
+        self.assertEqual(fr["labelKey"], "de_text_only")
+        self.assertEqual(fr["updated"], "2026-10-13")  # lastModified 1791881890, as a normal entry would date it
+        self.assertTrue(fr["url"].endswith("1"))
+        self.assertIn("Meiden Sie das betroffene Gebiet.", fr["text"])
+        self.assertNotIn("notes", fr)
+        self.assertNotIn("tags", fr)
+        self.assertTrue(held[0]["textOnlyPublished"])
+
+    def test_a_withheld_country_without_page_text_gets_no_entry(self):
+        out, held = self._tripping_text(content=self.TRIP)  # no Reiseinfos heading: de_text gives nothing
+        self.assertNotIn("FR", out)
+        self.assertNotIn("textOnlyPublished", held[0])
+
+    def test_a_withheld_country_with_a_carried_entry_keeps_the_carry_not_a_text_only_entry(self):
+        prev = {"stance": 3, "label": "x", "updated": "2026-11-12"}
+        out, held = self._tripping_text({"FR": prev})
+        self.assertEqual(out["FR"], prev)
+        self.assertNotIn("textOnlyPublished", held[0])
+
+    def test_an_expired_stance_1_carry_is_not_softened_to_a_text_only_entry(self):
+        out, held = self._tripping_text({"FR": {"stance": 1, "label": "x", "updated": "2026-01-01"}})
+        self.assertNotIn("FR", out)
+        self.assertTrue(held[0]["carryExpired"])
+
+    def test_the_sidecar_still_lists_the_sentence_of_a_text_only_country(self):
+        _, held = self._tripping_text()
+        self.assertEqual(held[0]["sentence"], "Meiden Sie das betroffene Gebiet.")
+        self.assertEqual(held[0]["code"], "FR")
+
     def test_a_stance_1_carry_older_than_35_days_is_dropped_and_listed_not_failed(self):
         import io
         from contextlib import redirect_stderr
