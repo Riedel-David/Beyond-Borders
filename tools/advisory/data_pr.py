@@ -62,8 +62,29 @@ def describe(entry) -> str:
     return f"{entry.get('stance', '?')} {short(entry.get('label', ''))}"
 
 
+def _core(entry):
+    """The entry without its full `text`, which changes whenever a source rewrites a page and is not a rating."""
+    return {k: v for k, v in entry.items() if k != "text"} if isinstance(entry, dict) else entry
+
+
+def text_only_changes(old, new) -> int:
+    """(country, source) entries whose only difference is `text` (added, removed or reworded). They are not counted
+    as changes: the first publication adds text to every entry, and a quiet week rewrites dozens of pages, neither
+    of which is the unusual week the data PR hold and the content gate exist to stop."""
+    old_c = (old or {}).get("countries") or {}
+    new_c = new.get("countries") or {}
+    n = 0
+    for code in set(old_c) & set(new_c):
+        for src in set(old_c[code]) & set(new_c[code]):
+            o, e = old_c[code][src], new_c[code][src]
+            if o != e and _core(o) == _core(e):
+                n += 1
+    return n
+
+
 def change_lines(old, new):
-    """One line per changed (country, source), sorted by country then source, then source labels."""
+    """One line per changed (country, source), sorted by country then source, then source labels. An entry whose
+    only change is its `text` has no line (see text_only_changes)."""
     lines = []
     old_c = (old or {}).get("countries") or {}
     new_c = new.get("countries") or {}
@@ -71,7 +92,7 @@ def change_lines(old, new):
         o_row, n_row = old_c.get(code) or {}, new_c.get(code) or {}
         for src in sorted(set(o_row) | set(n_row)):
             o, n = o_row.get(src), n_row.get(src)
-            if o == n:
+            if o == n or (o is not None and n is not None and _core(o) == _core(n)):
                 continue
             if o is None:
                 lines.append(f"{code} {src}: added: {describe(n)}")
@@ -198,6 +219,10 @@ def body(old, new, limit=DEFAULT_LIMIT, withheld=None) -> str:
     out += shown
     if len(lines) > limit:
         out.append(f"... and {len(lines) - limit} more")
+    texts = text_only_changes(old, new)
+    if texts:
+        out += ["", f"The advisory text of {texts} entr{'y' if texts == 1 else 'ies'} changed with no change of stance or label "
+                "(not counted above)."]
     held = withheld_lines(withheld, limit)
     if held == [WITHHELD_UNAVAILABLE]:
         out += ["", WITHHELD_UNAVAILABLE]

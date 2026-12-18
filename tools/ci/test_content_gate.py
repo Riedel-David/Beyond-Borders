@@ -1,3 +1,4 @@
+import copy
 import hashlib
 import json
 import os
@@ -91,6 +92,14 @@ class Advisory(unittest.TestCase):
     def test_unchanged_is_zero(self):
         a = adv({"FR": {"US": 1}})
         self.assertEqual(g.advisory_changes(a, a), (0, []))
+
+    def test_text_added_to_every_entry_is_not_counted_as_a_change(self):
+        old = adv({"FR": {"US": 1, "UK": 1}, "DE": {"US": 0}})
+        new = copy.deepcopy(old)
+        for row in new["countries"].values():
+            for e in row.values():
+                e["text"] = ["a whole advisory page"]
+        self.assertEqual(g.advisory_changes(old, new), (0, []))
 
 
 class FetchLiveVisa(unittest.TestCase):
