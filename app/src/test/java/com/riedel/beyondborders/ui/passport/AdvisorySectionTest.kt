@@ -349,4 +349,19 @@ class AdvisorySectionTest {
             l.map { it.kind to it.text },
         )
     }
+    @Test
+    fun `a text that fits whole in the preview has nothing to expand`() {
+        val text = listOf("One.", "\u2022 Two.")
+        assertEquals(false, advisoryCanExpand("US", text, advisoryPreview("US", text)!!))
+        val long = listOf("Lead.", "word ".repeat(200))
+        assertEquals(true, advisoryCanExpand("US", long, advisoryPreview("US", long)!!))
+    }
+
+    @Test
+    fun `a text-only source counts for details but not for the agreement`() {
+        assertEquals(true, advisoryHasDetails(Agreement(against = 0, withData = 0, textOnly = 1)))
+        assertNull(advisoryHeadline(Agreement(against = 0, withData = 0, textOnly = 1)))
+        assertEquals(listOf<Any>(2, 2), advisoryHeadline(Agreement(2, 2, 1))!!.second.toList())
+    }
+
 }

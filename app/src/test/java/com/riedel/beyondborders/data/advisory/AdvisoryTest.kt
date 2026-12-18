@@ -143,9 +143,9 @@ class AdvisoryTest {
     }
 
     @Test
-    fun `a text-only entry is counted as having data but never as against`() {
+    fun `a text-only entry is counted apart from the rated sources and never as against`() {
         val e = deTextOnly(""", "textOnly": true, "text": ["Absatz."]""")!!
-        assertEquals(Agreement(0, 1), agreementOf(mapOf("DE" to e)))
+        assertEquals(Agreement(against = 0, withData = 0, textOnly = 1), agreementOf(mapOf("DE" to e)))
     }
 
     @Test

@@ -924,8 +924,16 @@ class DeQuarantineTest(unittest.TestCase):
     def test_a_withheld_country_with_a_carried_entry_keeps_the_carry_not_a_text_only_entry(self):
         prev = {"stance": 3, "label": "x", "updated": "2026-11-12"}
         out, held = self._tripping_text({"FR": prev})
-        self.assertEqual(out["FR"], prev)
+        self.assertEqual({k: v for k, v in out["FR"].items() if k != "text"}, prev)
         self.assertNotIn("textOnlyPublished", held[0])
+
+    def test_a_carried_entry_shows_this_weeks_page_text_never_last_weeks(self):
+        prev = {"stance": 3, "label": "x", "updated": "2026-11-12", "text": ["Old paragraph."]}
+        out, _ = self._tripping_text({"FR": prev})
+        self.assertIn("Meiden Sie das betroffene Gebiet.", out["FR"]["text"])
+        self.assertNotIn("Old paragraph.", out["FR"]["text"])
+        out, _ = self._tripping_text({"FR": prev}, content=self.TRIP)  # page gives no text: none, not the old one
+        self.assertNotIn("text", out["FR"])
 
     def test_an_expired_stance_1_carry_is_not_softened_to_a_text_only_entry(self):
         out, held = self._tripping_text({"FR": {"stance": 1, "label": "x", "updated": "2026-01-01"}})

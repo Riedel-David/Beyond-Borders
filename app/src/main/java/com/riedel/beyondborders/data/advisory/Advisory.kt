@@ -103,14 +103,16 @@ data class AdvisoryData(
  * "[against] of [withData]" sources advise against travel (stance 3). The screen shows this line
  * only when [against] is at least 1: at 0 the rows speak for themselves, and a "0 of 3" would sit
  * above a quoted German sentence advising against travel (stance 2 there) and read as a contradiction. [withData] counts only
- * the sources that have an entry for the country, so a missing source is not a "no".
+ * the sources that have a rated entry for the country, so a missing source is not a "no". A text-only entry has
+ * no level: it is in neither count, only in [textOnly], so "2 of 3" never counts a source that rated nothing.
  */
-data class Agreement(val against: Int, val withData: Int)
+data class Agreement(val against: Int, val withData: Int, val textOnly: Int = 0)
 
 /** The screen's one agreement line is a function of the entries alone, with no weighting. */
 fun agreementOf(entries: Map<String, AdvisoryEntry>): Agreement {
     val present = ADVISORY_SOURCES.mapNotNull { entries[it] }
-    return Agreement(present.count { it.stance == 3 }, present.size)
+    val rated = present.filterNot { it.textOnly }
+    return Agreement(rated.count { it.stance == 3 }, rated.size, present.size - rated.size)
 }
 
 /** NEWER_FORMAT: well-formed, but written for a newer app; not a fault, just nothing this build can use. */

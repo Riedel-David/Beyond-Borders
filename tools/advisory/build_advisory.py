@@ -1732,6 +1732,14 @@ def parse_de(feed, valid_codes: set, details: dict = None, reviewed: dict = None
                 # published, marked overdue so the data PR shouts about it.
                 overdue.add(code)
             out[code] = copy.deepcopy(prev)
+            # The level is last week's (its page could not be judged), but the text under it must not be: it comes
+            # from this week's page, or is left out, so a stale paragraph never reads as the current advisory.
+            out[code].pop("text", None)
+            for _, _, content in held_pages.get(code, []):
+                fresh = de_text(content, f"DE {code}") if content is not None else None
+                if fresh:
+                    out[code]["text"] = fresh
+                    break
             carried[code], ages[code] = prev["stance"], age
     # A withheld country with nothing carried would show "No data". Where the page has text, publish the text with
     # no level instead (stance 0 claims nothing; textOnly says so): the tripwire still never lets "no warning"

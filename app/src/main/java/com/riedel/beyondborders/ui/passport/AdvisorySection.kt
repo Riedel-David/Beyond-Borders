@@ -369,7 +369,7 @@ private fun AdvisoryRow(
         if (entry == null) return@Column
         // A source's own sentences, quoted as published. The Auswärtiges Amt's are German in every
         // app locale and the US and UK ones English, so each is tagged with its own language for
-        // TalkBack's pronunciation. Never truncated (the app drops a note over its length cap rather than cut it): the AA's terms forbid showing its text incomplete, so a sentence
+        // TalkBack's pronunciation. A note is never cut (the app drops one over its length cap rather than cut it), so a sentence
         // wraps in full at any font scale.
         val preview = if (hasText) advisoryPreview(key, entry.text) else null
         if ((entry.notes.isNotEmpty() || preview != null) && showsGermanOriginalTag(key, appLanguage)) {
@@ -405,6 +405,10 @@ private fun AdvisoryRow(
     }
 }
 
+/** True when opening the text shows more than the closed preview does (a text that fits whole has nothing to open). */
+internal fun advisoryCanExpand(sourceKey: String, text: List<String>, preview: String): Boolean =
+    advisoryBody(sourceKey, text).joinToString("\n") { if (it.kind == AdvisoryLineKind.ITEM) "\u2022 ${it.text}" else it.text } != preview
+
 /**
  * A source's own text: the [preview] while closed, every line (headings bold, list items bulleted) while open.
  * The text itself is the button (no extra label); the click label is for TalkBack; the pill and arrow above it still open the source.
@@ -414,12 +418,17 @@ private fun AdvisoryText(key: String, text: List<String>, preview: String, open:
     val more = stringResource(R.string.advisory_text_more)
     val less = stringResource(R.string.advisory_text_less)
     val stateText = stringResource(if (open) R.string.advisory_state_expanded else R.string.advisory_state_collapsed)
+    val canExpand = advisoryCanExpand(key, text, preview)
     Column(
         Modifier
             .fillMaxWidth()
             .padding(top = 4.dp)
-            .clickable(onClickLabel = if (open) less else more, role = Role.Button, onClick = onToggle)
-            .semantics { stateDescription = stateText },
+            .then(
+                if (canExpand) Modifier
+                    .clickable(onClickLabel = if (open) less else more, role = Role.Button, onClick = onToggle)
+                    .semantics { stateDescription = stateText }
+                else Modifier,
+            ),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         if (!open) {
@@ -597,7 +606,7 @@ private fun cutAtSentence(s: String, maxChars: Int): String {
 }
 
 /** The rows have something to show only when at least one source has data; all "No data" is not worth a toggle. */
-internal fun advisoryHasDetails(a: Agreement): Boolean = a.withData > 0
+internal fun advisoryHasDetails(a: Agreement): Boolean = a.withData > 0 || a.textOnly > 0
 
 /**
  * The short level wording for a chip, by stance; an unknown stance points at the details rather than guessing.
@@ -636,7 +645,7 @@ internal fun advisoryIcon(tone: AdvisoryTone): ImageVector = when (tone) {
  * with at least one source advising against travel the count, and otherwise nothing (the rows speak).
  */
 internal fun advisoryHeadline(a: Agreement): Pair<Int, Array<Any>>? = when {
-    a.withData == 0 -> R.string.advisory_none to emptyArray()
+    a.withData == 0 && a.textOnly == 0 -> R.string.advisory_none to emptyArray()
     a.against >= 1 -> R.string.advisory_agreement to arrayOf(a.against, a.withData)
     else -> null
 }
