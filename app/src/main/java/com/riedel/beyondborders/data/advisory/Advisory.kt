@@ -66,6 +66,11 @@ data class AdvisoryEntry(
      * falls back to [notes] and [tags].
      */
     val text: List<String> = emptyList(),
+    /**
+     * True for a German entry the pipeline could not derive a level for: it carries the page text and claims
+     * NO level, so its stance 0 must never read as "no warning". Always has [text]; an older file means false.
+     */
+    val textOnly: Boolean = false,
 )
 
 // Defensive caps on the optional `notes` field. A note is shown whole or not at all (the Auswärtiges
@@ -191,7 +196,10 @@ private fun parseEntry(o: JSONObject?): AdvisoryEntry? {
     val text = o.optJSONArray("text")?.let { a ->
         (0 until a.length()).mapNotNull { (a.opt(it) as? String)?.trim()?.takeIf(String::isNotEmpty) }
     }
-    return AdvisoryEntry(stance, label, updated, url, tags ?: emptyList(), notes ?: emptyList(), labelKey, text ?: emptyList())
+    // Only a real JSON boolean counts. A text-only entry with no text would claim nothing at all, so it is dropped.
+    val textOnly = o.opt("textOnly") as? Boolean ?: false
+    if (textOnly && text.isNullOrEmpty()) return null
+    return AdvisoryEntry(stance, label, updated, url, tags ?: emptyList(), notes ?: emptyList(), labelKey, text ?: emptyList(), textOnly)
 }
 
 /**

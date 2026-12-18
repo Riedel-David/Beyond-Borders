@@ -2,6 +2,7 @@ package com.riedel.beyondborders.ui.passport
 
 import com.riedel.beyondborders.R
 import com.riedel.beyondborders.data.advisory.AdvisoryEntry
+import com.riedel.beyondborders.data.advisory.agreementOf
 import com.riedel.beyondborders.data.advisory.Agreement
 import java.util.Locale
 import org.junit.Assert.assertFalse
@@ -163,6 +164,19 @@ class AdvisorySectionTest {
     fun `a place with no data from any source has no toggle and one with some data has`() {
         assertEquals(false, advisoryHasDetails(Agreement(withData = 0, against = 0)))
         assertEquals(true, advisoryHasDetails(Agreement(withData = 1, against = 0)))
+    }
+
+    @Test
+    fun `a text-only entry reads See text on the chip and the pill whatever its stance or notes`() {
+        val e = AdvisoryEntry(0, "German page text only", "2026-01-01", "https://www.auswaertiges-amt.de/x", labelKey = "de_text_only", text = listOf("A"), textOnly = true)
+        assertEquals(R.string.advisory_chip_level_text_only, advisoryChipLabelRes(0, hasNotes = false, textOnly = true))
+        assertEquals(R.string.advisory_chip_level_text_only, advisoryChipLabelRes(0, hasNotes = true, textOnly = true))
+        assertEquals(R.string.advisory_chip_level_text_only, advisoryEntryLabelRes(e))
+        assertEquals(R.string.advisory_chip_level_text_only, advisoryEntryLabelRes(e.copy(labelKey = null)))
+        assertEquals(R.string.advisory_chip_level_text_only, advisoryLabelRes("de_text_only"))
+        assertEquals(AdvisoryTone.NEUTRAL, advisoryTone(e.stance))
+        assertNotEquals(R.string.advisory_chip_level_0, advisoryChipLabelRes(e.stance, textOnly = true))
+        assertNull(advisoryHeadline(agreementOf(mapOf("DE" to e))))
     }
 
     @Test

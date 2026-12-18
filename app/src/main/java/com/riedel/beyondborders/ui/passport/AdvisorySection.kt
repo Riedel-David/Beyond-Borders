@@ -231,7 +231,7 @@ private fun AdvisoryChip(key: String, source: String, entry: AdvisoryEntry?, mod
     val (container, content) = if (entry == null) {
         Color.Transparent to MaterialTheme.colorScheme.onSurfaceVariant
     } else advisoryColors(tone)
-    val level = stringResource(if (entry == null) R.string.advisory_no_data else advisoryChipLabelRes(entry.stance, entry.notes.isNotEmpty()))
+    val level = stringResource(if (entry == null) R.string.advisory_no_data else advisoryChipLabelRes(entry.stance, entry.notes.isNotEmpty(), entry.textOnly))
     val description = stringResource(R.string.advisory_chip_desc, source, level)
     val shape = RoundedCornerShape(8.dp)
     Column(
@@ -343,7 +343,7 @@ private fun AdvisoryRow(
         } else {
         val tone = advisoryTone(entry.stance)
         val (container, content) = advisoryColors(tone)
-        val translated = advisoryLabelRes(entry.labelKey, entry.notes.isNotEmpty())?.let { stringResource(it) }
+        val translated = advisoryEntryLabelRes(entry)?.let { stringResource(it) }
         Column(Modifier.semantics(mergeDescendants = true) {}) {
             val pill = RoundedCornerShape(8.dp)
             Row(
@@ -604,7 +604,13 @@ internal fun advisoryHasDetails(a: Agreement): Boolean = a.withData > 0
  * A stance-0 entry that carries notes (a "no formal warning, but advised against" sentence) must not read
  * "No warning" beside its own note, so it points at the details too.
  */
-internal fun advisoryChipLabelRes(stance: Int, hasNotes: Boolean = false): Int = when (stance) {
+internal fun advisoryChipLabelRes(stance: Int, hasNotes: Boolean = false, textOnly: Boolean = false): Int = when {
+    // No level was derived, so stance 0 here is not "no warning": the chip points at the text.
+    textOnly -> R.string.advisory_chip_level_text_only
+    else -> advisoryStanceLabelRes(stance, hasNotes)
+}
+
+private fun advisoryStanceLabelRes(stance: Int, hasNotes: Boolean): Int = when (stance) {
     0 -> if (hasNotes) R.string.advisory_chip_level_unknown else R.string.advisory_chip_level_0
     1 -> R.string.advisory_chip_level_1
     2 -> R.string.advisory_chip_level_2
@@ -658,6 +664,10 @@ internal fun advisoryPalette(tone: AdvisoryTone, dark: Boolean): Pair<Int, Int> 
  * "advised against" label points at the notes, so without any (an over-long note is dropped at parse
  * time while the entry stays) it gets a variant that promises none.
  */
+/** The details pill's translated wording for [e], or null to show its own label; a text-only entry always reads "See text". */
+internal fun advisoryEntryLabelRes(e: AdvisoryEntry): Int? =
+    if (e.textOnly) R.string.advisory_chip_level_text_only else advisoryLabelRes(e.labelKey, e.notes.isNotEmpty())
+
 internal fun advisoryLabelRes(key: String?, hasNotes: Boolean = true): Int? = when (key) {
     "uk_none" -> R.string.advisory_label_uk_none
     "uk_all_whole" -> R.string.advisory_label_uk_all_whole
@@ -670,6 +680,7 @@ internal fun advisoryLabelRes(key: String?, hasNotes: Boolean = true): Int? = wh
         if (hasNotes) R.string.advisory_label_de_advised_against else R.string.advisory_label_de_advised_against_no_notes
     "de_partial" -> R.string.advisory_label_de_partial
     "de_warning" -> R.string.advisory_label_de_warning
+    "de_text_only" -> R.string.advisory_chip_level_text_only
     else -> null
 }
 

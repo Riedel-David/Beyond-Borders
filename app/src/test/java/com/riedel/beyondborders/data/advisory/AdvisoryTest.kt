@@ -109,6 +109,45 @@ class AdvisoryTest {
         assertEquals(emptyList<String>(), data.forPlace("fr").getValue("DE").notes)
     }
 
+    private fun deTextOnly(extra: String) = parseAdvisory(
+        withGenerated(
+            "2026-11-24T07:00:00Z",
+            """{"GM": {"DE": {"stance": 0, "label": "L", "updated": "2026-01-01", "url": "https://www.auswaertiges-amt.de/x"$extra}}}""",
+        ).toString(Charsets.UTF_8),
+    )?.forPlace("GM")?.get("DE")
+
+    @Test
+    fun `a text-only entry is read with its text and no notes`() {
+        val e = deTextOnly(""", "textOnly": true, "labelKey": "de_text_only", "text": ["# Titel", "Absatz."]""")!!
+        assertTrue(e.textOnly)
+        assertEquals(listOf("# Titel", "Absatz."), e.text)
+        assertEquals(emptyList<String>(), e.notes)
+        assertEquals(0, e.stance)
+    }
+
+    @Test
+    fun `a text-only entry with no text is dropped`() {
+        assertNull(deTextOnly(""", "textOnly": true"""))
+        assertNull(deTextOnly(""", "textOnly": true, "text": []"""))
+        assertNull(deTextOnly(""", "textOnly": true, "text": [" ", 5]"""))
+    }
+
+    @Test
+    fun `a textOnly that is not a JSON boolean is ignored`() {
+        for (v in listOf("\"true\"", "1", "null", "[true]")) {
+            val e = deTextOnly(", \"textOnly\": $v")!!
+            assertEquals(false, e.textOnly)
+        }
+        assertEquals(false, deTextOnly(", \"textOnly\": false")!!.textOnly)
+        assertEquals(false, deTextOnly("")!!.textOnly)
+    }
+
+    @Test
+    fun `a text-only entry is counted as having data but never as against`() {
+        val e = deTextOnly(""", "textOnly": true, "text": ["Absatz."]""")!!
+        assertEquals(Agreement(0, 1), agreementOf(mapOf("DE" to e)))
+    }
+
     @Test
     fun `a label key is read when it is a non-blank string and is otherwise null`() {
         assertEquals("de_partial", deEntry(""", "labelKey": "de_partial"""").labelKey)

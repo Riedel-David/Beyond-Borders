@@ -26,6 +26,7 @@
     <string name="advisory_chip_level_2">Warnung</string>
     <string name="advisory_chip_level_3">Nicht reisen</string>
     <string name="advisory_chip_level_unknown">Details ansehen</string>
+    <string name="advisory_chip_level_text_only">Siehe Text</string>
     <string name="advisory_chip_desc">%1$s, %2$s</string>
     <string name="advisory_details_show">Details anzeigen</string>
     <string name="advisory_details_hide">Details ausblenden</string>
