@@ -299,7 +299,8 @@ label; a build never fails for it. Additive, `dataFormat` stays 1, but not harml
 170 KB to about 2 MB (about 0.5 MB gzipped), and an app up to 0.12.1 caps it at 1 MB (`MAX_ADVISORY_BYTES`, now 4 MiB). Such an app
 reads the manifest entry as `NoEntry` (`bytes !in 1..MAX`), keeps its bundled advisory data and gets no further advisory
 updates until the app is updated. So publish the file only after 0.12.2 is on Play; the first publication needs
-`allow_big_change=true`. Rewriting `text` is not counted as a change by the data PR, the PR hold or
+`allow_big_change=true`; until then the content gate of `advisory-refresh` holds the publication by itself
+(`size_reason` in `tools/ci/content_gate.py`: the live file is under 1 MiB and the new one over it) and opens an issue. Rewriting `text` is not counted as a change by the data PR, the PR hold or
 the content gate (`data_pr.change_lines`): the PR body lists "text of N entries changed" instead, so the first publication
 and a week of reworded pages do not hold every data PR.
 

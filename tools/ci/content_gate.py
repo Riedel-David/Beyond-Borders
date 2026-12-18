@@ -14,7 +14,11 @@ with the same limits the PR hold uses (VISA_MAX_CHANGED_ROWS, ADVISORY_MAX_CHANG
             live site does not have yet is not counted (the size gate watches passports that vanish).
   advisory  changed (country, source) entries, as the data PR body counts them (tools/advisory/data_pr.py), and,
             on its own, any entry whose stance fell by MIN_DROP (2) or more levels in one update, or whose row vanished
-            while its stance was MIN_DROP or more. A country going
+            while its stance was MIN_DROP or more, and the file growing past OLD_APP_ADVISORY_BYTES (1 MiB, the cap of
+            apps up to 0.12.1, which drop a larger manifest entry and stop updating advisories) while the live file is
+            not yet past it. The text a source carries is not counted as a change, so only this size check stops the
+            first big file from reaching old apps before the release that reads it is on Play. Once the live file is
+            over the cap the check is quiet. A country going
             from "do not travel" to "no warning" in a week is what a hijacked or garbled feed looks like; a real
             lifting is stepwise. A RISE is never held: delaying a warning is the worse mistake.
 
@@ -70,13 +74,29 @@ class Decision:
         return "; ".join(self.reasons)
 
 
-def decide(count: int, limit: int, what: str, drops: list = (), allow_big: bool = False, detail=()) -> Decision:
-    """Pure: the decision from the counts. [drops] are the multi-level stance falls, one line each."""
+# The download cap of apps up to 0.12.1 (MAX_ADVISORY_BYTES = 1024 * 1024 in Advisory.kt then).
+OLD_APP_ADVISORY_BYTES = 1024 * 1024
+
+
+def size_reason(old_bytes: int, new_bytes: int):
+    """Why the new advisory.json would cut off apps that cap it at OLD_APP_ADVISORY_BYTES, or None. Only the
+    crossing counts: a live file that is already over the cap has been judged by whoever released it."""
+    if new_bytes > OLD_APP_ADVISORY_BYTES >= old_bytes:
+        return (f"advisory.json grows from {old_bytes} to {new_bytes} bytes, over the {OLD_APP_ADVISORY_BYTES} cap "
+                "of apps up to 0.12.1 (they would stop getting advisory updates)")
+    return None
+
+
+def decide(count: int, limit: int, what: str, drops: list = (), allow_big: bool = False, detail=(),
+           extra=()) -> Decision:
+    """Pure: the decision from the counts. [drops] are the multi-level stance falls, one line each; [extra] are
+    further reasons to hold."""
     reasons = []
     if count > limit:
         reasons.append(f"{count} changed {what} against the live site (limit {limit})")
     if drops:
         reasons.append(f"{len(drops)} stance fall(s) of {MIN_DROP}+ levels, first: {drops[0]}")
+    reasons.extend(extra)
     d = Decision(reasons=reasons, detail=list(detail)[:20] + list(drops)[:20])
     if reasons:
         d.overridden = allow_big
@@ -203,9 +223,11 @@ def main(argv) -> int:
                 print("content gate: no live advisory.json yet; nothing to compare.")
                 d = Decision()
             else:
-                old, new = (json.loads(Path(p).read_bytes()) for p in (a[2], a[1]))
+                raw_old, raw_new = Path(a[2]).read_bytes(), Path(a[1]).read_bytes()
+                old, new = json.loads(raw_old), json.loads(raw_new)
                 count, drops = advisory_changes(old, new)
-                d = decide(count, ADVISORY_MAX_CHANGES, "advisory entries", drops, allow)
+                size = size_reason(len(raw_old), len(raw_new))
+                d = decide(count, ADVISORY_MAX_CHANGES, "advisory entries", drops, allow, extra=[size] if size else [])
             _report(d, "advisory")
             _emit(out, d, "advisory")
         else:

@@ -102,6 +102,24 @@ class Advisory(unittest.TestCase):
         self.assertEqual(g.advisory_changes(old, new), (0, []))
 
 
+class SizeHold(unittest.TestCase):
+    CAP = g.OLD_APP_ADVISORY_BYTES
+
+    def test_crossing_the_old_apps_cap_is_a_reason(self):
+        self.assertIn("0.12.1", g.size_reason(200_000, self.CAP + 1))
+
+    def test_a_file_at_the_cap_is_fine(self):
+        self.assertIsNone(g.size_reason(200_000, self.CAP))
+
+    def test_a_live_file_already_over_the_cap_is_not_judged_again(self):
+        self.assertIsNone(g.size_reason(self.CAP + 1, self.CAP + 500_000))
+
+    def test_the_reason_holds_and_the_override_releases_it(self):
+        reason = g.size_reason(1, self.CAP + 1)
+        self.assertTrue(g.decide(0, 100, "advisory entries", extra=[reason]).hold)
+        self.assertFalse(g.decide(0, 100, "advisory entries", allow_big=True, extra=[reason]).hold)
+
+
 class FetchLiveVisa(unittest.TestCase):
     def site(self, body_override=None):
         body = visa_doc([("FR", "VISA_FREE", 90)])
@@ -140,6 +158,22 @@ class Main(unittest.TestCase):
         self.assertEqual(rc, 0)
         self.assertIn("hold=true", out)
         self.assertEqual(len([l for l in out.splitlines() if l.startswith("reason=")]), 1)
+
+    def test_a_file_that_grows_past_the_old_cap_is_held_even_with_no_entry_changes(self):
+        old = adv({"FR": {"US": 1}})
+        new = adv({"FR": {"US": 1}})
+        new["countries"]["FR"]["US"]["text"] = ["x" * g.OLD_APP_ADVISORY_BYTES]
+        rc, out = self.run_advisory(old, new)
+        self.assertEqual(rc, 0)
+        self.assertIn("hold=true", out)
+        self.assertIn("0.12.1", out)
+
+    def test_the_same_growth_passes_with_the_override(self):
+        old = adv({"FR": {"US": 1}})
+        new = adv({"FR": {"US": 1}})
+        new["countries"]["FR"]["US"]["text"] = ["x" * g.OLD_APP_ADVISORY_BYTES]
+        rc, out = self.run_advisory(old, new, {"PREDEPLOY_ALLOW_BIG_CHANGE": "1"})
+        self.assertIn("hold=false", out)
 
     def test_a_quiet_week_is_not_held(self):
         rc, out = self.run_advisory(adv({"FR": {"US": 1}}), adv({"FR": {"US": 2}}))
