@@ -287,6 +287,19 @@ remedy: raise the limit or change the extractor). A US or UK note over it is dro
 additive, so `dataFormat` stays 1. The build refuses (and writes nothing) if a page is missing for more than 10 % of
 countries; a country with all flags false whose page is missing is withheld (tripwire, below), not an error.
 
+**Full text.** Each entry may also carry `text`, the source's own advisory text, whole: a list of strings, one per
+paragraph, where `# ` starts a heading line and `\u2022 ` a list item. It is nothing like `notes`: nothing is selected or
+judged, so the skip, tripwire and reason rules do not apply to it. Scope per source: DE everything before the
+`Reiseinfos` heading (whole sections only; the entry, health and FAQ parts after it are left out, and a page without
+that heading carries no text); UK the warnings part only (part 0), without the insurance sentence and the "Before you
+travel", "Travel insurance", "About FCDO travel advice" and "Get travel advice updates" sections, while embedded alerts
+such as Niger's "US Security Alert" stay; US the feed `Summary` with its HTML stripped. A page that is only boilerplate has
+no `text`. Over `MAX_TEXT_CHARS` (60,000 per entry) the text is left out with a warning and the entry keeps stance and
+label; a build never fails for it. Additive, `dataFormat` stays 1, an old app ignores it. `advisory.json` grows from about
+170 KB to about 2 MB (about 0.5 MB gzipped). Rewriting `text` is not counted as a change by the data PR, the PR hold or
+the content gate (`data_pr.change_lines`): the PR body lists "text of N entries changed" instead, so the first publication
+and a week of reworded pages do not hold every data PR.
+
 **Label keys.** UK and German `label` texts are English and German whatever the app's language, so each such entry
 also carries the optional `labelKey`: UK `uk_none`, `uk_all_whole`, `uk_essential_whole`, `uk_all_parts`,
 `uk_essential_parts`, `uk_all_parts_essential_other`; DE `de_none`, `de_advised_against`, `de_partial`, `de_warning`.

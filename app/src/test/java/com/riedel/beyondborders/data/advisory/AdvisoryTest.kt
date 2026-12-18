@@ -571,6 +571,29 @@ class AdvisoryTest {
     }
 
     @Test
+    fun `text is read as given and non-string members or a non-array are ignored`() {
+        fun text(extra: String) = parseAdvisory(String(withGenerated("2026-11-24T00:00:00Z",
+            """{"FR": {${entry("US", extra)}}}""")))!!.forPlace("FR").getValue("US").text
+        assertEquals(listOf("# Head", "• item", "para"), text(""","text": ["# Head", 5, null, "  ", {"x": 1}, "• item", "para"]"""))
+        assertEquals(emptyList<String>(), text(""","text": "not an array""""))
+        assertEquals(emptyList<String>(), text(""))
+    }
+
+    @Test
+    fun `a note over the old cap no longer hides the text`() {
+        val long = "x".repeat(MAX_ADVISORY_NOTE_CHARS + 1)
+        val e = parseAdvisory(String(withGenerated("2026-11-24T00:00:00Z",
+            """{"FR": {${entry("US", ""","notes": ["$long"], "text": ["whole text"]""")}}}""")))!!.forPlace("FR").getValue("US")
+        assertTrue(e.notes.isEmpty())
+        assertEquals(listOf("whole text"), e.text)
+    }
+
+    @Test
+    fun `the download cap leaves room for the full-text file`() {
+        assertTrue(MAX_ADVISORY_BYTES >= 4_000_000)
+    }
+
+    @Test
     fun `a url with userinfo or a lookalike host is dropped and an upper-case allowed host is kept`() {
         fun parsed(url: String) = parseAdvisory(String(withGenerated("2026-11-24T00:00:00Z", """{"FR": {${entry("US", "", url)}}}""")))!!.forPlace("FR")
         assertTrue(parsed("https://travel.state.gov@evil.example/").isEmpty())

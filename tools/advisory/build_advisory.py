@@ -520,6 +520,79 @@ def uk_notes(page: dict, name: str = "?") -> list:
     return out[:DE_MAX_NOTES]
 
 
+# --- full text --------------------------------------------------------------------------------
+# Each entry may carry `text`: the source's own advisory text, whole, as a list of strings (a paragraph each;
+# "# " starts a heading line, "\u2022 " a list item). It is not selected or judged: the skip rules above apply to
+# `notes` only. Whole sections only, never cut inside a section (the AA's terms forbid showing it incomplete);
+# the per-entry cap is a safety bound, far above the largest page seen (DE 27k chars before `Reiseinfos`).
+MAX_TEXT_CHARS = 60_000
+DE_TEXT_END = "Reiseinfos"  # the DE page's heading where the travel-info part (entry, health, FAQ) begins
+# UK part 0 ends in boilerplate sections; each is dropped by heading, with its body up to the next heading.
+UK_BOILERPLATE_HEADINGS = {"before you travel", "travel insurance", "about fcdo travel advice", "get travel advice updates"}
+_UK_INSURANCE_LINE = re.compile(
+    r"^Your travel insurance could be invalidated if you travel against (?:advice from the .{0,60}?\(FCDO\)|FCDO advice)\.\s*")
+
+
+def text_lines(blocks: list) -> list:
+    return [f"# {t}" if k == "h" else f"\u2022 {t}" if k == "li" else t for k, t in blocks]
+
+
+def capped_text(lines: list, who: str):
+    """The lines as the entry's `text`, or None when there are none or they pass MAX_TEXT_CHARS (said, never
+    an error: the entry keeps stance and label)."""
+    n = sum(len(x) for x in lines)
+    if n > MAX_TEXT_CHARS:
+        warn(f"{who}: text left out, {n} characters is over the {MAX_TEXT_CHARS} limit")
+        return None
+    return lines or None
+
+
+def us_text(summary, who: str = "US"):
+    """The feed summary as lines. It opens 'Do not travel<p>to <b>Niger</b> for any reason ...', a sentence the
+    markup breaks in two: a paragraph with no closing punctuation joins a lower-case one that follows."""
+    blocks = []
+    for kind, t in _blocks(summary if isinstance(summary, str) else ""):
+        if blocks and kind == "p" and blocks[-1][0] == "p" and t[:1].islower() and blocks[-1][1][-1] not in ".!?:;":
+            blocks[-1] = ("p", blocks[-1][1] + " " + t)
+        else:
+            blocks.append((kind, t))
+    return capped_text(text_lines(blocks), who)
+
+
+def uk_text(page: dict, who: str = "UK"):
+    """The warnings part (part 0) without the insurance line and the boilerplate sections at its end. Embedded
+    alerts (a 'US Security Alert' under the warning) are FCDO's own safety text and stay."""
+    parts = (page.get("details") or {}).get("parts") or []
+    body = parts[0].get("body") if parts and isinstance(parts[0], dict) else None
+    if not isinstance(body, str):
+        return None
+    kept, dropping = [], False
+    for kind, t in _blocks(body):
+        if kind == "h":
+            dropping = t.strip().lower() in UK_BOILERPLATE_HEADINGS
+        if dropping:
+            continue
+        if kind == "p":
+            t = _UK_INSURANCE_LINE.sub("", t).strip()
+            if not t:
+                continue
+        kept.append((kind, t))
+    while kept and kept[-1][0] == "h":
+        kept.pop()  # a heading whose whole section was dropped
+    return capped_text(text_lines(kept), who)
+
+
+def de_text(content, who: str = "DE"):
+    """Everything before the `Reiseinfos` heading: the security part, whole sections. A page without that heading
+    cannot be scoped, so it carries no text (said)."""
+    blocks = _blocks(content or "")
+    end = next((i for i, (k, t) in enumerate(blocks) if k == "h" and t.strip() == DE_TEXT_END), None)
+    if end is None:
+        warn(f"{who}: text left out, no '{DE_TEXT_END}' heading to end the security part at")
+        return None
+    return capped_text(text_lines(blocks[:end]), who)
+
+
 def parse_us(feed, index: dict, skipped: list = None) -> dict:
     if not isinstance(feed, list):
         raise BuildError("US feed is not a list")
@@ -568,6 +641,9 @@ def parse_us(feed, index: dict, skipped: list = None) -> dict:
             notes = []
         if notes:
             entry["notes"] = notes
+        text = us_text(e.get("Summary"), f"US {name}")
+        if text:
+            entry["text"] = text
         for c in codes:
             rows.setdefault(c, []).append((re.sub(r"^The\s+", "", name), dict(entry)))
     return {code: merge_us(found) for code, found in rows.items() if code not in dead}
@@ -685,6 +761,9 @@ def parse_uk(pages: dict, index: dict, skipped: list = None, dead_codes=(), carr
             notes = []
         if notes:
             entry["notes"] = notes
+        text = uk_text(page, f"UK {slug}")
+        if text:
+            entry["text"] = text
         for c in codes:
             merge(out, c, dict(entry))
     return {c: r for c, r in out.items() if c not in dead}
@@ -1528,6 +1607,9 @@ def parse_de(feed, valid_codes: set, details: dict = None, reviewed: dict = None
         }
         if notes:
             entry["notes"] = notes
+        text = de_text(content, f"DE {code}") if content is not None else None
+        if text:
+            entry["text"] = text
         merge(out, code, entry)
     for c in dead:  # a skipped entry takes its whole code with it: a sibling must not stand in for it
         out.pop(c, None)

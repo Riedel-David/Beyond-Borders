@@ -16,9 +16,10 @@ const val ADVISORY_FILE = "advisory.json"
 /** The id under which the signed datasets manifest (datasets.json) vouches for [ADVISORY_FILE]. */
 const val ADVISORY_DATASET_ID = "advisory"
 
-// Three sources, one line each, a country a few hundred bytes a source: well under this, and
-// a bound so a wrong file on the host cannot fill memory. Larger than the visa files' limit.
-const val MAX_ADVISORY_BYTES = 1024 * 1024
+// A bound so a wrong file on the host cannot fill memory. The file carries each source's full text
+// (about 2 MB in December 2026), so it is larger than the visa files' limit. The pipeline's own limit
+// (tools/datasets/make_datasets.py, ADVISORY_MAX_BYTES) must stay equal.
+const val MAX_ADVISORY_BYTES = 4 * 1024 * 1024
 
 /** The pipeline's own floor: a file with fewer countries than this is truncated, whatever else is valid. */
 const val MIN_ADVISORY_COUNTRIES = 150
@@ -59,6 +60,12 @@ data class AdvisoryEntry(
      * its translation. Null for a US entry, an older file or a blank value; [label] is then shown.
      */
     val labelKey: String? = null,
+    /**
+     * The source's advisory text whole, one string per line: "# " starts a heading, "• " a list item,
+     * anything else is a paragraph. Empty for an older file or an extraction that failed; the screen then
+     * falls back to [notes] and [tags].
+     */
+    val text: List<String> = emptyList(),
 )
 
 // Defensive caps on the optional `notes` field. A note is shown whole or not at all (the Auswärtiges
@@ -179,7 +186,12 @@ private fun parseEntry(o: JSONObject?): AdvisoryEntry? {
     }
     // Optional and additive, like notes: only a non-blank string counts, anything else means "no key".
     val labelKey = (o.opt("labelKey") as? String)?.trim()?.takeIf(String::isNotEmpty)
-    return AdvisoryEntry(stance, label, updated, url, tags ?: emptyList(), notes ?: emptyList(), labelKey)
+    // Same rule as notes, with no count or length cap here (the pipeline bounds it): a file whose text is
+    // odd costs the entry its text, never the entry.
+    val text = o.optJSONArray("text")?.let { a ->
+        (0 until a.length()).mapNotNull { (a.opt(it) as? String)?.trim()?.takeIf(String::isNotEmpty) }
+    }
+    return AdvisoryEntry(stance, label, updated, url, tags ?: emptyList(), notes ?: emptyList(), labelKey, text ?: emptyList())
 }
 
 /**

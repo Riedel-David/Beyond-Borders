@@ -5,6 +5,7 @@ from pathlib import Path
 import auto_merge_hold as h
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "advisory"))
+import data_pr  # noqa: E402,F401
 import build_advisory as ba  # noqa: E402  (for the real sidecar record shapes and warn texts)
 
 
@@ -340,6 +341,18 @@ class EnableScript(unittest.TestCase):
         log, _, out = self.run_script("too big", armed_after_disable=True, expect=1)
         self.assertEqual(2, log.count("--disable-auto"))
         self.assertIn("::error::", out)
+
+
+class TextOnlyWeek(unittest.TestCase):
+    def test_a_week_where_only_the_advisory_text_changed_is_not_held(self):
+        import copy
+        old = {"countries": {c: {"US": {"stance": 1, "label": "L", "text": ["old"]}} for c in "ABCDE"}}
+        new = copy.deepcopy(old)
+        for row in new["countries"].values():
+            row["US"]["text"] = ["rewritten page"]
+        body = data_pr.body(old, new)
+        self.assertIn("0 change(s)", body)
+        self.assertIsNone(h.advisory_hold(body, [], "", {}))
 
 
 if __name__ == "__main__":

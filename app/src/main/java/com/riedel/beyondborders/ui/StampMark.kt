@@ -4,7 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -89,12 +89,14 @@ internal fun StampMark(
             modifier = if (caption != null) Modifier.offset(y = -(size * 0.06f)) else Modifier,
         )
         if (caption != null) {
-            // Shrink to fit the inner ring (down to 60%) so a long caption ("CONTINENTS",
+            // Shrink to fit the inner ring (down to 40%) so a long caption ("CONTINENTS",
             // "KONTINENTE") is shown whole instead of cut with an ellipsis.
             val measurer = androidx.compose.ui.text.rememberTextMeasurer()
             val density = LocalDensity.current
             val baseStyle = LocalTextStyle.current
-            val maxWidthPx = with(density) { (size * 0.7f).toPx() }
+            // Fit to 62% of the stamp: a margin so rounding, or a font that measures slightly wider
+            // when drawn, cannot tip it into an ellipsis.
+            val maxWidthPx = with(density) { (size * 0.62f).toPx() }
             val basePx = with(density) { (size * 0.11f).toPx() }
             val fontPx = remember(caption, size, density, baseStyle) {
                 val w = measurer.measure(
@@ -103,7 +105,7 @@ internal fun StampMark(
                     maxLines = 1,
                     softWrap = false,
                 ).size.width
-                if (w <= maxWidthPx) basePx else maxOf(basePx * 0.6f, basePx * maxWidthPx / w)
+                if (w <= maxWidthPx) basePx else maxOf(basePx * 0.4f, basePx * maxWidthPx / w)
             }
             Text(
                 caption,
@@ -112,10 +114,11 @@ internal fun StampMark(
                 fontSize = with(density) { fontPx.toSp() },
                 maxLines = 1,
                 softWrap = false,
-                overflow = TextOverflow.Ellipsis,
+                overflow = TextOverflow.Clip,
                 textAlign = TextAlign.Center,
-                // Inside the inner ring: a long translation ellipsizes rather than crossing it.
-                modifier = Modifier.align(Alignment.BottomCenter).offset(y = -(size * 0.2f)).width(size * 0.7f),
+                // Unbounded width, centred: the shrink above already fits it, and an ellipsis is never
+                // the fallback (a cut-off caption is worse than a slightly small one).
+                modifier = Modifier.align(Alignment.BottomCenter).offset(y = -(size * 0.2f)).wrapContentWidth(unbounded = true),
             )
         }
     }
