@@ -295,8 +295,11 @@ that heading carries no text); UK the warnings part only (part 0), without the i
 travel", "Travel insurance", "About FCDO travel advice" and "Get travel advice updates" sections, while embedded alerts
 such as Niger's "US Security Alert" stay; US the feed `Summary` with its HTML stripped. A page that is only boilerplate has
 no `text`. Over `MAX_TEXT_CHARS` (60,000 per entry) the text is left out with a warning and the entry keeps stance and
-label; a build never fails for it. Additive, `dataFormat` stays 1, an old app ignores it. `advisory.json` grows from about
-170 KB to about 2 MB (about 0.5 MB gzipped). Rewriting `text` is not counted as a change by the data PR, the PR hold or
+label; a build never fails for it. Additive, `dataFormat` stays 1, but not harmless for old apps: `advisory.json` grows from about
+170 KB to about 2 MB (about 0.5 MB gzipped), and an app up to 0.12.1 caps it at 1 MB (`MAX_ADVISORY_BYTES`, now 4 MiB). Such an app
+reads the manifest entry as `NoEntry` (`bytes !in 1..MAX`), keeps its bundled advisory data and gets no further advisory
+updates until the app is updated. So publish the file only after 0.12.2 is on Play; the first publication needs
+`allow_big_change=true`. Rewriting `text` is not counted as a change by the data PR, the PR hold or
 the content gate (`data_pr.change_lines`): the PR body lists "text of N entries changed" instead, so the first publication
 and a week of reworded pages do not hold every data PR.
 

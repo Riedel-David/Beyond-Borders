@@ -40,8 +40,8 @@ android {
         // and then removed), so the About card never claims more than the app
         // does. The patch number carries the half phases — 0.2.5 was phase 1.5.
         // versionCode only ever increases, independently of the name.
-        versionCode = 37
-        versionName = "0.12.1"
+        versionCode = 38
+        versionName = "0.12.2"
         buildConfigField("long", "BUNDLE_TIME_MS", "${bundleTimeMs}L")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
