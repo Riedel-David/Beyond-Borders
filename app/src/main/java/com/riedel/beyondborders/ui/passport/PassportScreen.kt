@@ -49,6 +49,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.isSpecified
+import androidx.compose.ui.unit.times
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.riedel.beyondborders.R
 import com.riedel.beyondborders.ui.Motion
@@ -297,9 +299,7 @@ fun PassportScreen(
                         Tab(
                             selected = option == mode,
                             onClick = { viewModel.setMode(option) },
-                            // Two centred lines at most: "Wohin ich reisen kann" wraps in de/ru, and centred text keeps
-                            // the one-line tab visually level with it.
-                            text = { Text(option.text.asString(), maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
+                            text = { ShrinkToFitTabLabel(option.text.asString()) },
                         )
                     }
                 }
@@ -535,3 +535,28 @@ internal val SortIcon: ImageVector by lazy {
         }
     }.build()
 }
+
+/**
+ * A tab label that stays on one line: when the text is wider than the tab it is shrunk in steps
+ * (down to [TabLabelMinScale]) until it fits. Below that floor, which only happens at very large
+ * system font sizes, it wraps to two centred lines instead of becoming unreadable. The shrink is
+ * driven by the layout result of this same Text (didOverflowWidth), and the Text is always composed,
+ * so there is no gate that could wait on a measurement.
+ */
+@androidx.compose.runtime.Composable
+private fun ShrinkToFitTabLabel(text: String) {
+    var scale by androidx.compose.runtime.remember(text) { androidx.compose.runtime.mutableFloatStateOf(1f) }
+    val base = androidx.compose.material3.LocalTextStyle.current.fontSize
+    val wrap = scale <= TabLabelMinScale
+    androidx.compose.material3.Text(
+        text,
+        fontSize = if (base.isSpecified) base * scale else base,
+        maxLines = if (wrap) 2 else 1,
+        softWrap = wrap,
+        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+        onTextLayout = { if (!wrap && it.didOverflowWidth) scale = maxOf(TabLabelMinScale, scale * 0.92f) },
+    )
+}
+
+private const val TabLabelMinScale = 0.75f
