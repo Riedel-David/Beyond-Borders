@@ -565,11 +565,27 @@ def capped_text(lines: list, who: str):
     return lines or None
 
 
+# The US pages mark a section title as a paragraph that opens with a bold run ended by a line break, either inside
+# the bold ("<b>Title<br></b>") or right after it ("<b>Title</b><br>"). A bold run with no break is only emphasis.
+_US_TITLE = re.compile(
+    r"<p[^>]*>\s*(?:<span[^>]*>\s*)?<b[^>]*>\s*([^<]{3,120}?)\s*(?:<br\s*/?>\s*</b>|</b>\s*(?:</span>\s*)?<br\s*/?>)",
+    re.I)
+
+
+def us_titles(html_text: str) -> str:
+    """The page with each such title turned into a heading tag, so _blocks reads it as a heading. A title ending
+    in a full stop is a sentence, not a title."""
+    def mark(m):
+        title = m.group(1)
+        return m.group(0) if title.endswith((".", "!", "?")) else f"<p><h3>{title}</h3>"
+    return _US_TITLE.sub(mark, html_text)
+
+
 def us_text(summary, who: str = "US"):
     """The feed summary as lines. It opens 'Do not travel<p>to <b>Niger</b> for any reason ...', a sentence the
     markup breaks in two: a paragraph with no closing punctuation joins a lower-case one that follows."""
     blocks = []
-    for kind, t in _blocks(summary if isinstance(summary, str) else ""):
+    for kind, t in _blocks(us_titles(summary) if isinstance(summary, str) else ""):
         if blocks and kind == "p" and blocks[-1][0] == "p" and t[:1].islower() and blocks[-1][1][-1] not in ".!?:;":
             blocks[-1] = ("p", blocks[-1][1] + " " + t)
         else:

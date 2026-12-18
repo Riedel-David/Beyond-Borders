@@ -1161,6 +1161,17 @@ class UsUkNotesTest(unittest.TestCase):
         e = b.merge_us([("Gaza", gaza), ("West Bank", wb)])
         self.assertEqual(e["text"], ["# Gaza", "Do not go."])
 
+    def test_a_us_bold_run_ended_by_a_break_is_a_heading_and_plain_bold_is_not(self):
+        html_in = ("Do not travel<p>to <b>Russia</b> now.</p>"
+                   "<p><span class='x'><b>Leave immediately<br>\n </b></span>The embassy is reduced.</p>"
+                   "<p><span class='x'><b>Second title</b><br>\n Body text.</p>"
+                   "<p><b>Bold sentence.</b><br>Next.</p><p>A <b>bold</b> word.</p>")
+        lines = b.us_text(html_in)
+        self.assertIn("# Leave immediately", lines)
+        self.assertIn("# Second title", lines)
+        self.assertNotIn("# Bold sentence.", lines)
+        self.assertFalse(any(l.startswith("# ") and "bold" in l for l in lines))
+
     def test_script_the_fonts_lack_is_dropped_and_its_romanisation_kept(self):
         lines = b.text_lines([("p", "If you hold a Chinese identity card (\u8eab\u4efd\u8bc1 shenfenzheng), or a book (\u6237\u53e3\u672c hukouben)."),
                               ("p", "\u53f0\u80de\u8bc1")])

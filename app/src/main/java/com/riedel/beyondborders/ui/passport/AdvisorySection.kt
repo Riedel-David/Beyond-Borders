@@ -536,7 +536,7 @@ internal fun advisoryBody(sourceKey: String, text: List<String>): List<AdvisoryL
  * The short text shown under a source's pill, or null when [text] has nothing to preview (the caller then falls
  * back to notes). Rules, in order: the German page opens with an unheaded newsletter notice, so for [GERMAN_SOURCE]
  * everything before the first heading is skipped (a German text with no heading at all is used whole); then
- * consecutive headings are skipped and the first line that is not a heading is the lead. The lines after the lead follow it, one per line, up to the next heading. The result is whole when it fits [maxChars]; otherwise it is cut at the last sentence
+ * consecutive headings are skipped and the first line that is not a heading is the lead. The lines after the lead follow it, one per line, headings included, until the budget is spent. The result is whole when it fits [maxChars]; otherwise it is cut at the last sentence
  * end (or line end) at or before [maxChars], else at the last space, and ends in an ellipsis. List items keep a bullet.
  */
 internal fun advisoryPreview(sourceKey: String, text: List<String>, maxChars: Int = ADVISORY_PREVIEW_CHARS): String? {
@@ -550,9 +550,10 @@ internal fun advisoryPreview(sourceKey: String, text: List<String>, maxChars: In
     ) i++
     fun shown(l: AdvisoryLine) = if (l.kind == AdvisoryLineKind.ITEM) "• ${l.text}" else l.text
     val out = StringBuilder(shown(lines[i]))
-    // Following lines join until the budget is spent or the next heading, so a short lead still gives a few lines.
+    // Following lines join until the budget is spent, headings included as plain lines (a US page puts its first
+    // heading right after the lead), so a short lead still gives a few lines.
     var j = i + 1
-    while (j < lines.size && lines[j].kind != AdvisoryLineKind.HEADING && out.length <= maxChars) {
+    while (j < lines.size && out.length <= maxChars) {
         out.append('\n').append(shown(lines[j]))
         j++
     }

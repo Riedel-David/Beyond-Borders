@@ -295,8 +295,8 @@ class AdvisorySectionTest {
     }
 
     @Test
-    fun `the preview stops at the next heading`() {
-        assertEquals("One.\nTwo.", advisoryPreview("US", listOf("One.", "Two.", "# Next", "Never reached.")))
+    fun `a heading after the lead is a plain line of the preview`() {
+        assertEquals("One.\nNext\nNever reached.", advisoryPreview("US", listOf("One.", "# Next", "Never reached.")))
     }
 
     @Test
@@ -307,9 +307,9 @@ class AdvisorySectionTest {
     }
 
     @Test
-    fun `a lead-in ending in a colon is joined with the list that follows it`() {
+    fun `a lead-in ending in a colon is joined with the list that follows it and the lines after`() {
         val text = listOf("FCDO advises against all travel to:", "• Agadez", "• Diffa", "# Other", "Never reached.")
-        assertEquals("FCDO advises against all travel to:\n• Agadez\n• Diffa", advisoryPreview("UK", text))
+        assertEquals("FCDO advises against all travel to:\n• Agadez\n• Diffa\nOther\nNever reached.", advisoryPreview("UK", text))
     }
 
     @Test
