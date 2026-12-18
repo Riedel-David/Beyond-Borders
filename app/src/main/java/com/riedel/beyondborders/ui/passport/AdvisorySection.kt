@@ -387,7 +387,7 @@ private fun AdvisoryRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        if (entry.tags.isNotEmpty()) {
+        if (entry.tags.isNotEmpty() && preview == null) {
             // The tags are the feed's English words inside a localised sentence: only they are tagged.
             val tags = entry.tags.joinToString(", ")
             val line = stringResource(R.string.advisory_tags, tags)
@@ -423,11 +423,14 @@ private fun AdvisoryText(key: String, text: List<String>, preview: String, open:
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         if (!open) {
-            Text(
-                sourceLanguageText(key, preview),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            // One Text per line so paragraphs get the same gap as when open.
+            preview.split('\n').forEach { line ->
+                Text(
+                    sourceLanguageText(key, line),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         } else {
             advisoryBody(key, text).forEach { line ->
                 val heading = line.kind == AdvisoryLineKind.HEADING
@@ -541,6 +544,10 @@ internal fun advisoryPreview(sourceKey: String, text: List<String>, maxChars: In
     var i = 0
     while (i < lines.size && lines[i].kind == AdvisoryLineKind.HEADING) i++
     if (i >= lines.size) return null
+    // A page title the next line repeats ("FCDO advises against all travel to X" / "... to X due to ...") adds nothing.
+    if (i + 1 < lines.size && lines[i].kind == AdvisoryLineKind.PARAGRAPH &&
+        lines[i + 1].text.length > lines[i].text.length && lines[i + 1].text.startsWith(lines[i].text, ignoreCase = true)
+    ) i++
     fun shown(l: AdvisoryLine) = if (l.kind == AdvisoryLineKind.ITEM) "• ${l.text}" else l.text
     val out = StringBuilder(shown(lines[i]))
     // Following lines join until the budget is spent or the next heading, so a short lead still gives a few lines.
@@ -552,6 +559,16 @@ internal fun advisoryPreview(sourceKey: String, text: List<String>, maxChars: In
     return cutAtSentence(out.toString(), maxChars)
 }
 
+/** True when the period at [dot] closes an abbreviation ("U.S.", "St.", a single initial), not a sentence. */
+private fun endsAbbreviation(s: String, dot: Int): Boolean {
+    if (s[dot] != '.') return false
+    val start = s.lastIndexOf(' ', dot).let { maxOf(it, s.lastIndexOf('\n', dot)) } + 1
+    val token = s.substring(start, dot)
+    return token.length == 1 && token[0].isLetter() || '.' in token || token in ABBREVIATIONS
+}
+
+private val ABBREVIATIONS = setOf("Dr", "Mr", "Mrs", "Ms", "St", "Mt", "No", "vs", "etc", "bzw", "ca", "Nr", "z.B", "d.h")
+
 private fun cutAtSentence(s: String, maxChars: Int): String {
     if (s.length <= maxChars) return s
     // The window includes the character after the limit so a sentence ending exactly at maxChars counts.
@@ -561,7 +578,7 @@ private fun cutAtSentence(s: String, maxChars: Int): String {
     for (k in window.indices) {
         val c = window[k]
         val endsHere = (c == '.' || c == '!' || c == '?') && (k + 1 == window.length || window[k + 1].isWhitespace())
-        if ((endsHere && k + 1 >= minCut && k + 1 <= maxChars)) cut = k + 1
+        if (endsHere && k + 1 >= minCut && k + 1 <= maxChars && !endsAbbreviation(window, k)) cut = k + 1
         if (c == '\n' && k >= minCut && k <= maxChars) cut = k
     }
     if (cut < 0) {

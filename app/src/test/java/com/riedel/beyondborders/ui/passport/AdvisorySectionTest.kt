@@ -277,6 +277,18 @@ class AdvisorySectionTest {
     }
 
     @Test
+    fun `a title the next line repeats is skipped`() {
+        val text = listOf("FCDO advises against all travel to Russia", "FCDO advises against all travel to Russia due to the risks.")
+        assertEquals("FCDO advises against all travel to Russia due to the risks.", advisoryPreview("UK", text))
+    }
+
+    @Test
+    fun `a period after an abbreviation is not a sentence end`() {
+        val p = advisoryPreview("US", listOf("Leave now. " + "word ".repeat(30) + "All U.S. citizens should " + "word ".repeat(60)))!!
+        assertTrue(!p.endsWith("U.S.\u2026"))
+    }
+
+    @Test
     fun `the preview stops at the next heading`() {
         assertEquals("One.\nTwo.", advisoryPreview("US", listOf("One.", "Two.", "# Next", "Never reached.")))
     }
