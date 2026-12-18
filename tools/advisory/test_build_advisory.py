@@ -1123,6 +1123,31 @@ class UsUkNotesTest(unittest.TestCase):
         self.assertIn("Gaza", e["label"])
         self.assertIn("West Bank", e["label"])
 
+    def test_disagreeing_merge_joins_each_areas_text_under_its_heading_in_label_order(self):
+        def row(stance, label, text):
+            return {"stance": stance, "label": label, "updated": "2026-10-01", "url": "u", "text": text}
+        found = [("West Bank", row(2, "Level 3: Reconsider Travel", ["Be careful.", "\u2022 Item"])),
+                 ("Gaza", row(3, "Level 4: Do Not Travel", ["Do not go."]))]
+        e = b.merge_us(found)
+        self.assertTrue(e["label"].startswith("Gaza:"))
+        self.assertEqual(e["text"], ["# Gaza", "Do not go.", "# West Bank", "Be careful.", "\u2022 Item"])
+
+    def test_agreeing_merge_keeps_the_best_entrys_text_without_headings(self):
+        def row(text):
+            return {"stance": 3, "label": "Level 4: Do Not Travel", "updated": "2026-10-01", "url": "u", "text": text}
+        e = b.merge_us([("a", row(["First."])), ("b", row(["Second."]))])
+        self.assertEqual(e["text"], ["First."])
+
+    def test_disagreeing_merge_leaves_the_joined_text_out_over_the_cap(self):
+        def row(stance, label):
+            return {"stance": stance, "label": label, "updated": "2026-10-01", "url": "u",
+                    "text": ["x" * (b.MAX_TEXT_CHARS - 10)]}
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            e = b.merge_us([("Gaza", row(3, "Level 4")), ("West Bank", row(2, "Level 3"))])
+        self.assertNotIn("text", e)
+        self.assertIn("text left out", err.getvalue())
+
     def test_agreeing_merge_keeps_its_stance(self):
         row = {"stance": 3, "label": "Level 4: Do Not Travel", "updated": "2026-10-01",
                "url": "https://travel.state.gov/x", "tags": [], "notes": []}

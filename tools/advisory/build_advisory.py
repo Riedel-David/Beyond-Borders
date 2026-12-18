@@ -654,13 +654,21 @@ def merge_us(found: list) -> dict:
     cautious one supplies stance, link, tags and notes, so a calm page cannot hide a warning one. If
     the ratings differ, the label names both, so 'Level 4' is not read as covering the whole territory,
     and the stance is capped at 2 (parts of the country): one part's warning must not count the
-    whole country as advised against."""
+    whole country as advised against. The label then names every area, so the text does too: each area's
+    text follows its own heading, in the label's order, instead of one area's page standing under a label
+    that names two. Over MAX_TEXT_CHARS together the text is left out, as for a single entry."""
     best = max(found, key=lambda f: f[1]["stance"])  # max keeps the first of equals
     entry = dict(best[1])
     if len({f[1]["label"] for f in found}) > 1:
         ordered = sorted(found, key=lambda f: -f[1]["stance"])
         entry["label"] = "; ".join(f"{n}: {e['label']}" for n, e in ordered)
         entry["stance"] = min(entry["stance"], 2)
+        texts = [(n, e["text"]) for n, e in ordered if e.get("text")]
+        if len(texts) > 1:
+            entry.pop("text", None)
+            joined = capped_text([x for n, t in texts for x in [f"# {n}", *t]], "US " + "; ".join(n for n, _ in texts))
+            if joined:
+                entry["text"] = joined
     entry["updated"] = max(f[1]["updated"] for f in found)
     return entry
 
