@@ -130,6 +130,8 @@ def withheld_lines(entries, limit=DEFAULT_LIMIT):
             if r.get("carryExpired"):
                 note = " \u2014 GERMAN ENTRY DROPPED, carry expired" + (
                     f" (last entry {short(str(r['ageDays']))} days old)" if r.get("ageDays") is not None else "")
+            if r.get("textOnlyPublished"):
+                note = " \u2014 published as a text-only German entry (page text, no level)"
             if r.get("carriedForward"):
                 age = r.get("ageDays")
                 note = (f" \u2014 kept last week's German stance {short(str(r.get('previousStance', '')))}"
