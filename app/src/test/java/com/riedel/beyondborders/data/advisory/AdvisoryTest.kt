@@ -109,6 +109,45 @@ class AdvisoryTest {
         assertEquals(emptyList<String>(), data.forPlace("fr").getValue("DE").notes)
     }
 
+    private fun deTextOnly(extra: String) = parseAdvisory(
+        withGenerated(
+            "2026-11-24T07:00:00Z",
+            """{"GM": {"DE": {"stance": 0, "label": "L", "updated": "2026-01-01", "url": "https://www.auswaertiges-amt.de/x"$extra}}}""",
+        ).toString(Charsets.UTF_8),
+    )?.forPlace("GM")?.get("DE")
+
+    @Test
+    fun `a text-only entry is read with its text and no notes`() {
+        val e = deTextOnly(""", "textOnly": true, "labelKey": "de_text_only", "text": ["# Titel", "Absatz."]""")!!
+        assertTrue(e.textOnly)
+        assertEquals(listOf("# Titel", "Absatz."), e.text)
+        assertEquals(emptyList<String>(), e.notes)
+        assertEquals(0, e.stance)
+    }
+
+    @Test
+    fun `a text-only entry with no text is dropped`() {
+        assertNull(deTextOnly(""", "textOnly": true"""))
+        assertNull(deTextOnly(""", "textOnly": true, "text": []"""))
+        assertNull(deTextOnly(""", "textOnly": true, "text": [" ", 5]"""))
+    }
+
+    @Test
+    fun `a textOnly that is not a JSON boolean is ignored`() {
+        for (v in listOf("\"true\"", "1", "null", "[true]")) {
+            val e = deTextOnly(", \"textOnly\": $v")!!
+            assertEquals(false, e.textOnly)
+        }
+        assertEquals(false, deTextOnly(", \"textOnly\": false")!!.textOnly)
+        assertEquals(false, deTextOnly("")!!.textOnly)
+    }
+
+    @Test
+    fun `a text-only entry is counted apart from the rated sources and never as against`() {
+        val e = deTextOnly(""", "textOnly": true, "text": ["Absatz."]""")!!
+        assertEquals(Agreement(against = 0, withData = 0, textOnly = 1), agreementOf(mapOf("DE" to e)))
+    }
+
     @Test
     fun `a label key is read when it is a non-blank string and is otherwise null`() {
         assertEquals("de_partial", deEntry(""", "labelKey": "de_partial"""").labelKey)
@@ -568,6 +607,29 @@ class AdvisoryTest {
         val capped = parseAdvisory(String(withGenerated("2026-11-24T00:00:00Z",
             """{"FR": {${entry("US", ""","notes": ["$long"]""")}}}""")))!!.forPlace("FR").getValue("US").notes
         assertTrue(capped.isEmpty())
+    }
+
+    @Test
+    fun `text is read as given and non-string members or a non-array are ignored`() {
+        fun text(extra: String) = parseAdvisory(String(withGenerated("2026-11-24T00:00:00Z",
+            """{"FR": {${entry("US", extra)}}}""")))!!.forPlace("FR").getValue("US").text
+        assertEquals(listOf("# Head", "• item", "para"), text(""","text": ["# Head", 5, null, "  ", {"x": 1}, "• item", "para"]"""))
+        assertEquals(emptyList<String>(), text(""","text": "not an array""""))
+        assertEquals(emptyList<String>(), text(""))
+    }
+
+    @Test
+    fun `a note over the old cap no longer hides the text`() {
+        val long = "x".repeat(MAX_ADVISORY_NOTE_CHARS + 1)
+        val e = parseAdvisory(String(withGenerated("2026-11-24T00:00:00Z",
+            """{"FR": {${entry("US", ""","notes": ["$long"], "text": ["whole text"]""")}}}""")))!!.forPlace("FR").getValue("US")
+        assertTrue(e.notes.isEmpty())
+        assertEquals(listOf("whole text"), e.text)
+    }
+
+    @Test
+    fun `the download cap leaves room for the full-text file`() {
+        assertTrue(MAX_ADVISORY_BYTES >= 4_000_000)
     }
 
     @Test

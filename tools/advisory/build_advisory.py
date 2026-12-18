@@ -520,6 +520,113 @@ def uk_notes(page: dict, name: str = "?") -> list:
     return out[:DE_MAX_NOTES]
 
 
+# --- full text --------------------------------------------------------------------------------
+# Each entry may carry `text`: the source's own advisory text, whole, as a list of strings (a paragraph each;
+# "# " starts a heading line, "\u2022 " a list item). It is not selected or judged: the skip rules above apply to
+# `notes` only. Whole sections only, never cut inside a section (the AA's terms forbid showing it incomplete);
+# the per-entry cap is a safety bound, far above the largest page seen (DE 27k chars before `Reiseinfos`).
+MAX_TEXT_CHARS = 60_000
+DE_TEXT_END = "Reiseinfos"  # the DE page's heading where the travel-info part (entry, health, FAQ) begins
+# UK part 0 ends in boilerplate sections; each is dropped by heading, with its body up to the next heading.
+UK_BOILERPLATE_HEADINGS = {"before you travel", "travel insurance", "about fcdo travel advice", "get travel advice updates"}
+_UK_INSURANCE_LINE = re.compile(
+    r"^Your travel insurance could be invalidated if you travel against (?:advice from the .{0,60}?\(FCDO\)|FCDO advice)\.\s*")
+
+
+# Han, kana, Hangul and fullwidth forms: the app's fonts carry Latin, Cyrillic and Greek only, so a Chinese word in a
+# US page ("identity card (身份证 shenfenzheng)") would draw as an empty box, and CI's font check rejects it.
+# The page prints the romanisation next to it, so dropping the script loses no word the reader could have read.
+_NO_GLYPH = re.compile("[\u2e80-\u9fff\uac00-\ud7af\uf900-\ufaff\uff00-\uffef]+")
+
+
+def drop_unrenderable(t: str) -> str:
+    out = _NO_GLYPH.sub("", t)
+    out = re.sub(r"\(\s*\)", "", out)       # "(" + script + ")" left empty
+    out = re.sub(r"\(\s+", "(", out)        # "( shenfenzheng)" -> "(shenfenzheng)"
+    return re.sub(r"\s{2,}", " ", out).strip()
+
+
+def text_lines(blocks: list) -> list:
+    lines = []
+    for k, t in blocks:
+        t = drop_unrenderable(t)
+        if t:
+            lines.append(f"# {t}" if k == "h" else f"\u2022 {t}" if k == "li" else t)
+    return lines
+
+
+def capped_text(lines: list, who: str):
+    """The lines as the entry's `text`, or None when there are none or they pass MAX_TEXT_CHARS (said, never
+    an error: the entry keeps stance and label)."""
+    n = sum(len(x) for x in lines)
+    if n > MAX_TEXT_CHARS:
+        warn(f"{who}: text left out, {n} characters is over the {MAX_TEXT_CHARS} limit")
+        return None
+    return lines or None
+
+
+# The US pages mark a section title as a paragraph that opens with a bold run ended by a line break, either inside
+# the bold ("<b>Title<br></b>") or right after it ("<b>Title</b><br>"). A bold run with no break is only emphasis.
+_US_TITLE = re.compile(
+    r"<p[^>]*>\s*(?:<span[^>]*>\s*)?<b[^>]*>\s*([^<]{3,120}?)\s*(?:<br\s*/?>\s*</b>|</b>\s*(?:</span>\s*)?<br\s*/?>)",
+    re.I)
+
+
+def us_titles(html_text: str) -> str:
+    """The page with each such title turned into a heading tag, so _blocks reads it as a heading. A title ending
+    in a full stop is a sentence, not a title."""
+    def mark(m):
+        title = m.group(1)
+        return m.group(0) if title.endswith((".", "!", "?")) else f"<p><h3>{title}</h3>"
+    return _US_TITLE.sub(mark, html_text)
+
+
+def us_text(summary, who: str = "US"):
+    """The feed summary as lines. It opens 'Do not travel<p>to <b>Niger</b> for any reason ...', a sentence the
+    markup breaks in two: a paragraph with no closing punctuation joins a lower-case one that follows."""
+    blocks = []
+    for kind, t in _blocks(us_titles(summary) if isinstance(summary, str) else ""):
+        if blocks and kind == "p" and blocks[-1][0] == "p" and t[:1].islower() and blocks[-1][1][-1] not in ".!?:;":
+            blocks[-1] = ("p", blocks[-1][1] + " " + t)
+        else:
+            blocks.append((kind, t))
+    return capped_text(text_lines(blocks), who)
+
+
+def uk_text(page: dict, who: str = "UK"):
+    """The warnings part (part 0) without the insurance line and the boilerplate sections at its end. Embedded
+    alerts (a 'US Security Alert' under the warning) are FCDO's own safety text and stay."""
+    parts = (page.get("details") or {}).get("parts") or []
+    body = parts[0].get("body") if parts and isinstance(parts[0], dict) else None
+    if not isinstance(body, str):
+        return None
+    kept, dropping = [], False
+    for kind, t in _blocks(body):
+        if kind == "h":
+            dropping = t.strip().lower() in UK_BOILERPLATE_HEADINGS
+        if dropping:
+            continue
+        if kind == "p":
+            t = _UK_INSURANCE_LINE.sub("", t).strip()
+            if not t:
+                continue
+        kept.append((kind, t))
+    while kept and kept[-1][0] == "h":
+        kept.pop()  # a heading whose whole section was dropped
+    return capped_text(text_lines(kept), who)
+
+
+def de_text(content, who: str = "DE"):
+    """Everything before the `Reiseinfos` heading: the security part, whole sections. A page without that heading
+    cannot be scoped, so it carries no text (said)."""
+    blocks = _blocks(content or "")
+    end = next((i for i, (k, t) in enumerate(blocks) if k == "h" and t.strip() == DE_TEXT_END), None)
+    if end is None:
+        warn(f"{who}: text left out, no '{DE_TEXT_END}' heading to end the security part at")
+        return None
+    return capped_text(text_lines(blocks[:end]), who)
+
+
 def parse_us(feed, index: dict, skipped: list = None) -> dict:
     if not isinstance(feed, list):
         raise BuildError("US feed is not a list")
@@ -568,6 +675,9 @@ def parse_us(feed, index: dict, skipped: list = None) -> dict:
             notes = []
         if notes:
             entry["notes"] = notes
+        text = us_text(e.get("Summary"), f"US {name}")
+        if text:
+            entry["text"] = text
         for c in codes:
             rows.setdefault(c, []).append((re.sub(r"^The\s+", "", name), dict(entry)))
     return {code: merge_us(found) for code, found in rows.items() if code not in dead}
@@ -578,13 +688,31 @@ def merge_us(found: list) -> dict:
     cautious one supplies stance, link, tags and notes, so a calm page cannot hide a warning one. If
     the ratings differ, the label names both, so 'Level 4' is not read as covering the whole territory,
     and the stance is capped at 2 (parts of the country): one part's warning must not count the
-    whole country as advised against."""
+    whole country as advised against. The label then names every area, so the text does too: each area's
+    text follows its own heading, in the label's order, instead of one area's page standing under a label
+    that names two. Areas are added in that order while they fit under MAX_TEXT_CHARS."""
     best = max(found, key=lambda f: f[1]["stance"])  # max keeps the first of equals
     entry = dict(best[1])
     if len({f[1]["label"] for f in found}) > 1:
         ordered = sorted(found, key=lambda f: -f[1]["stance"])
         entry["label"] = "; ".join(f"{n}: {e['label']}" for n, e in ordered)
         entry["stance"] = min(entry["stance"], 2)
+        # Every area that has text, even a single one: its heading says which area the page is about. Areas go
+        # in while they fit; one that would push the whole over the cap is left out (said), the rest stay.
+        entry.pop("text", None)
+        lines, size = [], 0
+        for n, e in ordered:
+            t = e.get("text")
+            if not t:
+                continue
+            section = [f"# {n}", *t]
+            if size + sum(len(x) for x in section) > MAX_TEXT_CHARS:
+                warn(f"US {n}: text left out, the merged text would pass the {MAX_TEXT_CHARS} limit")
+                continue
+            lines += section
+            size += sum(len(x) for x in section)
+        if lines:
+            entry["text"] = lines
     entry["updated"] = max(f[1]["updated"] for f in found)
     return entry
 
@@ -685,6 +813,9 @@ def parse_uk(pages: dict, index: dict, skipped: list = None, dead_codes=(), carr
             notes = []
         if notes:
             entry["notes"] = notes
+        text = uk_text(page, f"UK {slug}")
+        if text:
+            entry["text"] = text
         for c in codes:
             merge(out, c, dict(entry))
     return {c: r for c, r in out.items() if c not in dead}
@@ -715,7 +846,11 @@ DE_LABEL_NONE = "Keine formelle Reisewarnung"
 DE_LABEL_ADVISED_AGAINST = "Keine formelle Reisewarnung, aber Reiseabraten (siehe Hinweise)"
 
 
+# The label of a text-only entry (a withheld country published with the page text and no level, see parse_de).
+DE_LABEL_TEXT_ONLY = "German page text only; no level derived"
+
 DE_LABEL_KEYS = {
+    DE_LABEL_TEXT_ONLY: "de_text_only",
     DE_LABEL_NONE: "de_none",
     DE_LABEL_ADVISED_AGAINST: "de_advised_against",
     "Teilreisewarnung": "de_partial",
@@ -1436,6 +1571,7 @@ def parse_de(feed, valid_codes: set, details: dict = None, reviewed: dict = None
     out, missing, dead = {}, [], set()
     flagged = set()  # codes with an entry carrying a formal or partial warning
     held_entries = []  # (code, [{code, sha, sentence}]) per feed entry that is withheld; judged per entry
+    held_pages = {}  # code -> [(updated date, node key, content)] of its withheld entries, for a text-only entry
     total = 0
     names = {str(e.get("countryCode", "")).upper(): str(e.get("countryName", ""))
              for e in resp.values() if isinstance(e, dict)}
@@ -1518,6 +1654,7 @@ def parse_de(feed, valid_codes: set, details: dict = None, reviewed: dict = None
                          "situationPartWarning set, not modelled; clears when the AA clears the flag"})
         if here:
             held_entries.append((code, here))
+            held_pages.setdefault(code, []).append((updated.date().isoformat(), str(key), content))
             continue  # only this entry; a sibling of the same code may still publish
         entry = {
             "stance": de_stance(warning, partial, notes),
@@ -1528,6 +1665,9 @@ def parse_de(feed, valid_codes: set, details: dict = None, reviewed: dict = None
         }
         if notes:
             entry["notes"] = notes
+        text = de_text(content, f"DE {code}") if content is not None else None
+        if text:
+            entry["text"] = text
         merge(out, code, entry)
     for c in dead:  # a skipped entry takes its whole code with it: a sibling must not stand in for it
         out.pop(c, None)
@@ -1592,7 +1732,31 @@ def parse_de(feed, valid_codes: set, details: dict = None, reviewed: dict = None
                 # published, marked overdue so the data PR shouts about it.
                 overdue.add(code)
             out[code] = copy.deepcopy(prev)
+            # The level is last week's (its page could not be judged), but the text under it must not be: it comes
+            # from this week's page, or is left out, so a stale paragraph never reads as the current advisory.
+            out[code].pop("text", None)
+            for _, _, content in held_pages.get(code, []):
+                fresh = de_text(content, f"DE {code}") if content is not None else None
+                if fresh:
+                    out[code]["text"] = fresh
+                    break
             carried[code], ages[code] = prev["stance"], age
+    # A withheld country with nothing carried would show "No data". Where the page has text, publish the text with
+    # no level instead (stance 0 claims nothing; textOnly says so): the tripwire still never lets "no warning"
+    # stand over a sentence the rules cannot judge. A dropped (expired) carry stays dropped: that is a standing
+    # warning going missing, which a human must see, not a quiet softening to text. Without text there is no entry.
+    text_only = set()
+    for code in sorted({c for c, _ in held_entries}):
+        if code in out or code in expired:
+            continue
+        for updated_iso, key, content in held_pages.get(code, []):
+            text = de_text(content, f"DE {code}") if content is not None else None
+            if text:
+                out[code] = {"stance": 0, "textOnly": True, "label": DE_LABEL_TEXT_ONLY,
+                             "labelKey": de_label_key(DE_LABEL_TEXT_ONLY, code), "updated": updated_iso,
+                             "url": DE_LINK + key, "text": text}
+                text_only.add(code)
+                break
     for r in records:
         if r["code"] in carried and not r.get("siblingPublished"):
             r["carriedForward"], r["previousStance"], r["ageDays"] = True, carried[r["code"]], ages[r["code"]]
@@ -1602,6 +1766,8 @@ def parse_de(feed, valid_codes: set, details: dict = None, reviewed: dict = None
             r["carryExpired"] = True
             if expired[r["code"]] is not None:
                 r["ageDays"] = expired[r["code"]]
+        if r["code"] in text_only and not r.get("siblingPublished"):
+            r["textOnlyPublished"] = True
         tail = (f" - kept last week's German stance {r['previousStance']}, "
                 f"{'age unknown' if r['ageDays'] is None else str(r['ageDays']) + ' days old'}"
                 if r.get("carriedForward") else "")
@@ -1612,10 +1778,12 @@ def parse_de(feed, valid_codes: set, details: dict = None, reviewed: dict = None
             when = ("last week's German entry has no readable updated date"
                     if r.get("ageDays") is None else f"last week's German entry is {r['ageDays']} days old")
             tail = f" - carry expired ({when}, limit {DE_MAX_CARRY_DAYS}), entry dropped; review needed"
+        if r.get("textOnlyPublished"):
+            tail += " - text-only entry published (page text, no level)"
         if r.get("siblingPublished"):
             warn(f"DE {r['code']} entry withheld, sibling entry published: {sha_tag(r)}{r['sentence'][:200]}")
         else:
-            warn(f"DE {r['code']} withheld, no German entry this week: {sha_tag(r)}{r['sentence'][:200]}{tail}")
+            warn(f"DE {r['code']} withheld, {'no level this week' if r.get('textOnlyPublished') else 'no German entry this week'}: {sha_tag(r)}{r['sentence'][:200]}{tail}")
     if total and len(missing) > DE_MAX_MISSING_SHARE * total:
         raise BuildError(f"DE page text missing for {len(missing)} of {total} countries: " + ", ".join(sorted(missing)))
     return {c: r for c, r in out.items() if c not in dead}
@@ -1909,9 +2077,11 @@ def main(argv=None, today: datetime.date = None) -> int:
     print(f"wrote {args.out}: {len(doc['countries'])} countries, per source {counts}")
     if withheld:
         codes = sorted({r["code"] for r in withheld if not r.get("siblingPublished")})
+        texts = sorted({r["code"] for r in withheld if r.get("textOnlyPublished")})
         if codes:
-            print("warning: German entries withheld this week (no DE entry for these countries): "
-                  + ", ".join(codes), file=sys.stderr)
+            print("warning: German entries withheld this week (no level; "
+                  + (f"text-only entry published for {', '.join(texts)}, " if texts else "")
+                  + "no DE entry for the others): " + ", ".join(codes), file=sys.stderr)
     return 0
 
 

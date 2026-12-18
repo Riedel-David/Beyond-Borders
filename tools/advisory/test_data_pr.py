@@ -192,5 +192,32 @@ class CarriedForwardLineTest(unittest.TestCase):
         self.assertEqual(lines, ["BG [ab] S. \u2014 kept last week's German stance 3, 21 days old"])
 
 
+class TextOnlyChangeTest(unittest.TestCase):
+    """The full `text` is not a rating: rewriting it must not count as a change (it would hold every data PR)."""
+
+    def with_text(self, text, **extra):
+        doc = copy.deepcopy(BASE)
+        doc["countries"]["AD"]["US"].update(text=text, **extra)
+        return doc
+
+    def test_a_text_only_difference_is_no_change_line_but_is_reported_separately(self):
+        old, new = self.with_text(["a"]), self.with_text(["b"])
+        self.assertEqual(d.change_lines(old, new), [])
+        self.assertIn("text of 1 entry changed", d.body(old, new).replace("advisory ", ""))
+        self.assertTrue(d.changed(old, new))  # the file still differs, so the PR is still opened
+
+    def test_adding_text_to_every_entry_is_not_a_mass_change(self):
+        new = copy.deepcopy(BASE)
+        for row in new["countries"].values():
+            for e in row.values():
+                e["text"] = ["x"]
+        self.assertEqual(d.change_lines(BASE, new), [])
+        self.assertEqual(d.text_only_changes(BASE, new), 3)
+
+    def test_text_plus_another_field_still_counts_once(self):
+        old, new = self.with_text(["a"]), self.with_text(["b"], notes=["n"])
+        self.assertEqual(d.change_lines(old, new), ["AD US: same stance and label, changed notes, text"])
+
+
 if __name__ == "__main__":
     unittest.main()

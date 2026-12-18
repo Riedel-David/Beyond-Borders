@@ -130,6 +130,9 @@ internal fun AdvisorySection(countryCode: String, modifier: Modifier = Modifier,
     // the curious. Not persisted; keyed on the place so a sheet reused for the next country does not
     // keep the last one's choice.
     var expanded by remember(countryCode) { mutableStateOf(false) }
+    // Which sources have their full text open: per place and source, not persisted. A new set on every
+    // toggle, so each tap is a changed value and repeated taps keep working.
+    var openText by remember(countryCode) { mutableStateOf(emptySet<String>()) }
     SheetSection(
         title,
         state,
@@ -146,7 +149,11 @@ internal fun AdvisorySection(countryCode: String, modifier: Modifier = Modifier,
             AdvisoryToggle(expanded) { expanded = !expanded }
             if (expanded) {
                 ADVISORY_SOURCES.forEach { key ->
-                    AdvisoryRow(key, advisory.sourceLabels[key] ?: key, entries[key], locale.language)
+                    AdvisoryRow(
+                        key, advisory.sourceLabels[key] ?: key, entries[key], locale.language,
+                        textOpen = key in openText,
+                        onToggleText = { openText = if (key in openText) openText - key else openText + key },
+                    )
                 }
             }
         }
@@ -224,7 +231,7 @@ private fun AdvisoryChip(key: String, source: String, entry: AdvisoryEntry?, mod
     val (container, content) = if (entry == null) {
         Color.Transparent to MaterialTheme.colorScheme.onSurfaceVariant
     } else advisoryColors(tone)
-    val level = stringResource(if (entry == null) R.string.advisory_no_data else advisoryChipLabelRes(entry.stance, entry.notes.isNotEmpty()))
+    val level = stringResource(if (entry == null) R.string.advisory_no_data else advisoryChipLabelRes(entry.stance, entry.notes.isNotEmpty(), entry.textOnly))
     val description = stringResource(R.string.advisory_chip_desc, source, level)
     val shape = RoundedCornerShape(8.dp)
     Column(
@@ -296,7 +303,14 @@ private fun AdvisoryToggle(expanded: Boolean, onToggle: () -> Unit) {
 }
 
 @Composable
-private fun AdvisoryRow(key: String, source: String, entry: AdvisoryEntry?, appLanguage: String) {
+private fun AdvisoryRow(
+    key: String,
+    source: String,
+    entry: AdvisoryEntry?,
+    appLanguage: String,
+    textOpen: Boolean,
+    onToggleText: () -> Unit,
+) {
     val uriHandler = LocalUriHandler.current
     val openLabel = stringResource(R.string.advisory_open_source_for, source)
     // One TalkBack stop per source (name, stance, notes, date). With an entry the whole block is the
@@ -305,7 +319,12 @@ private fun AdvisoryRow(key: String, source: String, entry: AdvisoryEntry?, appL
     val tap = if (entry == null) Modifier else Modifier.clickable(onClickLabel = openLabel, role = Role.Button) {
         runCatching { uriHandler.openUri(entry.url) }
     }
-    Column(Modifier.fillMaxWidth().padding(top = 8.dp).then(tap).semantics(mergeDescendants = true) {}) {
+    // With full text the text block is its own button (expand/collapse), so only the header (name, arrow,
+    // pill) opens the source; without it the whole block does, as before.
+    val hasText = entry != null && entry.text.isNotEmpty()
+    val merged = Modifier.semantics(mergeDescendants = true) {}
+    Column(Modifier.fillMaxWidth().padding(top = 8.dp).then(if (hasText) Modifier else tap.then(merged))) {
+        Column(if (hasText) tap.then(merged) else Modifier) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 source,
@@ -321,11 +340,10 @@ private fun AdvisoryRow(key: String, source: String, entry: AdvisoryEntry?, appL
         if (entry == null) {
             // Absent is not "no warning": the source simply has nothing for this place.
             Text(stringResource(R.string.advisory_no_data), style = MaterialTheme.typography.bodyMedium)
-            return@Column
-        }
+        } else {
         val tone = advisoryTone(entry.stance)
         val (container, content) = advisoryColors(tone)
-        val translated = advisoryLabelRes(entry.labelKey, entry.notes.isNotEmpty())?.let { stringResource(it) }
+        val translated = advisoryEntryLabelRes(entry)?.let { stringResource(it) }
         Column(Modifier.semantics(mergeDescendants = true) {}) {
             val pill = RoundedCornerShape(8.dp)
             Row(
@@ -346,25 +364,30 @@ private fun AdvisoryRow(key: String, source: String, entry: AdvisoryEntry?, appL
                 )
             }
         }
+        }
+        }
+        if (entry == null) return@Column
         // A source's own sentences, quoted as published. The Auswärtiges Amt's are German in every
         // app locale and the US and UK ones English, so each is tagged with its own language for
-        // TalkBack's pronunciation. Never truncated (the app drops a note over its length cap rather than cut it): the AA's terms forbid showing its text incomplete, so a sentence
+        // TalkBack's pronunciation. A note is never cut (the app drops one over its length cap rather than cut it), so a sentence
         // wraps in full at any font scale.
-        if (entry.notes.isNotEmpty() && showsGermanOriginalTag(key, appLanguage)) {
+        val preview = if (hasText) advisoryPreview(key, entry.text) else null
+        if ((entry.notes.isNotEmpty() || preview != null) && showsGermanOriginalTag(key, appLanguage)) {
             Text(
                 stringResource(R.string.advisory_german_original),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        entry.notes.forEach { note ->
+        // Full text supersedes the quoted notes; an entry without it (or with nothing to preview) keeps today's display.
+        if (preview == null) entry.notes.forEach { note ->
             Text(
                 sourceLanguageText(key, quoteAdvisoryNote(key, note)),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        if (entry.tags.isNotEmpty()) {
+        if (entry.tags.isNotEmpty() && preview == null) {
             // The tags are the feed's English words inside a localised sentence: only they are tagged.
             val tags = entry.tags.joinToString(", ")
             val line = stringResource(R.string.advisory_tags, tags)
@@ -377,6 +400,57 @@ private fun AdvisoryRow(key: String, source: String, entry: AdvisoryEntry?, appL
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
+        if (preview != null) AdvisoryText(key, entry.text, preview, textOpen, onToggleText)
+    }
+}
+
+/** True when opening the text shows more than the closed preview does (a text that fits whole has nothing to open). */
+internal fun advisoryCanExpand(sourceKey: String, text: List<String>, preview: String): Boolean =
+    advisoryBody(sourceKey, text).joinToString("\n") { if (it.kind == AdvisoryLineKind.ITEM) "\u2022 ${it.text}" else it.text } != preview
+
+/**
+ * A source's own text: the [preview] while closed, every line (headings bold, list items bulleted) while open.
+ * The text itself is the button (no extra label); the click label is for TalkBack; the pill and arrow above it still open the source.
+ */
+@Composable
+private fun AdvisoryText(key: String, text: List<String>, preview: String, open: Boolean, onToggle: () -> Unit) {
+    val more = stringResource(R.string.advisory_text_more)
+    val less = stringResource(R.string.advisory_text_less)
+    val stateText = stringResource(if (open) R.string.advisory_state_expanded else R.string.advisory_state_collapsed)
+    val canExpand = advisoryCanExpand(key, text, preview)
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 4.dp)
+            .then(
+                if (canExpand) Modifier
+                    .clickable(onClickLabel = if (open) less else more, role = Role.Button, onClick = onToggle)
+                    .semantics { stateDescription = stateText }
+                else Modifier,
+            ),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        if (!open) {
+            // One Text per line so paragraphs get the same gap as when open.
+            preview.split('\n').forEach { line ->
+                Text(
+                    sourceLanguageText(key, line),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        } else {
+            advisoryBody(key, text).forEach { line ->
+                val heading = line.kind == AdvisoryLineKind.HEADING
+                Text(
+                    sourceLanguageText(key, if (line.kind == AdvisoryLineKind.ITEM) "\u2022 ${line.text}" else line.text),
+                    style = if (heading) MaterialTheme.typography.labelLarge else MaterialTheme.typography.bodySmall,
+                    fontWeight = if (heading) FontWeight.SemiBold else null,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = if (heading) Modifier.padding(top = 4.dp) else Modifier,
+                )
+            }
         }
     }
 }
@@ -434,15 +508,118 @@ internal fun advisoryPreviewNote(entries: Map<String, AdvisoryEntry>): Pair<Stri
     return best?.let { (key, e) -> key to e.notes.first() }
 }
 
+
+// --- full text: line kinds and the preview ---------------------------------------------------
+
+internal enum class AdvisoryLineKind { HEADING, ITEM, PARAGRAPH }
+
+/** One carried line with its marker ("# ", "• ") removed. */
+internal data class AdvisoryLine(val kind: AdvisoryLineKind, val text: String)
+
+private const val HEADING_MARK = "# "
+private const val ITEM_MARK = "• "
+
+internal fun advisoryLines(text: List<String>): List<AdvisoryLine> = text.mapNotNull { raw ->
+    when {
+        raw.startsWith(HEADING_MARK) -> AdvisoryLine(AdvisoryLineKind.HEADING, raw.removePrefix(HEADING_MARK).trim())
+        raw.startsWith(ITEM_MARK) -> AdvisoryLine(AdvisoryLineKind.ITEM, raw.removePrefix(ITEM_MARK).trim())
+        else -> AdvisoryLine(AdvisoryLineKind.PARAGRAPH, raw.trim())
+    }.takeIf { it.text.isNotEmpty() }
+}
+
+/** About how long a preview is before it is cut. */
+internal const val ADVISORY_PREVIEW_CHARS = 400
+
+/** A sentence end earlier than this is not taken as the cut ("Dr." or a one-word sentence); the cut then falls on a word. */
+private const val ADVISORY_PREVIEW_MIN_CUT = 100
+
+/** The lines worth showing: the German page opens with an unheaded newsletter notice, dropped up to the first heading (a text with no heading is used whole). */
+internal fun advisoryBody(sourceKey: String, text: List<String>): List<AdvisoryLine> {
+    val lines = advisoryLines(text)
+    if (sourceKey != GERMAN_SOURCE) return lines
+    val firstHeading = lines.indexOfFirst { it.kind == AdvisoryLineKind.HEADING }
+    return if (firstHeading > 0) lines.drop(firstHeading) else lines
+}
+
+/**
+ * The short text shown under a source's pill, or null when [text] has nothing to preview (the caller then falls
+ * back to notes). Rules, in order: the German page opens with an unheaded newsletter notice, so for [GERMAN_SOURCE]
+ * everything before the first heading is skipped (a German text with no heading at all is used whole); then
+ * consecutive headings are skipped and the first line that is not a heading is the lead. The lines after the lead follow it, one per line, headings included, until the budget is spent. The result is whole when it fits [maxChars]; otherwise it is cut at the last sentence
+ * end (or line end) at or before [maxChars], else at the last space, and ends in an ellipsis. List items keep a bullet.
+ */
+internal fun advisoryPreview(sourceKey: String, text: List<String>, maxChars: Int = ADVISORY_PREVIEW_CHARS): String? {
+    val lines = advisoryBody(sourceKey, text)
+    var i = 0
+    while (i < lines.size && lines[i].kind == AdvisoryLineKind.HEADING) i++
+    if (i >= lines.size) return null
+    // A page title the next line repeats ("FCDO advises against all travel to X" / "... to X due to ...") adds nothing.
+    if (i + 1 < lines.size && lines[i].kind == AdvisoryLineKind.PARAGRAPH &&
+        lines[i + 1].text.length > lines[i].text.length && lines[i + 1].text.startsWith(lines[i].text, ignoreCase = true)
+    ) i++
+    fun shown(l: AdvisoryLine) = if (l.kind == AdvisoryLineKind.ITEM) "• ${l.text}" else l.text
+    val out = StringBuilder(shown(lines[i]))
+    // Following lines join until the budget is spent, headings included as plain lines (a US page puts its first
+    // heading right after the lead), so a short lead still gives a few lines.
+    var j = i + 1
+    while (j < lines.size && out.length <= maxChars) {
+        out.append('\n').append(shown(lines[j]))
+        j++
+    }
+    return cutAtSentence(out.toString(), maxChars)
+}
+
+/**
+ * True when the period at [dot] closes an abbreviation, not a sentence: a listed one ("St.", "Dr."), or a dotted
+ * token ("U.S.") or single initial that a lower-case word or a digit follows ("U.S. citizens"). "...the U.S. The"
+ * is a sentence end; so is a dotted token at the very end of the window, where nothing follows to tell.
+ */
+private fun endsAbbreviation(s: String, dot: Int): Boolean {
+    if (s[dot] != '.') return false
+    val start = maxOf(s.lastIndexOf(' ', dot), s.lastIndexOf('\n', dot)) + 1
+    val token = s.substring(start, dot)
+    if (token in ABBREVIATIONS) return true
+    if (!(token.length == 1 && token[0].isLetter() || '.' in token)) return false
+    val next = s.substring(dot + 1).firstOrNull { !it.isWhitespace() } ?: return false
+    return next.isLowerCase() || next.isDigit()
+}
+
+private val ABBREVIATIONS = setOf("Dr", "Mr", "Mrs", "Ms", "St", "Mt", "No", "vs", "etc", "bzw", "ca", "Nr")
+
+private fun cutAtSentence(s: String, maxChars: Int): String {
+    if (s.length <= maxChars) return s
+    // The window includes the character after the limit so a sentence ending exactly at maxChars counts.
+    val window = s.substring(0, maxChars + 1)
+    val minCut = minOf(ADVISORY_PREVIEW_MIN_CUT, maxChars / 3)
+    var cut = -1
+    for (k in window.indices) {
+        val c = window[k]
+        val endsHere = (c == '.' || c == '!' || c == '?') && (k + 1 == window.length || window[k + 1].isWhitespace())
+        if (endsHere && k + 1 >= minCut && k + 1 <= maxChars && !endsAbbreviation(window, k)) cut = k + 1
+        if (c == '\n' && k >= minCut && k <= maxChars) cut = k
+    }
+    if (cut < 0) {
+        val space = window.lastIndexOf(' ', maxChars)
+        cut = if (space > 0) space else maxChars
+    }
+    return s.substring(0, cut).trimEnd() + "\u2026"
+}
+
 /** The rows have something to show only when at least one source has data; all "No data" is not worth a toggle. */
-internal fun advisoryHasDetails(a: Agreement): Boolean = a.withData > 0
+internal fun advisoryHasDetails(a: Agreement): Boolean = a.withData > 0 || a.textOnly > 0
 
 /**
  * The short level wording for a chip, by stance; an unknown stance points at the details rather than guessing.
  * A stance-0 entry that carries notes (a "no formal warning, but advised against" sentence) must not read
  * "No warning" beside its own note, so it points at the details too.
  */
-internal fun advisoryChipLabelRes(stance: Int, hasNotes: Boolean = false): Int = when (stance) {
+internal fun advisoryChipLabelRes(stance: Int, hasNotes: Boolean = false, textOnly: Boolean = false): Int = when {
+    // No level was derived, so stance 0 here is not "no warning": the chip points at the text.
+    textOnly -> R.string.advisory_chip_level_text_only
+    else -> advisoryStanceLabelRes(stance, hasNotes)
+}
+
+private fun advisoryStanceLabelRes(stance: Int, hasNotes: Boolean): Int = when (stance) {
     0 -> if (hasNotes) R.string.advisory_chip_level_unknown else R.string.advisory_chip_level_0
     1 -> R.string.advisory_chip_level_1
     2 -> R.string.advisory_chip_level_2
@@ -468,7 +645,7 @@ internal fun advisoryIcon(tone: AdvisoryTone): ImageVector = when (tone) {
  * with at least one source advising against travel the count, and otherwise nothing (the rows speak).
  */
 internal fun advisoryHeadline(a: Agreement): Pair<Int, Array<Any>>? = when {
-    a.withData == 0 -> R.string.advisory_none to emptyArray()
+    a.withData == 0 && a.textOnly == 0 -> R.string.advisory_none to emptyArray()
     a.against >= 1 -> R.string.advisory_agreement to arrayOf(a.against, a.withData)
     else -> null
 }
@@ -496,6 +673,10 @@ internal fun advisoryPalette(tone: AdvisoryTone, dark: Boolean): Pair<Int, Int> 
  * "advised against" label points at the notes, so without any (an over-long note is dropped at parse
  * time while the entry stays) it gets a variant that promises none.
  */
+/** The details pill's translated wording for [e], or null to show its own label; a text-only entry always reads "See text". */
+internal fun advisoryEntryLabelRes(e: AdvisoryEntry): Int? =
+    if (e.textOnly) R.string.advisory_chip_level_text_only else advisoryLabelRes(e.labelKey, e.notes.isNotEmpty())
+
 internal fun advisoryLabelRes(key: String?, hasNotes: Boolean = true): Int? = when (key) {
     "uk_none" -> R.string.advisory_label_uk_none
     "uk_all_whole" -> R.string.advisory_label_uk_all_whole
@@ -508,6 +689,7 @@ internal fun advisoryLabelRes(key: String?, hasNotes: Boolean = true): Int? = wh
         if (hasNotes) R.string.advisory_label_de_advised_against else R.string.advisory_label_de_advised_against_no_notes
     "de_partial" -> R.string.advisory_label_de_partial
     "de_warning" -> R.string.advisory_label_de_warning
+    "de_text_only" -> R.string.advisory_chip_level_text_only
     else -> null
 }
 

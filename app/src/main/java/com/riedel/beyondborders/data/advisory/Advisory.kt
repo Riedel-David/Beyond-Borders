@@ -16,9 +16,10 @@ const val ADVISORY_FILE = "advisory.json"
 /** The id under which the signed datasets manifest (datasets.json) vouches for [ADVISORY_FILE]. */
 const val ADVISORY_DATASET_ID = "advisory"
 
-// Three sources, one line each, a country a few hundred bytes a source: well under this, and
-// a bound so a wrong file on the host cannot fill memory. Larger than the visa files' limit.
-const val MAX_ADVISORY_BYTES = 1024 * 1024
+// A bound so a wrong file on the host cannot fill memory. The file carries each source's full text
+// (about 2 MB in December 2026), so it is larger than the visa files' limit. The pipeline's own limit
+// (tools/datasets/make_datasets.py, ADVISORY_MAX_BYTES) must not exceed this one.
+const val MAX_ADVISORY_BYTES = 4 * 1024 * 1024
 
 /** The pipeline's own floor: a file with fewer countries than this is truncated, whatever else is valid. */
 const val MIN_ADVISORY_COUNTRIES = 150
@@ -59,6 +60,17 @@ data class AdvisoryEntry(
      * its translation. Null for a US entry, an older file or a blank value; [label] is then shown.
      */
     val labelKey: String? = null,
+    /**
+     * The source's advisory text whole, one string per line: "# " starts a heading, "• " a list item,
+     * anything else is a paragraph. Empty for an older file or an extraction that failed; the screen then
+     * falls back to [notes] and [tags].
+     */
+    val text: List<String> = emptyList(),
+    /**
+     * True for a German entry the pipeline could not derive a level for: it carries the page text and claims
+     * NO level, so its stance 0 must never read as "no warning". Always has [text]; an older file means false.
+     */
+    val textOnly: Boolean = false,
 )
 
 // Defensive caps on the optional `notes` field. A note is shown whole or not at all (the Auswärtiges
@@ -91,14 +103,16 @@ data class AdvisoryData(
  * "[against] of [withData]" sources advise against travel (stance 3). The screen shows this line
  * only when [against] is at least 1: at 0 the rows speak for themselves, and a "0 of 3" would sit
  * above a quoted German sentence advising against travel (stance 2 there) and read as a contradiction. [withData] counts only
- * the sources that have an entry for the country, so a missing source is not a "no".
+ * the sources that have a rated entry for the country, so a missing source is not a "no". A text-only entry has
+ * no level: it is in neither count, only in [textOnly], so "2 of 3" never counts a source that rated nothing.
  */
-data class Agreement(val against: Int, val withData: Int)
+data class Agreement(val against: Int, val withData: Int, val textOnly: Int = 0)
 
 /** The screen's one agreement line is a function of the entries alone, with no weighting. */
 fun agreementOf(entries: Map<String, AdvisoryEntry>): Agreement {
     val present = ADVISORY_SOURCES.mapNotNull { entries[it] }
-    return Agreement(present.count { it.stance == 3 }, present.size)
+    val rated = present.filterNot { it.textOnly }
+    return Agreement(rated.count { it.stance == 3 }, rated.size, present.size - rated.size)
 }
 
 /** NEWER_FORMAT: well-formed, but written for a newer app; not a fault, just nothing this build can use. */
@@ -179,7 +193,15 @@ private fun parseEntry(o: JSONObject?): AdvisoryEntry? {
     }
     // Optional and additive, like notes: only a non-blank string counts, anything else means "no key".
     val labelKey = (o.opt("labelKey") as? String)?.trim()?.takeIf(String::isNotEmpty)
-    return AdvisoryEntry(stance, label, updated, url, tags ?: emptyList(), notes ?: emptyList(), labelKey)
+    // Same rule as notes, with no count or length cap here (the pipeline bounds it): a file whose text is
+    // odd costs the entry its text, never the entry.
+    val text = o.optJSONArray("text")?.let { a ->
+        (0 until a.length()).mapNotNull { (a.opt(it) as? String)?.trim()?.takeIf(String::isNotEmpty) }
+    }
+    // Only a real JSON boolean counts. A text-only entry with no text would claim nothing at all, so it is dropped.
+    val textOnly = o.opt("textOnly") as? Boolean ?: false
+    if (textOnly && text.isNullOrEmpty()) return null
+    return AdvisoryEntry(stance, label, updated, url, tags ?: emptyList(), notes ?: emptyList(), labelKey, text ?: emptyList(), textOnly)
 }
 
 /**

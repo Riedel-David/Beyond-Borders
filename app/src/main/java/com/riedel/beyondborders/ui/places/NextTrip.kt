@@ -53,8 +53,9 @@ internal fun nextTripClimatePoints(fit: MonthFit?): Int = when (fit) {
     MonthFit.POOR -> 0
 }
 
-/** The most cautious stance across the sources that have an entry; null when none does ("no data", never "safe"). */
-internal fun worstAdvisoryStance(entries: Map<String, AdvisoryEntry>): Int? = entries.values.maxOfOrNull { it.stance }
+/** The most cautious stance across the sources that have a rated entry (a text-only one has no level and is skipped); null when none does ("no data", never "safe"). */
+internal fun worstAdvisoryStance(entries: Map<String, AdvisoryEntry>): Int? =
+    entries.values.filterNot { it.textOnly }.maxOfOrNull { it.stance }
 
 /**
  * The stance that feeds the score and the reason line for one wishlist place. The Passport row

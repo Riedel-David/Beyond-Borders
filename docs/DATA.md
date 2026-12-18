@@ -287,6 +287,23 @@ remedy: raise the limit or change the extractor). A US or UK note over it is dro
 additive, so `dataFormat` stays 1. The build refuses (and writes nothing) if a page is missing for more than 10 % of
 countries; a country with all flags false whose page is missing is withheld (tripwire, below), not an error.
 
+**Full text.** Each entry may also carry `text`, the source's own advisory text, whole: a list of strings, one per
+paragraph, where `# ` starts a heading line and `\u2022 ` a list item. It is nothing like `notes`: nothing is selected or
+judged, so the skip, tripwire and reason rules do not apply to it. Scope per source: DE everything before the
+`Reiseinfos` heading (whole sections only; the entry, health and FAQ parts after it are left out, and a page without
+that heading carries no text); UK the warnings part only (part 0), without the insurance sentence and the "Before you
+travel", "Travel insurance", "About FCDO travel advice" and "Get travel advice updates" sections, while embedded alerts
+such as Niger's "US Security Alert" stay; US the feed `Summary` with its HTML stripped. A page that is only boilerplate has
+no `text`. A German entry may be nothing but `text` (`textOnly`, see the tripwire). Over `MAX_TEXT_CHARS` (60,000 per entry) the text is left out with a warning and the entry keeps stance and
+label; a build never fails for it. Additive, `dataFormat` stays 1, but not harmless for old apps: `advisory.json` grows from about
+170 KB to about 2 MB (about 0.5 MB gzipped), and an app up to 0.12.1 caps it at 1 MB (`MAX_ADVISORY_BYTES`, now 4 MiB). Such an app
+reads the manifest entry as `NoEntry` (`bytes !in 1..MAX`), keeps its bundled advisory data and gets no further advisory
+updates until the app is updated. So publish the file only after 0.12.2 is on Play; the first publication needs
+`allow_big_change=true`; until then the content gate of `advisory-refresh` holds the publication by itself
+(`size_reason` in `tools/ci/content_gate.py`: the live file is under 1 MiB and the new one over it) and opens an issue. Rewriting `text` is not counted as a change by the data PR, the PR hold or
+the content gate (`data_pr.change_lines`): the PR body lists "text of N entries changed" instead, so the first publication
+and a week of reworded pages do not hold every data PR.
+
 **Label keys.** UK and German `label` texts are English and German whatever the app's language, so each such entry
 also carries the optional `labelKey`: UK `uk_none`, `uk_all_whole`, `uk_essential_whole`, `uk_all_parts`,
 `uk_essential_parts`, `uk_all_parts_essential_other`; DE `de_none`, `de_advised_against`, `de_partial`, `de_warning`.
@@ -343,17 +360,23 @@ driving) with no conflict, border, ban or travel word is allowed, and the build 
 country the last merged PR already withheld does not hold the PR again if it replaces that sentence one for one; a
 second distinct sentence, a country not withheld before, a sibling record or a hashless record still holds.
 
-A miss stays withheld: its German entry is left out (the app shows only present sources, so nothing says "no
-warning"), everything else builds and the run stays green. If last week's file has a German stance of 1 or more for
-that code, that entry is carried forward instead (`carriedForward` and `previousStance` in the withheld record; stance
-0, no entry or an unreadable previous file: dropped; previous file is `--previous`, else `--out`). Judging is per feed
+A miss stays withheld: it gets no level (nothing says "no warning"), everything else builds and the run stays green.
+If last week's file has a German stance of 1 or more for that code, that entry is carried forward instead
+(`carriedForward` and `previousStance` in the withheld record; previous file is `--previous`, else `--out`). Otherwise
+the country is not left without a German row: where the page has `text` (see above) the build publishes a *text-only*
+entry, `{"stance": 0, "textOnly": true, "label": "German page text only; no level derived", "labelKey": "de_text_only",
+"updated", "url", "text"}` with no `notes` and no `tags`. It claims no level, stance 0 only keeps the field a number, and
+`textOnly` (additive, optional) tells a reader not to take that 0 for "no warning"; the withheld record gets
+`textOnlyPublished`. A page with no text, an unreadable previous file or a stance-1 carry that has expired (a standing
+warning going missing must be seen, not softened to text) leaves the country without a German entry, as before. Judging is per feed
 entry, then per code (Gaza and the West Bank are both PS): if any entry of a code tripped the whole code is withheld,
 unless another entry of it carries a formal or partial warning flag (a note alone is not enough), in which case the
 code publishes with that sibling's stance and the sentence is listed as "sibling entry published". The build logs
-`warning: DE XX withheld, no German entry this week: [sha12] sentence` per sentence and a closing `warning: German
-entries withheld this week (no DE entry for these countries): XX, YY`; `--quarantine-out` writes the list (also when
+`warning: DE XX withheld, no German entry this week: [sha12] sentence` per sentence (`no level this week ... - text-only
+entry published` when one was) and a closing `warning: German entries withheld this week (no level; text-only entry
+published for XX, no DE entry for the others): XX, YY`; `--quarantine-out` writes the list (also when
 the limits fail the build), both jobs put it in the job summary with a `::warning::`, and the PR body lists
-`CODE [sha12] sentence` (plus "kept last week's German stance N"). Teach the extractor or add the hash and a reason
+`CODE [sha12] sentence` (plus "kept last week's German stance N" or "published as a text-only German entry"). Teach the extractor or add the hash and a reason
 later. More than 10 % of feed entries, or more than 15 (`DE_MAX_MISSING_SHARE`, `DE_MAX_QUARANTINE`; withheld
 countries, carried-forward included) is a changed feed or broken extractor and fails the build.
 

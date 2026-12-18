@@ -29,6 +29,13 @@ class NextTripTest {
 
 
     @Test
+    fun `a text-only entry claims no level so it never counts toward the worst stance`() {
+        val textOnly = adv(0).copy(textOnly = true, text = listOf("A"))
+        assertNull(worstAdvisoryStance(mapOf("DE" to textOnly)))
+        assertEquals(2, worstAdvisoryStance(mapOf("DE" to textOnly, "UK" to adv(2))))
+    }
+
+    @Test
     fun `a stale feed counts as no data so a calm label never reads as Normal precautions`() {
         val calm = mapOf("US" to adv(0))
         val stale = nextTripStance(calm, VisaCategory.VISA_FREE, feedStale = true)

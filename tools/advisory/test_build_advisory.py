@@ -893,6 +893,58 @@ class DeQuarantineTest(unittest.TestCase):
         self.assertEqual(held[0]["previousStance"], 3)
         self.assertEqual(held[0]["ageDays"], 14)
 
+    TEXT_PAGE = "<p>Meiden Sie das betroffene Gebiet.</p><h2>Reiseinfos</h2><p>Einreise mit Reisepass.</p>"
+
+    def _tripping_text(self, previous_de=None, content=None):
+        feed = {"response": {"lastModified": 1234567890, "1": de("FR"), **{str(i): de("MX") for i in range(2, 30)}}}
+        details = {str(i): page("<p>x</p>", str(i)) for i in range(1, 30)}
+        details["1"] = page(content or self.TEXT_PAGE)
+        held = []
+        return b.parse_de(feed, VALID, details, None, held, previous_de, self.TODAY), held
+
+    def test_a_withheld_country_with_page_text_gets_a_text_only_entry_that_claims_no_level(self):
+        out, held = self._tripping_text()
+        fr = out["FR"]
+        self.assertEqual(fr["stance"], 0)
+        self.assertIs(fr["textOnly"], True)
+        self.assertEqual(fr["label"], "German page text only; no level derived")
+        self.assertEqual(fr["labelKey"], "de_text_only")
+        self.assertEqual(fr["updated"], "2026-10-13")  # lastModified 1791881890, as a normal entry would date it
+        self.assertTrue(fr["url"].endswith("1"))
+        self.assertIn("Meiden Sie das betroffene Gebiet.", fr["text"])
+        self.assertNotIn("notes", fr)
+        self.assertNotIn("tags", fr)
+        self.assertTrue(held[0]["textOnlyPublished"])
+
+    def test_a_withheld_country_without_page_text_gets_no_entry(self):
+        out, held = self._tripping_text(content=self.TRIP)  # no Reiseinfos heading: de_text gives nothing
+        self.assertNotIn("FR", out)
+        self.assertNotIn("textOnlyPublished", held[0])
+
+    def test_a_withheld_country_with_a_carried_entry_keeps_the_carry_not_a_text_only_entry(self):
+        prev = {"stance": 3, "label": "x", "updated": "2026-11-12"}
+        out, held = self._tripping_text({"FR": prev})
+        self.assertEqual({k: v for k, v in out["FR"].items() if k != "text"}, prev)
+        self.assertNotIn("textOnlyPublished", held[0])
+
+    def test_a_carried_entry_shows_this_weeks_page_text_never_last_weeks(self):
+        prev = {"stance": 3, "label": "x", "updated": "2026-11-12", "text": ["Old paragraph."]}
+        out, _ = self._tripping_text({"FR": prev})
+        self.assertIn("Meiden Sie das betroffene Gebiet.", out["FR"]["text"])
+        self.assertNotIn("Old paragraph.", out["FR"]["text"])
+        out, _ = self._tripping_text({"FR": prev}, content=self.TRIP)  # page gives no text: none, not the old one
+        self.assertNotIn("text", out["FR"])
+
+    def test_an_expired_stance_1_carry_is_not_softened_to_a_text_only_entry(self):
+        out, held = self._tripping_text({"FR": {"stance": 1, "label": "x", "updated": "2026-01-01"}})
+        self.assertNotIn("FR", out)
+        self.assertTrue(held[0]["carryExpired"])
+
+    def test_the_sidecar_still_lists_the_sentence_of_a_text_only_country(self):
+        _, held = self._tripping_text()
+        self.assertEqual(held[0]["sentence"], "Meiden Sie das betroffene Gebiet.")
+        self.assertEqual(held[0]["code"], "FR")
+
     def test_a_stance_1_carry_older_than_35_days_is_dropped_and_listed_not_failed(self):
         import io
         from contextlib import redirect_stderr
@@ -1122,6 +1174,60 @@ class UsUkNotesTest(unittest.TestCase):
         self.assertEqual(e["updated"], "2026-10-05")
         self.assertIn("Gaza", e["label"])
         self.assertIn("West Bank", e["label"])
+
+    def test_disagreeing_merge_joins_each_areas_text_under_its_heading_in_label_order(self):
+        def row(stance, label, text):
+            return {"stance": stance, "label": label, "updated": "2026-10-01", "url": "u", "text": text}
+        found = [("West Bank", row(2, "Level 3: Reconsider Travel", ["Be careful.", "\u2022 Item"])),
+                 ("Gaza", row(3, "Level 4: Do Not Travel", ["Do not go."]))]
+        e = b.merge_us(found)
+        self.assertTrue(e["label"].startswith("Gaza:"))
+        self.assertEqual(e["text"], ["# Gaza", "Do not go.", "# West Bank", "Be careful.", "\u2022 Item"])
+
+    def test_agreeing_merge_keeps_the_best_entrys_text_without_headings(self):
+        def row(text):
+            return {"stance": 3, "label": "Level 4: Do Not Travel", "updated": "2026-10-01", "url": "u", "text": text}
+        e = b.merge_us([("a", row(["First."])), ("b", row(["Second."]))])
+        self.assertEqual(e["text"], ["First."])
+
+    def test_disagreeing_merge_keeps_the_first_area_that_fits_when_both_together_pass_the_cap(self):
+        def row(stance, label):
+            return {"stance": stance, "label": label, "updated": "2026-10-01", "url": "u",
+                    "text": ["x" * (b.MAX_TEXT_CHARS - 10)]}
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            e = b.merge_us([("Gaza", row(3, "Level 4")), ("West Bank", row(2, "Level 3"))])
+        self.assertEqual(e["text"][0], "# Gaza")
+        self.assertNotIn("# West Bank", e["text"])
+        self.assertIn("West Bank: text left out", err.getvalue())
+
+    def test_disagreeing_merge_with_text_for_only_the_lower_area_keeps_it_under_its_heading(self):
+        gaza = {"stance": 3, "label": "Level 4", "updated": "2026-10-01", "url": "u"}
+        wb = {"stance": 2, "label": "Level 3", "updated": "2026-10-01", "url": "u", "text": ["Be careful."]}
+        e = b.merge_us([("Gaza", gaza), ("West Bank", wb)])
+        self.assertEqual(e["text"], ["# West Bank", "Be careful."])
+
+    def test_disagreeing_merge_with_text_for_only_the_top_area_puts_it_under_its_heading(self):
+        gaza = {"stance": 3, "label": "Level 4", "updated": "2026-10-01", "url": "u", "text": ["Do not go."]}
+        wb = {"stance": 2, "label": "Level 3", "updated": "2026-10-01", "url": "u"}
+        e = b.merge_us([("Gaza", gaza), ("West Bank", wb)])
+        self.assertEqual(e["text"], ["# Gaza", "Do not go."])
+
+    def test_a_us_bold_run_ended_by_a_break_is_a_heading_and_plain_bold_is_not(self):
+        html_in = ("Do not travel<p>to <b>Russia</b> now.</p>"
+                   "<p><span class='x'><b>Leave immediately<br>\n </b></span>The embassy is reduced.</p>"
+                   "<p><span class='x'><b>Second title</b><br>\n Body text.</p>"
+                   "<p><b>Bold sentence.</b><br>Next.</p><p>A <b>bold</b> word.</p>")
+        lines = b.us_text(html_in)
+        self.assertIn("# Leave immediately", lines)
+        self.assertIn("# Second title", lines)
+        self.assertNotIn("# Bold sentence.", lines)
+        self.assertFalse(any(l.startswith("# ") and "bold" in l for l in lines))
+
+    def test_script_the_fonts_lack_is_dropped_and_its_romanisation_kept(self):
+        lines = b.text_lines([("p", "If you hold a Chinese identity card (\u8eab\u4efd\u8bc1 shenfenzheng), or a book (\u6237\u53e3\u672c hukouben)."),
+                              ("p", "\u53f0\u80de\u8bc1")])
+        self.assertEqual(lines, ["If you hold a Chinese identity card (shenfenzheng), or a book (hukouben)."])
 
     def test_agreeing_merge_keeps_its_stance(self):
         row = {"stance": 3, "label": "Level 4: Do Not Travel", "updated": "2026-10-01",
@@ -2089,7 +2195,7 @@ class DeReasonReviewTest(unittest.TestCase):
         self.assertEqual(log, [{"code": "AF", "shown": True, "why": "", "text": self.PARA}])
 
     def test_a_refused_reason_is_not_shown_is_logged_whole_and_never_withholds_the_entry(self):
-        html_text = "<p>Vor Reisen nach X wird gewarnt.</p><h3>Aktuelles</h3><p>Es kommt zu Kämpfen. Die Lage ist ruhig.</p>"
+        html_text = "<p>Vor Reisen nach X wird gewarnt.</p><h3>Aktuelles</h3><p>Es kommt zu Kämpfen. Die Lage ist ruhig.</p><h2>Reiseinfos</h2>"
         with contextlib.redirect_stderr(io.StringIO()) as err:
             out, held, log = self.run_de(html_text)
         self.assertEqual(out["AF"]["stance"], 3)
@@ -2146,6 +2252,95 @@ class DeReasonReviewTest(unittest.TestCase):
             b.build = real_build
         self.assertIn(f"reason-skipped DE AF <reassurance cue 'ruhig'> {text}\n", err.getvalue())
         self.assertIn("reason paragraphs: shown 1, skipped 1", out.getvalue())
+
+
+class FullTextTest(unittest.TestCase):
+    """`text`: the source's own advisory text, whole, scoped per source (docs/PLAN.md section 9)."""
+
+    DE_PAGE = ("<p>Die Sicherheitslage kann sich schnell verändern.</p><ul><li>Newsletter abonnieren.</li></ul>"
+               "<h2>Aktuelles</h2><p>Vor Reisen nach X wird gewarnt.</p>"
+               "<h2>Natur und Klima</h2><p>Erdbeben sind möglich.</p>"
+               "<h2>Reiseinfos</h2><p>Einreise mit Reisepass.</p><h2>Gesundheit</h2><p>Impfungen.</p>")
+
+    def de_row(self, content, **kw):
+        feed = {"response": {"lastModified": 1, "contentList": ["1"], "1": de("FR", **kw)}}
+        return b.parse_de(feed, VALID, {"1": page(content)})["FR"]
+
+    def test_de_text_is_everything_before_the_reiseinfos_heading_whole_sections_only(self):
+        t = self.de_row(self.DE_PAGE, warning=True)["text"]
+        self.assertEqual(t[0], "Die Sicherheitslage kann sich schnell verändern.")
+        self.assertIn("# Aktuelles", t)
+        self.assertEqual(t[-1], "Erdbeben sind möglich.")
+        self.assertNotIn("# Reiseinfos", t)
+        self.assertFalse(any("Impfungen" in x or "Einreise" in x for x in t))
+
+    def test_list_items_and_headings_are_marked_in_the_text(self):
+        t = self.de_row(self.DE_PAGE, warning=True)["text"]
+        self.assertIn("\u2022 Newsletter abonnieren.", t)
+        self.assertIn("# Natur und Klima", t)
+
+    def test_a_de_page_without_a_reiseinfos_heading_carries_no_text_and_keeps_its_stance(self):
+        row = self.de_row("<h2>Aktuelles</h2><p>Vor Reisen nach X wird gewarnt.</p>", warning=True)
+        self.assertNotIn("text", row)
+        self.assertEqual(row["stance"], 3)
+
+    def test_text_over_the_cap_is_left_out_with_a_warning_and_the_entry_stays(self):
+        page_html = "<h2>Aktuelles</h2><p>" + "x" * (b.MAX_TEXT_CHARS + 1) + "</p><h2>Reiseinfos</h2><p>y</p>"
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            row = self.de_row(page_html, warning=True)
+        self.assertNotIn("text", row)
+        self.assertEqual(row["stance"], 3)
+        self.assertIn("text left out", err.getvalue())
+
+    def test_text_never_changes_stance_label_or_notes(self):
+        with_text = self.de_row(self.DE_PAGE, warning=True)
+        without = {k: v for k, v in with_text.items() if k != "text"}
+        self.assertEqual(without["stance"], 3)
+        self.assertEqual(without["label"], "Reisewarnung")
+
+    def uk_page(self, body, **kw):
+        p = uk("Afghanistan", kw.get("flags", ["avoid_all_travel_to_whole_country"]))
+        p["details"]["parts"] = [{"title": "Warnings and insurance", "body": body}]
+        return p
+
+    UK_BODY = ("<p>Your travel insurance could be invalidated if you travel against advice from the Foreign, "
+               "Commonwealth &amp; Development Office (FCDO).</p><h2>FCDO advises against all travel to X</h2>"
+               "<p>This is due to unrest.</p><h3>US Security Alert</h3><p>The US Embassy warns citizens.</p>"
+               "<h2>Before you travel</h2><p>No travel can be guaranteed safe.</p><ul><li>see advice</li></ul>"
+               "<h2>Travel insurance</h2><p>Get insurance.</p><h2>About FCDO travel advice</h2><p>FCDO provides advice.</p>"
+               "<h2>Get travel advice updates</h2><p>Sign up.</p><p>Follow FCDO:</p><ul><li>X</li></ul>")
+
+    def test_uk_text_drops_the_insurance_line_and_the_boilerplate_sections_but_keeps_embedded_alerts(self):
+        t = b.uk_text(self.uk_page(self.UK_BODY))
+        self.assertEqual(t, ["# FCDO advises against all travel to X", "This is due to unrest.",
+                             "# US Security Alert", "The US Embassy warns citizens."])
+
+    def test_uk_insurance_sentence_alone_is_cut_from_a_paragraph_that_goes_on(self):
+        body = ("<p>Your travel insurance could be invalidated if you travel against advice from the Foreign, "
+                "Commonwealth &amp; Development Office (FCDO). Consular support is also severely limited.</p>")
+        self.assertEqual(b.uk_text(self.uk_page(body)), ["Consular support is also severely limited."])
+
+    def test_a_uk_page_with_only_boilerplate_has_no_text(self):
+        self.assertIsNone(b.uk_text(self.uk_page("<h2>Before you travel</h2><p>x</p><h2>Travel insurance</h2><p>y</p>")))
+
+    def test_uk_entry_carries_text_even_without_a_warning(self):
+        pages = {"afghanistan": self.uk_page("<p>This travel advice also covers the islands.</p>", flags=[])}
+        row = b.parse_uk(pages, INDEX)["AF"]
+        self.assertEqual(row["text"], ["This travel advice also covers the islands."])
+        self.assertEqual(row["stance"], 0)
+
+    def test_us_text_joins_the_headline_the_markup_breaks_and_strips_the_html(self):
+        t = b.us_text("Do not travel<p>to <b>Niger </b>for any reason.\xa0</p>\n<p>Second paragraph.</p>")
+        self.assertEqual(t, ["Do not travel to Niger for any reason.", "Second paragraph."])
+
+    def test_us_entry_carries_text(self):
+        row = b.parse_us([us("Afghanistan Travel Advisory - Level 4: Do Not Travel")], INDEX)["AF"]
+        self.assertEqual(row["text"][0], "Exercise increased caution due to terrorism and unrest.")
+
+    def test_an_empty_us_summary_has_no_text(self):
+        self.assertIsNone(b.us_text(""))
+        self.assertIsNone(b.us_text(None))
 
 
 if __name__ == "__main__":

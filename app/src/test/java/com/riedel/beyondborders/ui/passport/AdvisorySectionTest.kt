@@ -2,6 +2,7 @@ package com.riedel.beyondborders.ui.passport
 
 import com.riedel.beyondborders.R
 import com.riedel.beyondborders.data.advisory.AdvisoryEntry
+import com.riedel.beyondborders.data.advisory.agreementOf
 import com.riedel.beyondborders.data.advisory.Agreement
 import java.util.Locale
 import org.junit.Assert.assertFalse
@@ -166,6 +167,19 @@ class AdvisorySectionTest {
     }
 
     @Test
+    fun `a text-only entry reads See text on the chip and the pill whatever its stance or notes`() {
+        val e = AdvisoryEntry(0, "German page text only", "2026-01-01", "https://www.auswaertiges-amt.de/x", labelKey = "de_text_only", text = listOf("A"), textOnly = true)
+        assertEquals(R.string.advisory_chip_level_text_only, advisoryChipLabelRes(0, hasNotes = false, textOnly = true))
+        assertEquals(R.string.advisory_chip_level_text_only, advisoryChipLabelRes(0, hasNotes = true, textOnly = true))
+        assertEquals(R.string.advisory_chip_level_text_only, advisoryEntryLabelRes(e))
+        assertEquals(R.string.advisory_chip_level_text_only, advisoryEntryLabelRes(e.copy(labelKey = null)))
+        assertEquals(R.string.advisory_chip_level_text_only, advisoryLabelRes("de_text_only"))
+        assertEquals(AdvisoryTone.NEUTRAL, advisoryTone(e.stance))
+        assertNotEquals(R.string.advisory_chip_level_0, advisoryChipLabelRes(e.stance, textOnly = true))
+        assertNull(advisoryHeadline(agreementOf(mapOf("DE" to e))))
+    }
+
+    @Test
     fun `each stance has its own short chip label and an unknown one points at the details`() {
         val ids = (0..3).map { advisoryChipLabelRes(it) }
         assertEquals(4, ids.toSet().size)
@@ -232,4 +246,122 @@ class AdvisorySectionTest {
         assertFalse(showsGermanOriginalTag("UK", "ru"))
         assertFalse(showsGermanOriginalTag("UK", "de"))
     }
+    // --- full text preview ----------------------------------------------------------
+
+    private val boiler = "Die Sicherheitslage in Ihrem Reiseland kann sich schnell verändern. Abonnieren Sie den Newsletter."
+
+    @Test
+    fun `the German newsletter notice before the first heading is skipped`() {
+        val text = listOf(boiler, "# Aktuelles", "Von Reisen nach Niger wird abgeraten.")
+        assertEquals("Von Reisen nach Niger wird abgeraten.", advisoryPreview("DE", text))
+    }
+
+    @Test
+    fun `a text with no heading is not skipped for any source but German keeps its whole text`() {
+        assertEquals("FCDO advises against all travel.", advisoryPreview("UK", listOf("FCDO advises against all travel.")))
+        assertEquals(boiler, advisoryPreview("DE", listOf(boiler)))
+    }
+
+    @Test
+    fun `consecutive headings are skipped and a list item counts as the first line, the next lines follow`() {
+        val text = listOf("# Sicherheit", "# Terrorismus", "• Beachten Sie die Hinweise.", "Weiter.")
+        assertEquals("• Beachten Sie die Hinweise.\nWeiter.", advisoryPreview("DE", text))
+    }
+
+    @Test
+    fun `a long paragraph is cut at a sentence end and ends in an ellipsis`() {
+        val first = "A".repeat(150) + "."
+        val second = " " + "B".repeat(200) + "."
+        val third = " " + "C".repeat(100) + "."
+        val p = advisoryPreview("US", listOf(first + second + third))!!
+        assertEquals(first + second + "\u2026", p)
+        assertTrue(p.length <= ADVISORY_PREVIEW_CHARS + 1)
+    }
+
+    @Test
+    fun `a sentence longer than the limit is cut at a word and still ends in an ellipsis`() {
+        val p = advisoryPreview("US", listOf("word ".repeat(100)))!!
+        assertTrue(p.endsWith("word\u2026"))
+        assertTrue(p.length <= ADVISORY_PREVIEW_CHARS + 1)
+    }
+
+    @Test
+    fun `a short text is shown whole without an ellipsis, one paragraph per line`() {
+        assertEquals("Exercise normal precautions.\nSecond paragraph.", advisoryPreview("US", listOf("Exercise normal precautions.", "Second paragraph.")))
+    }
+
+    @Test
+    fun `a title the next line repeats is skipped`() {
+        val text = listOf("FCDO advises against all travel to Russia", "FCDO advises against all travel to Russia due to the risks.")
+        assertEquals("FCDO advises against all travel to Russia due to the risks.", advisoryPreview("UK", text))
+    }
+
+    @Test
+    fun `a period after an abbreviation is not a sentence end`() {
+        val p = advisoryPreview("US", listOf("Leave now. " + "word ".repeat(30) + "All U.S. citizens should " + "word ".repeat(60)))!!
+        assertTrue(!p.endsWith("U.S.\u2026"))
+    }
+
+    @Test
+    fun `a dotted token followed by a capital is a sentence end`() {
+        val p = advisoryPreview("US", listOf("Intro. " + "word ".repeat(30) + "Stay safe in the U.S. " + "Next sentence " + "word ".repeat(60)))!!
+        assertTrue(p.endsWith("U.S.\u2026"))
+    }
+
+    @Test
+    fun `a heading after the lead is a plain line of the preview`() {
+        assertEquals("One.\nNext\nNever reached.", advisoryPreview("US", listOf("One.", "# Next", "Never reached.")))
+    }
+
+    @Test
+    fun `the German newsletter notice before the first heading is not part of the body`() {
+        val lines = advisoryBody("DE", listOf("Newsletter notice.", "# Sicherheit", "Text.")).map { it.text }
+        assertEquals(listOf("Sicherheit", "Text."), lines)
+        assertEquals(listOf("Newsletter notice.", "Text."), advisoryBody("US", listOf("Newsletter notice.", "Text.")).map { it.text })
+    }
+
+    @Test
+    fun `a lead-in ending in a colon is joined with the list that follows it and the lines after`() {
+        val text = listOf("FCDO advises against all travel to:", "• Agadez", "• Diffa", "# Other", "Never reached.")
+        assertEquals("FCDO advises against all travel to:\n• Agadez\n• Diffa\nOther\nNever reached.", advisoryPreview("UK", text))
+    }
+
+    @Test
+    fun `a long list after a lead-in is cut at a line end`() {
+        val items = (1..40).map { "• Region number $it of the country" }
+        val p = advisoryPreview("UK", listOf("Advises against travel to:") + items)!!
+        assertTrue(p.endsWith("\u2026"))
+        assertTrue(p.length <= ADVISORY_PREVIEW_CHARS + 1)
+        assertFalse(p.dropLast(1).endsWith(" "))
+    }
+
+    @Test
+    fun `no text gives no preview so the row falls back to notes`() {
+        assertNull(advisoryPreview("US", emptyList()))
+        assertNull(advisoryPreview("DE", listOf("# Only", "# Headings")))
+    }
+
+    @Test
+    fun `line markers are removed and kinds are told apart`() {
+        val l = advisoryLines(listOf("# Head", "• item", "plain", "# "))
+        assertEquals(
+            listOf(AdvisoryLineKind.HEADING to "Head", AdvisoryLineKind.ITEM to "item", AdvisoryLineKind.PARAGRAPH to "plain"),
+            l.map { it.kind to it.text },
+        )
+    }
+    @Test
+    fun `a text that fits whole in the preview has nothing to expand`() {
+        val text = listOf("One.", "\u2022 Two.")
+        assertEquals(false, advisoryCanExpand("US", text, advisoryPreview("US", text)!!))
+        val long = listOf("Lead.", "word ".repeat(200))
+        assertEquals(true, advisoryCanExpand("US", long, advisoryPreview("US", long)!!))
+    }
+
+    @Test
+    fun `a text-only source counts for details but not for the agreement`() {
+        assertEquals(true, advisoryHasDetails(Agreement(against = 0, withData = 0, textOnly = 1)))
+        assertNull(advisoryHeadline(Agreement(against = 0, withData = 0, textOnly = 1)))
+        assertEquals(listOf<Any>(2, 2), advisoryHeadline(Agreement(2, 2, 1))!!.second.toList())
+    }
+
 }
