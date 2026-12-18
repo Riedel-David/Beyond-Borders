@@ -289,6 +289,12 @@ class AdvisorySectionTest {
     }
 
     @Test
+    fun `a dotted token followed by a capital is a sentence end`() {
+        val p = advisoryPreview("US", listOf("Intro. " + "word ".repeat(30) + "Stay safe in the U.S. " + "Next sentence " + "word ".repeat(60)))!!
+        assertTrue(p.endsWith("U.S.\u2026"))
+    }
+
+    @Test
     fun `the preview stops at the next heading`() {
         assertEquals("One.\nTwo.", advisoryPreview("US", listOf("One.", "Two.", "# Next", "Never reached.")))
     }

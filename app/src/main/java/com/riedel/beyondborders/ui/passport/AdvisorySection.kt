@@ -559,15 +559,22 @@ internal fun advisoryPreview(sourceKey: String, text: List<String>, maxChars: In
     return cutAtSentence(out.toString(), maxChars)
 }
 
-/** True when the period at [dot] closes an abbreviation ("U.S.", "St.", a single initial), not a sentence. */
+/**
+ * True when the period at [dot] closes an abbreviation, not a sentence: a listed one ("St.", "Dr."), or a dotted
+ * token ("U.S.") or single initial that a lower-case word or a digit follows ("U.S. citizens"). "...the U.S. The"
+ * is a sentence end; so is a dotted token at the very end of the window, where nothing follows to tell.
+ */
 private fun endsAbbreviation(s: String, dot: Int): Boolean {
     if (s[dot] != '.') return false
-    val start = s.lastIndexOf(' ', dot).let { maxOf(it, s.lastIndexOf('\n', dot)) } + 1
+    val start = maxOf(s.lastIndexOf(' ', dot), s.lastIndexOf('\n', dot)) + 1
     val token = s.substring(start, dot)
-    return token.length == 1 && token[0].isLetter() || '.' in token || token in ABBREVIATIONS
+    if (token in ABBREVIATIONS) return true
+    if (!(token.length == 1 && token[0].isLetter() || '.' in token)) return false
+    val next = s.substring(dot + 1).firstOrNull { !it.isWhitespace() } ?: return false
+    return next.isLowerCase() || next.isDigit()
 }
 
-private val ABBREVIATIONS = setOf("Dr", "Mr", "Mrs", "Ms", "St", "Mt", "No", "vs", "etc", "bzw", "ca", "Nr", "z.B", "d.h")
+private val ABBREVIATIONS = setOf("Dr", "Mr", "Mrs", "Ms", "St", "Mt", "No", "vs", "etc", "bzw", "ca", "Nr")
 
 private fun cutAtSentence(s: String, maxChars: Int): String {
     if (s.length <= maxChars) return s

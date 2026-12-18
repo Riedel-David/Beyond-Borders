@@ -1138,15 +1138,28 @@ class UsUkNotesTest(unittest.TestCase):
         e = b.merge_us([("a", row(["First."])), ("b", row(["Second."]))])
         self.assertEqual(e["text"], ["First."])
 
-    def test_disagreeing_merge_leaves_the_joined_text_out_over_the_cap(self):
+    def test_disagreeing_merge_keeps_the_first_area_that_fits_when_both_together_pass_the_cap(self):
         def row(stance, label):
             return {"stance": stance, "label": label, "updated": "2026-10-01", "url": "u",
                     "text": ["x" * (b.MAX_TEXT_CHARS - 10)]}
         err = io.StringIO()
         with contextlib.redirect_stderr(err):
             e = b.merge_us([("Gaza", row(3, "Level 4")), ("West Bank", row(2, "Level 3"))])
-        self.assertNotIn("text", e)
-        self.assertIn("text left out", err.getvalue())
+        self.assertEqual(e["text"][0], "# Gaza")
+        self.assertNotIn("# West Bank", e["text"])
+        self.assertIn("West Bank: text left out", err.getvalue())
+
+    def test_disagreeing_merge_with_text_for_only_the_lower_area_keeps_it_under_its_heading(self):
+        gaza = {"stance": 3, "label": "Level 4", "updated": "2026-10-01", "url": "u"}
+        wb = {"stance": 2, "label": "Level 3", "updated": "2026-10-01", "url": "u", "text": ["Be careful."]}
+        e = b.merge_us([("Gaza", gaza), ("West Bank", wb)])
+        self.assertEqual(e["text"], ["# West Bank", "Be careful."])
+
+    def test_disagreeing_merge_with_text_for_only_the_top_area_puts_it_under_its_heading(self):
+        gaza = {"stance": 3, "label": "Level 4", "updated": "2026-10-01", "url": "u", "text": ["Do not go."]}
+        wb = {"stance": 2, "label": "Level 3", "updated": "2026-10-01", "url": "u"}
+        e = b.merge_us([("Gaza", gaza), ("West Bank", wb)])
+        self.assertEqual(e["text"], ["# Gaza", "Do not go."])
 
     def test_agreeing_merge_keeps_its_stance(self):
         row = {"stance": 3, "label": "Level 4: Do Not Travel", "updated": "2026-10-01",

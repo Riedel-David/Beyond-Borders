@@ -656,19 +656,29 @@ def merge_us(found: list) -> dict:
     and the stance is capped at 2 (parts of the country): one part's warning must not count the
     whole country as advised against. The label then names every area, so the text does too: each area's
     text follows its own heading, in the label's order, instead of one area's page standing under a label
-    that names two. Over MAX_TEXT_CHARS together the text is left out, as for a single entry."""
+    that names two. Areas are added in that order while they fit under MAX_TEXT_CHARS."""
     best = max(found, key=lambda f: f[1]["stance"])  # max keeps the first of equals
     entry = dict(best[1])
     if len({f[1]["label"] for f in found}) > 1:
         ordered = sorted(found, key=lambda f: -f[1]["stance"])
         entry["label"] = "; ".join(f"{n}: {e['label']}" for n, e in ordered)
         entry["stance"] = min(entry["stance"], 2)
-        texts = [(n, e["text"]) for n, e in ordered if e.get("text")]
-        if len(texts) > 1:
-            entry.pop("text", None)
-            joined = capped_text([x for n, t in texts for x in [f"# {n}", *t]], "US " + "; ".join(n for n, _ in texts))
-            if joined:
-                entry["text"] = joined
+        # Every area that has text, even a single one: its heading says which area the page is about. Areas go
+        # in while they fit; one that would push the whole over the cap is left out (said), the rest stay.
+        entry.pop("text", None)
+        lines, size = [], 0
+        for n, e in ordered:
+            t = e.get("text")
+            if not t:
+                continue
+            section = [f"# {n}", *t]
+            if size + sum(len(x) for x in section) > MAX_TEXT_CHARS:
+                warn(f"US {n}: text left out, the merged text would pass the {MAX_TEXT_CHARS} limit")
+                continue
+            lines += section
+            size += sum(len(x) for x in section)
+        if lines:
+            entry["text"] = lines
     entry["updated"] = max(f[1]["updated"] for f in found)
     return entry
 
