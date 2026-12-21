@@ -11,7 +11,7 @@ class RankTest {
 
     @Test
     fun `nobody visited is a Newcomer five away from Wanderer`() {
-        assertEquals(RankInfo(rank(R.string.rank_newcomer), rank(R.string.rank_wanderer), 5), rankFor(0))
+        assertEquals(RankInfo(rank(R.string.rank_newcomer), rank(R.string.rank_wanderer), 5, 0f), rankFor(0))
     }
 
     @Test
@@ -26,8 +26,31 @@ class RankTest {
 
     @Test
     fun `one below a threshold stays on the lower rank with one to go`() {
-        assertEquals(RankInfo(rank(R.string.rank_newcomer), rank(R.string.rank_wanderer), 1), rankFor(4))
-        assertEquals(RankInfo(rank(R.string.rank_world_traveller), rank(R.string.rank_legend), 1), rankFor(149))
+        assertEquals(RankInfo(rank(R.string.rank_newcomer), rank(R.string.rank_wanderer), 1, 0.8f), rankFor(4))
+        assertEquals(RankInfo(rank(R.string.rank_world_traveller), rank(R.string.rank_legend), 1, 0.98f), rankFor(149))
+    }
+
+    @Test
+    fun `fraction is zero on the first rank with nothing visited`() {
+        assertEquals(0f, rankFor(0).fraction, 0f)
+    }
+
+    @Test
+    fun `fraction is the share of the way between the current and next threshold`() {
+        assertEquals(0.5f, rankFor(10).fraction, 1e-6f) // Wanderer 5 -> Explorer 15
+        assertEquals(0.5f, rankFor(45).fraction, 1e-6f) // Adventurer 30 -> Globetrotter 60
+    }
+
+    @Test
+    fun `fraction restarts at zero exactly on a threshold`() {
+        assertEquals(0f, rankFor(15).fraction, 0f)
+        assertEquals(0f, rankFor(100).fraction, 0f)
+    }
+
+    @Test
+    fun `fraction is full at the top rank`() {
+        assertEquals(1f, rankFor(150).fraction, 0f)
+        assertEquals(1f, rankFor(200).fraction, 0f)
     }
 
     @Test

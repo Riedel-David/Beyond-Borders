@@ -18,6 +18,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Verified
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.runtime.Composable
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -169,20 +173,25 @@ internal fun StatsHero(
             color = onContainer,
             modifier = Modifier.padding(top = 8.dp),
         )
-        Text(
-            rankTitle,
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.SemiBold,
-            color = onContainer,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = 12.dp),
-        )
+        Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(
+                rankTitle,
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = onContainer,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            // Decorative: the merged description above already says the rank.
+            Icon(Icons.Filled.Verified, contentDescription = null, tint = progress, modifier = Modifier.size(22.dp))
+        }
         Text(
             rankProgress,
             style = MaterialTheme.typography.bodyMedium,
             color = onContainer,
             textAlign = TextAlign.Center,
         )
+        RankBar(animatedFraction(rank.fraction, t.value), track, progress, Modifier.padding(top = 4.dp))
         Text(
             badgesLine,
             style = MaterialTheme.typography.bodyMedium,
@@ -190,6 +199,14 @@ internal fun StatsHero(
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = 16.dp),
         )
+    }
+}
+
+/** Thin rounded bar, about 60% of the card and never wider than it; decorative (the hero's merged description covers the rank). */
+@Composable
+private fun RankBar(fraction: Float, track: Color, fill: Color, modifier: Modifier = Modifier) {
+    Box(modifier.fillMaxWidth(0.6f).height(6.dp).clip(RoundedCornerShape(3.dp)).background(track)) {
+        Box(Modifier.fillMaxHeight().fillMaxWidth(fraction.coerceIn(0f, 1f)).background(fill))
     }
 }
 
