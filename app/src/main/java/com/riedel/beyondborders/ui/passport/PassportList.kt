@@ -395,7 +395,7 @@ internal fun StatsCard(
             // the card stays short for someone who only ever taps "Been".
             FlowRow(
                 modifier = Modifier.padding(top = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 StatChip(pluralStringResource(R.plurals.passport_card_continents, stats.continents.size, stats.continentsTouched, stats.continents.size), icon = Icons.Filled.Public)
@@ -454,9 +454,9 @@ private fun StatChip(text: String, modifier: Modifier = Modifier, icon: ImageVec
         modifier
             .clip(RoundedCornerShape(50))
             .background(fill)
-            .padding(horizontal = 10.dp, vertical = 4.dp),
+            .padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         // Decorative: the text beside it says the same thing.
         if (icon != null) Icon(icon, contentDescription = null, tint = if (accent) ink else scheme.primary, modifier = Modifier.size(16.dp))
