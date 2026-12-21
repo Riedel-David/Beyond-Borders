@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -225,7 +227,7 @@ internal fun SectionHeader(text: String, collapsed: Boolean, onClick: () -> Unit
     }
 }
 
-private const val NAME_MIN_DP = 120
+private const val NAME_MIN_DP = 96
 
 @Composable
 internal fun PlaceListRow(row: PlaceRow, onSet: (PlaceStatus) -> Unit, modifier: Modifier = Modifier) {
@@ -338,6 +340,7 @@ internal fun EmptyPlacesState(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun StatsCard(
     stats: TravelStats,
@@ -363,59 +366,47 @@ internal fun StatsCard(
         ),
     ) {
         Column(Modifier.padding(16.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.weight(1f)) {
-                    Text(
-                        // been, not visited: a place you have lived in is a place you
-                        // have been, so promoting one must never shrink this number.
-                        "${stats.been}",
-                        style = MaterialTheme.typography.displaySmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                    Text(
-                        "  " + pluralStringResource(R.plurals.passport_card_total, stats.total, stats.total, stats.percent),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(bottom = 6.dp),
-                    )
-                }
-            }
-            Text(
-                buildString {
-                    append(pluralStringResource(R.plurals.passport_card_continents, stats.continents.size, stats.continentsTouched, stats.continents.size))
-                    // Each clause appears only when it has something to say, so the
-                    // line stays short for someone who only ever taps "Been".
-                    if (stats.lived > 0) append(" · ").append(stringResource(R.string.passport_card_lived, stats.lived))
-                    if (stats.wishlist > 0) append(" · ").append(stringResource(R.string.passport_card_wishlist, stats.wishlist))
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            // Two lines that only appear once they have something worth saying:
-            // the nudge needs a continent partway done, the join needs a wishlist.
-            if (stats.coverageText != null) {
+            Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.fillMaxWidth()) {
                 Text(
-                    stats.coverageText.asString(),
-                    style = MaterialTheme.typography.bodySmall,
+                    // been, not visited: a place you have lived in is a place you
+                    // have been, so promoting one must never shrink this number.
+                    "${stats.been}",
+                    style = MaterialTheme.typography.displaySmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                Text(
+                    "  " + pluralStringResource(R.plurals.passport_card_total, stats.total, stats.total),
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 4.dp),
+                    modifier = Modifier.weight(1f, fill = false).padding(bottom = 6.dp),
+                )
+                StatChip(
+                    stringResource(R.string.passport_card_percent, stats.percent),
+                    Modifier.padding(start = 8.dp, bottom = 8.dp),
                 )
             }
-            if (stats.nudgeText != null) {
-                Text(
-                    stats.nudgeText.asString(),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(top = 4.dp),
-                )
+            // One wrapping row of facts, each present only when it has something to say, so
+            // the card stays short for someone who only ever taps "Been".
+            FlowRow(
+                modifier = Modifier.padding(top = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                StatChip(pluralStringResource(R.plurals.passport_card_continents, stats.continents.size, stats.continentsTouched, stats.continents.size))
+                if (stats.lived > 0) StatChip(stringResource(R.string.passport_card_lived, stats.lived))
+                if (stats.wishlist > 0) StatChip(stringResource(R.string.passport_card_wishlist, stats.wishlist))
+                if (stats.coverageText != null) StatChip(stats.coverageText.asString())
             }
-            if (wishlistEasyText != null) {
+            // One highlighted line at most; the nudge (a continent partway done) wins over the
+            // wishlist join.
+            val hint = stats.nudgeText ?: wishlistEasyText
+            if (hint != null) {
                 Text(
-                    wishlistEasyText.asString(),
+                    hint.asString(),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(top = 4.dp),
+                    modifier = Modifier.padding(top = 8.dp),
                 )
             }
             // A labelled way in to the Statistics screen, so the card does not read as
@@ -446,4 +437,17 @@ internal fun StatsCard(
             }
         }
     }
+}
+
+@Composable
+private fun StatChip(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text,
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSecondaryContainer,
+        modifier = modifier
+            .clip(RoundedCornerShape(50))
+            .background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f))
+            .padding(horizontal = 10.dp, vertical = 4.dp),
+    )
 }

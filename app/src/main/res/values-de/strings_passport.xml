@@ -24,13 +24,14 @@
     <string name="passport_nothing_matches">Nichts gefunden.</string>
     <string name="passport_card_action">Kontinente, Regionen und Gruppen ansehen</string>
     <plurals name="passport_card_total">
-        <item quantity="one">von %1$d Ort · %2$d%%</item>
-        <item quantity="other">von %1$d Orten · %2$d%%</item>
+        <item quantity="one">von %1$d Ort</item>
+        <item quantity="other">von %1$d Orten</item>
     </plurals>
     <plurals name="passport_card_continents">
         <item quantity="one">%1$d von %2$d Kontinent</item>
         <item quantity="other">%1$d von %2$d Kontinenten</item>
     </plurals>
+    <string name="passport_card_percent">%1$d%% der Welt</string>
     <string name="passport_card_lived">%1$d gelebt</string>
     <string name="passport_card_wishlist">%1$d auf der Wunschliste</string>
 

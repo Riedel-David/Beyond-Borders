@@ -24,10 +24,10 @@
     <string name="passport_nothing_matches">Ничего не найдено.</string>
     <string name="passport_card_action">Открыть континенты, регионы и группы</string>
     <plurals name="passport_card_total">
-        <item quantity="one">из %1$d места · %2$d%%</item>
-        <item quantity="few">из %1$d мест · %2$d%%</item>
-        <item quantity="many">из %1$d мест · %2$d%%</item>
-        <item quantity="other">из %1$d места · %2$d%%</item>
+        <item quantity="one">из %1$d места</item>
+        <item quantity="few">из %1$d мест</item>
+        <item quantity="many">из %1$d мест</item>
+        <item quantity="other">из %1$d места</item>
     </plurals>
     <plurals name="passport_card_continents">
         <item quantity="one">%1$d из %2$d континента</item>
@@ -35,6 +35,7 @@
         <item quantity="many">%1$d из %2$d континентов</item>
         <item quantity="other">%1$d из %2$d континента</item>
     </plurals>
+    <string name="passport_card_percent">%1$d%% мира</string>
     <string name="passport_card_lived">Жил(а): %1$d</string>
     <string name="passport_card_wishlist">В списке желаний: %1$d</string>
 
