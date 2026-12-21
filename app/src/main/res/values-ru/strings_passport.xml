@@ -37,7 +37,7 @@
     </plurals>
     <string name="passport_card_percent">%1$d%% мира</string>
     <string name="passport_card_lived">Жил(а): %1$d</string>
-    <string name="passport_card_wishlist">В списке желаний: %1$d</string>
+    <string name="passport_card_wishlist">Желаемых: %1$d</string>
 
     <!-- Stats screen -->
     <string name="stats_title">Статистика</string>

@@ -18,7 +18,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Public
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.shape.CircleShape
@@ -27,6 +30,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -384,6 +388,7 @@ internal fun StatsCard(
                 StatChip(
                     stringResource(R.string.passport_card_percent, stats.percent),
                     Modifier.padding(start = 8.dp, bottom = 8.dp),
+                    accent = true,
                 )
             }
             // One wrapping row of facts, each present only when it has something to say, so
@@ -393,9 +398,9 @@ internal fun StatsCard(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                StatChip(pluralStringResource(R.plurals.passport_card_continents, stats.continents.size, stats.continentsTouched, stats.continents.size))
-                if (stats.lived > 0) StatChip(stringResource(R.string.passport_card_lived, stats.lived))
-                if (stats.wishlist > 0) StatChip(stringResource(R.string.passport_card_wishlist, stats.wishlist))
+                StatChip(pluralStringResource(R.plurals.passport_card_continents, stats.continents.size, stats.continentsTouched, stats.continents.size), icon = Icons.Filled.Public)
+                if (stats.lived > 0) StatChip(stringResource(R.string.passport_card_lived, stats.lived), icon = Icons.Filled.Home)
+                if (stats.wishlist > 0) StatChip(stringResource(R.string.passport_card_wishlist, stats.wishlist), icon = Icons.Filled.Bookmark)
                 if (stats.coverageText != null) StatChip(stats.coverageText.asString())
             }
             // One highlighted line at most; the nudge (a continent partway done) wins over the
@@ -440,14 +445,21 @@ internal fun StatsCard(
 }
 
 @Composable
-private fun StatChip(text: String, modifier: Modifier = Modifier) {
-    Text(
-        text,
-        style = MaterialTheme.typography.labelMedium,
-        color = MaterialTheme.colorScheme.onSecondaryContainer,
-        modifier = modifier
+private fun StatChip(text: String, modifier: Modifier = Modifier, icon: ImageVector? = null, accent: Boolean = false) {
+    val scheme = MaterialTheme.colorScheme
+    // The percent pill is blue (primary container); the facts stay neutral so it reads first.
+    val fill = if (accent) scheme.primaryContainer else scheme.secondaryContainer.copy(alpha = 0.6f)
+    val ink = if (accent) scheme.onPrimaryContainer else scheme.onSecondaryContainer
+    Row(
+        modifier
             .clip(RoundedCornerShape(50))
-            .background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f))
+            .background(fill)
             .padding(horizontal = 10.dp, vertical = 4.dp),
-    )
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        // Decorative: the text beside it says the same thing.
+        if (icon != null) Icon(icon, contentDescription = null, tint = if (accent) ink else scheme.primary, modifier = Modifier.size(16.dp))
+        Text(text, style = MaterialTheme.typography.labelMedium, color = ink)
+    }
 }

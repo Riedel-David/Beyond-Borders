@@ -107,7 +107,7 @@
         <item quantity="one">%1$d of your %2$d wishlist place needs no embassy</item>
         <item quantity="other">%1$d of your %2$d wishlist places need no embassy</item>
     </plurals>
-    <string name="places_coverage">%1$d%% of the world\'s land, %2$d%% of its people</string>
+    <string name="places_coverage">%1$d%% world land · %2$d%% population</string>
 
     <!-- Widget configuration screen -->
     <string name="widget_label_places_been">PLACES BEEN</string>
