@@ -11,9 +11,23 @@ class MedalLevelTest {
     private fun level(id: String, target: Int) = medalLevel(badge(id, target))
 
     @Test
-    fun `count badges climb from plain to the top medal`() {
-        val expected = mapOf(1 to 0, 10 to 0, 25 to 1, 50 to 1, 100 to 2, 150 to 2, 200 to 3)
+    fun `count badges climb from bronze to platinum`() {
+        val expected = mapOf(1 to 0, 10 to 1, 25 to 1, 50 to 2, 100 to 2, 150 to 3, 200 to 3)
         for ((n, l) in expected) assertEquals("count_$n", l, level("count_$n", n))
+    }
+
+    @Test
+    fun `an early collection does not all land on one metal`() {
+        val early = setOf(level("count_1", 1), level("count_10", 10), level("continents_touch_3", 3), level("lived_1", 1))
+        assertEquals(setOf(0, 1), early)
+    }
+
+    @Test
+    fun `locked progress reads progress over target and hides for single steps`() {
+        fun b(p: Int, t: Int) = Achievement("count_$t", UiText.Plain("t"), UiText.Plain("d"), p, t, AchievementGroup.COUNTS)
+        assertEquals("7/10", lockedProgress(b(7, 10)))
+        assertEquals("10/10", lockedProgress(b(14, 10)))
+        assertEquals(null, lockedProgress(b(0, 1)))
     }
 
     @Test
@@ -25,7 +39,7 @@ class MedalLevelTest {
 
     @Test
     fun `curated set tiers go few third all`() {
-        for (p in listOf("landlocked", "islands")) {
+        for (p in listOf("landlocked", "island")) {
             assertEquals(0, level("${p}_few", 3))
             assertEquals(2, level("${p}_third", 15))
             assertEquals(3, level("${p}_all", 45))

@@ -50,9 +50,11 @@ import com.riedel.beyondborders.ui.asString
 internal const val BadgeColumns = 3
 
 // Fixed dp, not measured: the emblem is a drawing, only the title under it reflows.
-private val EmblemSize = 68.dp
-private val RingStroke = 4.dp
+private val EmblemSize = 76.dp
+private val RingStroke = 5.dp
 private val GapToDisc = 3.dp
+// Room outside the rim for the glow and the sparkles, inside the emblem bounds.
+private val EdgeMargin = 4.dp
 
 /** The badges split into rows of [BadgeColumns]; the last row may be short. */
 internal fun medalRows(badges: List<Achievement>): List<List<Achievement>> = badges.chunked(BadgeColumns)
@@ -62,7 +64,7 @@ internal fun ringFraction(badge: Achievement): Float =
     (badge.progress.toFloat() / badge.target.coerceAtLeast(1)).coerceIn(0f, 1f)
 
 /**
- * How impressive an unlocked medal looks, 0 (plain) to 3 (gold rim, gradient, sparkles).
+ * The metal of a medal: 0 bronze, 1 silver, 2 gold, 3 platinum with sparkles and a star.
  * Derived from the id and target alone, because a medal is drawn without its siblings:
  * the series badges climb with their step (the id schemes are in [computeAchievements]),
  * every one-off (a named continent, a region, "giant", "wishlist") is 1. An id outside
@@ -73,9 +75,9 @@ internal fun medalLevel(badge: Achievement): Int {
     val n = badge.target
     return when {
         id.startsWith("count_") -> when {
-            n <= 10 -> 0
-            n <= 50 -> 1
-            n <= 150 -> 2
+            n <= 1 -> 0
+            n <= 25 -> 1
+            n <= 100 -> 2
             else -> 3
         }
         id.startsWith("continents_touch_") -> when {
@@ -83,7 +85,7 @@ internal fun medalLevel(badge: Achievement): Int {
             n <= 5 -> 2
             else -> 3
         }
-        id.startsWith("landlocked_") || id.startsWith("islands_") -> when (id.substringAfterLast('_')) {
+        id.startsWith("landlocked_") || id.startsWith("island_") -> when (id.substringAfterLast('_')) {
             "few" -> 0
             "third" -> 2
             "all" -> 3
@@ -100,9 +102,28 @@ private fun lighten(c: Color, f: Float) = lerp(c, Color.White, f)
 private fun darken(c: Color, f: Float) = lerp(c, Color.Black, f)
 
 // Packed hex, not android.graphics.Color: this file has host tests.
-private val GoldLight = Color(0xFFFFE08A)
-private val GoldMid = Color(0xFFD4A017)
-private val GoldDark = Color(0xFF9A6B00)
+/** Light-dark-light stops of the rim metal for [level]; the first entry is the glow colour. */
+private fun metalStops(level: Int): List<Color> = when (level) {
+    0 -> listOf(Color(0xFFE0A070), Color(0xFFB87333), Color(0xFF7A431A), Color(0xFFB87333))
+    1 -> listOf(Color(0xFFF2F4F7), Color(0xFFB4BCC6), Color(0xFF6F7884), Color(0xFFB4BCC6))
+    2 -> listOf(Color(0xFFFFE690), Color(0xFFF2B705), Color(0xFF9A6B00), Color(0xFFF2B705))
+    else -> listOf(Color(0xFFE6FBFF), Color(0xFF7FD6F5), Color(0xFF9B8CFF), Color(0xFF7FD6F5))
+}
+
+/** A five-pointed star centred on [c], [r] px to each tip. */
+private fun DrawScope.star(c: Offset, r: Float, color: Color, outline: Color) {
+    val path = Path().apply {
+        for (i in 0 until 10) {
+            val rad = if (i % 2 == 0) r else r * 0.45f
+            val a = Math.toRadians(-90.0 + i * 36.0)
+            val p = Offset(c.x + (rad * kotlin.math.cos(a)).toFloat(), c.y + (rad * kotlin.math.sin(a)).toFloat())
+            if (i == 0) moveTo(p.x, p.y) else lineTo(p.x, p.y)
+        }
+        close()
+    }
+    drawPath(path, color)
+    drawPath(path, outline, style = Stroke(r * 0.18f))
+}
 
 /** A four-pointed sparkle centred on [c], [r] px from the centre to each tip. */
 private fun DrawScope.sparkle(c: Offset, r: Float, color: Color) {
@@ -133,6 +154,10 @@ internal fun tierMark(badge: Achievement, title: String): String? {
     return mark.takeUnless { Regex("""\b$mark\b""").containsMatchIn(title) }
 }
 
+/** "7/10" for a locked medal that asks for more than one; null for a single-step badge. */
+internal fun lockedProgress(badge: Achievement): String? =
+    if (badge.target <= 1) null else "${badge.progress.coerceIn(0, badge.target)}/${badge.target}"
+
 /**
  * A medal: the group's icon in a disc, a ring around it that is the progress, the
  * target as a small tier mark and the title below. Earned discs take the group accent;
@@ -154,7 +179,7 @@ internal fun MedalBadge(achievement: Achievement, onClick: () -> Unit, modifier:
     val lockedColor = scheme.onSurface.copy(alpha = 0.38f)
     val track = scheme.outlineVariant
     val fraction = ringFraction(achievement)
-    val level = if (unlocked) medalLevel(achievement) else 0
+    val medal = medalLevel(achievement)
 
     val context = LocalContext.current
     val config = LocalConfiguration.current
@@ -177,61 +202,70 @@ internal fun MedalBadge(achievement: Achievement, onClick: () -> Unit, modifier:
         Box(Modifier.size(EmblemSize), contentAlignment = Alignment.Center) {
             Canvas(Modifier.size(EmblemSize)) {
                 val stroke = RingStroke.toPx()
-                val d = size.minDimension - stroke
+                val d = size.minDimension - EdgeMargin.toPx() * 2 - stroke
                 val topLeft = Offset((size.width - d) / 2f, (size.height - d) / 2f)
                 val arc = Size(d, d)
-                drawArc(track, -90f, 360f, false, topLeft, arc, style = Stroke(stroke))
-                if (fraction > 0f) {
-                    drawArc(accent, -90f, 360f * fraction, false, topLeft, arc, style = Stroke(stroke, cap = StrokeCap.Round))
-                }
-                if (level == 3) {
-                    // Metallic rim over the whole track: a sweep of gold light and dark.
-                    val rim = Brush.sweepGradient(
-                        listOf(GoldLight, GoldMid, GoldDark, GoldMid, GoldLight, GoldMid, GoldDark, GoldMid, GoldLight),
-                        center,
+                val metal = metalStops(medal)
+                val rimBrush = Brush.sweepGradient(metal + metal.first() , center)
+                if (unlocked && medal >= 2) {
+                    // Soft glow: a translucent radial fade of the metal behind the rim, inside the bounds.
+                    val glow = size.minDimension / 2f
+                    drawCircle(
+                        Brush.radialGradient(
+                            0.62f to Color.Transparent,
+                            0.78f to metal[1].copy(alpha = if (medal == 3) 0.55f else 0.42f),
+                            1f to Color.Transparent,
+                            center = center, radius = glow,
+                        ),
+                        radius = glow, center = center,
                     )
-                    drawArc(rim, 0f, 360f, false, topLeft, arc, style = Stroke(stroke))
-                } else if (level >= 1) {
-                    // A thin second ring just inside the progress ring, in the gap to the disc.
-                    val thin = 1.5.dp.toPx()
-                    val inset = stroke / 2f + thin
-                    val d2 = d - inset * 2f
+                }
+                if (unlocked) {
+                    drawArc(rimBrush, 0f, 360f, false, topLeft, arc, style = Stroke(stroke))
+                    // A hairline in the dark metal just inside the rim reads as a bevel.
+                    val inset = stroke / 2f + 0.5.dp.toPx()
                     drawArc(
-                        accent.copy(alpha = 0.55f), 0f, 360f, false,
-                        Offset(topLeft.x + inset, topLeft.y + inset), Size(d2, d2), style = Stroke(thin),
+                        metal[2].copy(alpha = 0.6f), 0f, 360f, false,
+                        Offset(topLeft.x + inset, topLeft.y + inset), Size(d - inset * 2, d - inset * 2),
+                        style = Stroke(1.dp.toPx()),
                     )
+                } else {
+                    // What the medal will be made of, faint, under the progress.
+                    drawArc(rimBrush, 0f, 360f, false, topLeft, arc, style = Stroke(stroke), alpha = 0.35f)
+                    drawArc(track.copy(alpha = 0.5f), -90f, 360f, false, topLeft, arc, style = Stroke(stroke))
+                    if (fraction > 0f) {
+                        drawArc(accent, -90f, 360f * fraction, false, topLeft, arc, style = Stroke(stroke, cap = StrokeCap.Round))
+                    }
                 }
-                if (level == 3) {
-                    // Sparkles sit on the ring and outside the disc, never over the glyph.
-                    val r = size.minDimension / 2f
-                    sparkle(Offset(center.x + r * 0.78f, center.y - r * 0.78f), 5.dp.toPx(), GoldLight)
-                    sparkle(Offset(center.x - r * 0.9f, center.y - r * 0.3f), 3.dp.toPx(), GoldLight)
-                    sparkle(Offset(center.x + r * 0.95f, center.y - r * 0.2f), 2.5.dp.toPx(), GoldLight)
+                if (unlocked && medal == 3) {
+                    val r = d / 2f
+                    sparkle(Offset(center.x + r * 0.72f, center.y - r * 0.72f), 4.5.dp.toPx(), metal[0])
+                    sparkle(Offset(center.x - r * 0.95f, center.y - r * 0.3f), 3.5.dp.toPx(), metal[0])
+                    sparkle(Offset(center.x + r * 1.0f, center.y + r * 0.35f), 3.dp.toPx(), metal[0])
+                    star(Offset(center.x, center.y - r), 6.dp.toPx(), metal[0], metal[2])
                 }
             }
             val discModifier = Modifier
-                .size(EmblemSize - (RingStroke + GapToDisc) * 2)
+                .size(EmblemSize - (EdgeMargin + RingStroke + GapToDisc) * 2)
             Box(
                 // A locked disc stays a pale surface: filled with lockedColor it would swallow
                 // the glyph tinted the same colour.
                 if (!unlocked) {
                     discModifier.background(scheme.surfaceContainerHighest, CircleShape)
-                } else if (level >= 2) {
-                    discModifier.background(
-                        Brush.verticalGradient(listOf(lighten(accent, 0.18f), darken(accent, 0.12f))), CircleShape,
-                    )
                 } else {
-                    discModifier.background(accent, CircleShape)
+                    discModifier.background(
+                        Brush.verticalGradient(listOf(lighten(accent, 0.14f), darken(accent, 0.14f))), CircleShape,
+                    )
                 },
                 contentAlignment = Alignment.Center,
             ) {
-                if (level >= 2) {
+                if (unlocked) {
                     // Highlight arc hugging the top-left edge of the disc; it is on the rim, clear of the glyph.
                     Canvas(Modifier.fillMaxSize()) {
                         val w = 2.dp.toPx()
                         val inset = w * 1.5f
                         drawArc(
-                            Color.White.copy(alpha = 0.55f), 200f, 70f, false,
+                            Color.White.copy(alpha = 0.6f), 195f, 75f, false,
                             Offset(inset, inset), Size(size.width - inset * 2, size.height - inset * 2),
                             style = Stroke(w, cap = StrokeCap.Round),
                         )
@@ -244,7 +278,7 @@ internal fun MedalBadge(achievement: Achievement, onClick: () -> Unit, modifier:
                     modifier = Modifier.size(28.dp),
                 )
             }
-            tierMark(achievement, title)?.let { mark ->
+            (if (unlocked) tierMark(achievement, title) else lockedProgress(achievement))?.let { mark ->
                 Text(
                     mark,
                     style = MaterialTheme.typography.labelSmall,
@@ -253,7 +287,7 @@ internal fun MedalBadge(achievement: Achievement, onClick: () -> Unit, modifier:
                     maxLines = 1,
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
-                        .offset(x = 4.dp, y = 2.dp)
+                        .offset(x = 2.dp, y = 2.dp)
                         .background(tierFill, RoundedCornerShape(50))
                         .border(1.dp, accent, RoundedCornerShape(50))
                         .padding(horizontal = 6.dp, vertical = 1.dp),
