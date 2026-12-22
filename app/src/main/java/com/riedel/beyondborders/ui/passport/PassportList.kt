@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -16,7 +18,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Public
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.shape.CircleShape
@@ -25,6 +30,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -225,7 +231,7 @@ internal fun SectionHeader(text: String, collapsed: Boolean, onClick: () -> Unit
     }
 }
 
-private const val NAME_MIN_DP = 120
+private const val NAME_MIN_DP = 96
 
 @Composable
 internal fun PlaceListRow(row: PlaceRow, onSet: (PlaceStatus) -> Unit, modifier: Modifier = Modifier) {
@@ -338,6 +344,7 @@ internal fun EmptyPlacesState(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun StatsCard(
     stats: TravelStats,
@@ -363,59 +370,47 @@ internal fun StatsCard(
         ),
     ) {
         Column(Modifier.padding(16.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.weight(1f)) {
-                    Text(
-                        // been, not visited: a place you have lived in is a place you
-                        // have been, so promoting one must never shrink this number.
-                        "${stats.been}",
-                        style = MaterialTheme.typography.displaySmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                    Text(
-                        "  " + pluralStringResource(R.plurals.passport_card_total, stats.total, stats.total, stats.percent),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(bottom = 6.dp),
-                    )
-                }
-            }
-            Text(
-                buildString {
-                    append(pluralStringResource(R.plurals.passport_card_continents, stats.continents.size, stats.continentsTouched, stats.continents.size))
-                    // Each clause appears only when it has something to say, so the
-                    // line stays short for someone who only ever taps "Been".
-                    if (stats.lived > 0) append(" · ").append(stringResource(R.string.passport_card_lived, stats.lived))
-                    if (stats.wishlist > 0) append(" · ").append(stringResource(R.string.passport_card_wishlist, stats.wishlist))
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            // Two lines that only appear once they have something worth saying:
-            // the nudge needs a continent partway done, the join needs a wishlist.
-            if (stats.coverageText != null) {
+            Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.fillMaxWidth()) {
                 Text(
-                    stats.coverageText.asString(),
-                    style = MaterialTheme.typography.bodySmall,
+                    // been, not visited: a place you have lived in is a place you
+                    // have been, so promoting one must never shrink this number.
+                    "${stats.been}",
+                    style = MaterialTheme.typography.displaySmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                Text(
+                    "  " + pluralStringResource(R.plurals.passport_card_total, stats.total, stats.total),
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 4.dp),
+                    modifier = Modifier.weight(1f, fill = false).padding(bottom = 6.dp),
+                )
+                StatChip(
+                    stringResource(R.string.passport_card_percent, stats.percent),
+                    Modifier.padding(start = 8.dp, bottom = 8.dp),
+                    accent = true,
                 )
             }
-            if (stats.nudgeText != null) {
-                Text(
-                    stats.nudgeText.asString(),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(top = 4.dp),
-                )
+            // One wrapping row of facts, each present only when it has something to say, so
+            // the card stays short for someone who only ever taps "Been".
+            FlowRow(
+                modifier = Modifier.padding(top = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                StatChip(pluralStringResource(R.plurals.passport_card_continents, stats.continents.size, stats.continentsTouched, stats.continents.size), icon = Icons.Filled.Public)
+                if (stats.lived > 0) StatChip(stringResource(R.string.passport_card_lived, stats.lived), icon = Icons.Filled.Home)
+                if (stats.wishlist > 0) StatChip(stringResource(R.string.passport_card_wishlist, stats.wishlist), icon = Icons.Filled.Bookmark)
+                if (stats.coverageChipText != null) StatChip(stats.coverageChipText.asString())
             }
-            if (wishlistEasyText != null) {
+            // The nudge (a continent partway done) and the wishlist join are different facts, so
+            // a user who has both sees both.
+            for (hint in listOfNotNull(stats.nudgeText, wishlistEasyText)) {
                 Text(
-                    wishlistEasyText.asString(),
+                    hint.asString(),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(top = 4.dp),
+                    modifier = Modifier.padding(top = 8.dp),
                 )
             }
             // A labelled way in to the Statistics screen, so the card does not read as
@@ -445,5 +440,25 @@ internal fun StatsCard(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun StatChip(text: String, modifier: Modifier = Modifier, icon: ImageVector? = null, accent: Boolean = false) {
+    val scheme = MaterialTheme.colorScheme
+    // The percent pill is blue (primary container); the facts stay neutral so it reads first.
+    val fill = if (accent) scheme.primaryContainer else scheme.secondaryContainer.copy(alpha = 0.6f)
+    val ink = if (accent) scheme.onPrimaryContainer else scheme.onSecondaryContainer
+    Row(
+        modifier
+            .clip(RoundedCornerShape(50))
+            .background(fill)
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        // Decorative: the text beside it says the same thing.
+        if (icon != null) Icon(icon, contentDescription = null, tint = if (accent) ink else scheme.primary, modifier = Modifier.size(16.dp))
+        Text(text, style = MaterialTheme.typography.labelMedium, color = ink)
     }
 }

@@ -133,7 +133,7 @@ internal fun statusGroupWidth(): androidx.compose.ui.unit.Dp {
     return remember(labels, style, density) {
         val chips = labels.sumOf { label ->
             val textPx = measurer.measure(label, style, maxLines = 1, softWrap = false).size.width
-            maxOf(48f, with(density) { textPx.toDp().value + 20f }).toDouble()
+            maxOf(44f, with(density) { textPx.toDp().value + 16f }).toDouble()
         }
         (chips + 4.0 * (labels.size - 1)).toFloat().dp
     }
@@ -186,7 +186,7 @@ internal fun StatusChipGroup(
                         .clip(shape)
                         .background(fill ?: Color.Transparent)
                         .then(if (fill == null) Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape) else Modifier)
-                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(

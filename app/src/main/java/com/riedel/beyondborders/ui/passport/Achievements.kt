@@ -222,8 +222,8 @@ internal fun tierTargets(total: Int): List<Pair<String, Int>> {
 private fun slug(s: String) = s.lowercase().replace(Regex("[^a-z0-9]+"), "_").trim('_')
 
 
-/** A traveller rank. [next] and [remaining] are both null at the top rank. */
-internal data class RankInfo(val title: UiText, val next: UiText?, val remaining: Int?) {
+/** A traveller rank. [next] and [remaining] are both null at the top rank; [fraction] is the way from this rank's threshold to the next (1 at the top). */
+internal data class RankInfo(val title: UiText, val next: UiText?, val remaining: Int?, val fraction: Float = 1f) {
     /** The line under the title: how far the next rank is, or a closing word at the top. */
     val progressLine: UiText
         get() = if (next == null || remaining == null) {
@@ -245,6 +245,7 @@ internal fun rankFor(placesVisited: Int): RankInfo {
     val next = Ranks.getOrNull(index + 1)
     return RankInfo(
         UiText.Res(Ranks[index].second), next?.let { UiText.Res(it.second) }, next?.let { it.first - placesVisited },
+        next?.let { ((placesVisited - Ranks[index].first).toFloat() / (it.first - Ranks[index].first)).coerceIn(0f, 1f) } ?: 1f,
     )
 }
 
