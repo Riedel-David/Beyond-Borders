@@ -5,7 +5,7 @@
 # Check with: ./gradlew :app:dependencies --configuration debugCompileClasspath
 agp = "9.5.3"
 kotlin = "2.2.21"
-ksp = "2.3.15"
+ksp = "2.3.16"
 
 composeBom = "2026.12.00"
 activityCompose = "1.13.0"
@@ -22,7 +22,7 @@ junitVersion = "1.1.5"
 espressoCore = "3.5.1"
 # Only for host-side unit tests: android.jar ships org.json as method stubs that
 # throw, so tests that parse the bundled places.json need the real implementation.
-json = "20260814"
+json = "20261213"
 
 [libraries]
 # --- Compose ---------------------------------------------------------------
