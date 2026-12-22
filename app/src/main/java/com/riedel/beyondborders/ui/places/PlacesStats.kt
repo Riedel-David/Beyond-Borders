@@ -131,6 +131,7 @@ internal fun computeStats(
         regions = regions,
         informalRegions = computeInformalRegionStats(countedCodes, statuses),
         coverageText = worldCoverageText(counted, statuses),
+        coverageChipText = worldCoverageText(counted, statuses, short = true),
     )
 }
 
@@ -165,7 +166,7 @@ internal fun computeInformalRegionStats(
  * Callers pass the denominator-filtered places (see [computeStats]), so the share is
  * of the chosen set: with UN members only, Greenland's area is in neither side.
  */
-internal fun worldCoverageText(places: List<Place>, statuses: Map<String, PlaceStatus>): UiText? {
+internal fun worldCoverageText(places: List<Place>, statuses: Map<String, PlaceStatus>, short: Boolean = false): UiText? {
     val totalArea = places.sumOf { it.areaKm2 }
     val totalPop = places.sumOf { it.popEst }
     if (totalArea == 0L || totalPop == 0L) return null
@@ -173,7 +174,7 @@ internal fun worldCoverageText(places: List<Place>, statuses: Map<String, PlaceS
     val beenArea = been.sumOf { it.areaKm2 }
     val beenPop = been.sumOf { it.popEst }
     if (beenArea == 0L && beenPop == 0L) return null
-    return UiText.Res(R.string.places_coverage, (beenArea * 100 / totalArea).toInt(), (beenPop * 100 / totalPop).toInt())
+    return UiText.Res(if (short) R.string.places_coverage_short else R.string.places_coverage, (beenArea * 100 / totalArea).toInt(), (beenPop * 100 / totalPop).toInt())
 }
 
 /** One own passport with an expiry date set. */

@@ -134,6 +134,8 @@ data class TravelStats(
     /** "11% of the world's land area, 47% of its population" — null while
      * nothing is marked. See [worldCoverageText]. */
     val coverageText: UiText? = null,
+    /** The same figures worded for the passport stats chip; [coverageText] stays the full sentence (share footer). */
+    val coverageChipText: UiText? = null,
 ) {
     /** Places you have set foot in. The headline number, and never smaller than [visited]. */
     val been: Int = visited + lived

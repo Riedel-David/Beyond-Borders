@@ -401,7 +401,7 @@ internal fun StatsCard(
                 StatChip(pluralStringResource(R.plurals.passport_card_continents, stats.continents.size, stats.continentsTouched, stats.continents.size), icon = Icons.Filled.Public)
                 if (stats.lived > 0) StatChip(stringResource(R.string.passport_card_lived, stats.lived), icon = Icons.Filled.Home)
                 if (stats.wishlist > 0) StatChip(stringResource(R.string.passport_card_wishlist, stats.wishlist), icon = Icons.Filled.Bookmark)
-                if (stats.coverageText != null) StatChip(stats.coverageText.asString())
+                if (stats.coverageChipText != null) StatChip(stats.coverageChipText.asString())
             }
             // One highlighted line at most; the nudge (a continent partway done) wins over the
             // wishlist join.
