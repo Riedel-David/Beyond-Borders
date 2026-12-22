@@ -109,7 +109,7 @@
         <item quantity="other">Für %1$d von %2$d Orten auf deiner Wunschliste brauchst du keinen Botschaftstermin</item>
     </plurals>
     <string name="places_coverage">%1$d%% der Landfläche, %2$d%% der Bevölkerung der Welt</string>
-    <string name="places_coverage_short">%1$d%% Landfläche · %2$d%% Bevölkerung</string>
+    <string name="places_coverage_short">%1$d%% Fläche · %2$d%% Bevölkerung</string>
 
     <!-- Widget configuration screen -->
     <string name="widget_label_places_been">BESUCHT</string>

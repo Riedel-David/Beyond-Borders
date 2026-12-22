@@ -33,7 +33,7 @@
     </plurals>
     <string name="passport_card_percent">%1$d%% der Welt</string>
     <string name="passport_card_lived">%1$d gelebt</string>
-    <string name="passport_card_wishlist">%1$d auf Wunschliste</string>
+    <string name="passport_card_wishlist">%1$d gewünscht</string>
 
     <!-- Stats screen -->
     <string name="stats_title">Statistik</string>
