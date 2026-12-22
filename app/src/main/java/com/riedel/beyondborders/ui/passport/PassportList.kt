@@ -403,10 +403,9 @@ internal fun StatsCard(
                 if (stats.wishlist > 0) StatChip(stringResource(R.string.passport_card_wishlist, stats.wishlist), icon = Icons.Filled.Bookmark)
                 if (stats.coverageChipText != null) StatChip(stats.coverageChipText.asString())
             }
-            // One highlighted line at most; the nudge (a continent partway done) wins over the
-            // wishlist join.
-            val hint = stats.nudgeText ?: wishlistEasyText
-            if (hint != null) {
+            // The nudge (a continent partway done) and the wishlist join are different facts, so
+            // a user who has both sees both.
+            for (hint in listOfNotNull(stats.nudgeText, wishlistEasyText)) {
                 Text(
                     hint.asString(),
                     style = MaterialTheme.typography.bodySmall,

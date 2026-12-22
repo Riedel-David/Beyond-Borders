@@ -242,7 +242,7 @@ internal fun MedalBadge(achievement: Achievement, onClick: () -> Unit, modifier:
                     sparkle(Offset(center.x + r * 0.72f, center.y - r * 0.72f), 4.5.dp.toPx(), metal[0])
                     sparkle(Offset(center.x - r * 0.95f, center.y - r * 0.3f), 3.5.dp.toPx(), metal[0])
                     sparkle(Offset(center.x + r * 1.0f, center.y + r * 0.35f), 3.dp.toPx(), metal[0])
-                    star(Offset(center.x, center.y - r), 6.dp.toPx(), metal[0], metal[2])
+                    star(Offset(center.x, center.y - r), 5.dp.toPx(), metal[0], metal[2])
                 }
             }
             val discModifier = Modifier
