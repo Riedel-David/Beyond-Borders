@@ -105,45 +105,80 @@ internal fun hasVisaAnswer(code: String, visa: VisaRegistry?, secondVisa: VisaRe
 internal fun lacksVisaAnswer(code: String, visa: VisaRegistry?, secondVisa: VisaRegistry?): Boolean =
     visa != null && !hasVisaAnswer(code, visa, secondVisa)
 
+/** A region or named grouping as the region view draws it. */
+internal data class RegionGroup(val name: String, val slot: Int, val codes: Set<String>)
+
 /**
- * Bucket every region (or, in [RegionMode.INFORMAL], every named grouping) by its
- * hue slot ([RegionSlots]) and completion band, so the map can paint each region in
- * its own colour at a strength that says how done it is.
- *
- * Returns an empty map when the mode is off, which the map reads the same way it
- * reads an empty visa-band map: paint nothing.
+ * The groups of [mode], in the order that decides which one a place belongs to on screen.
  *
  * Informal groupings overlap (Scandinavia sits inside the Nordics), but a place can
  * only be painted once. The grouping listed first in [INFORMAL_REGIONS] claims it,
  * so Norway, Sweden and Denmark show as Scandinavia and the Nordics layer keeps
- * only Finland and Iceland. The order is the list's, not the stats' (those are
+ * only Finland and Iceland. A tap resolves in the same order, so the card names the
+ * group whose colour was tapped. The order is the list's, not the stats' (those are
  * re-sorted by progress), so a place does not change colour as you travel.
  */
-internal fun regionBandCodes(mode: RegionMode, stats: TravelStats): Map<RegionStyleKey, Set<String>> {
-    val buckets = when (mode) {
-        RegionMode.OFF -> return emptyMap()
-        RegionMode.OFFICIAL -> stats.regions.map {
-            Triple(RegionSlots.forOfficial(it.region), Pair(it.been, it.total), it.codes)
-        }
-        RegionMode.INFORMAL -> stats.informalRegions
-            .sortedBy { s -> INFORMAL_REGIONS.indexOfFirst { it.name == s.name }.let { if (it < 0) Int.MAX_VALUE else it } }
-            .map { Triple(RegionSlots.forInformal(it.name), Pair(it.been, it.total), it.codes) }
-    }
+internal fun regionGroups(mode: RegionMode, stats: TravelStats): List<RegionGroup> = when (mode) {
+    RegionMode.OFF -> emptyList()
+    RegionMode.OFFICIAL -> stats.regions.map { RegionGroup(it.region, RegionSlots.forOfficial(it.region), it.codes) }
+    RegionMode.INFORMAL -> stats.informalRegions
+        .sortedBy { s -> INFORMAL_REGIONS.indexOfFirst { it.name == s.name }.let { if (it < 0) Int.MAX_VALUE else it } }
+        .map { RegionGroup(it.name, RegionSlots.forInformal(it.name), it.codes) }
+}
+
+/**
+ * Sorts every place of the region view into its layer: its group's hue slot
+ * ([RegionSlots]), and whether it has been travelled.
+ *
+ * Returns an empty map when the mode is off, which the map reads the same way it
+ * reads an empty visa-band map: paint nothing.
+ */
+internal fun regionBandCodes(
+    mode: RegionMode,
+    stats: TravelStats,
+    statuses: Map<String, PlaceStatus>,
+): Map<RegionStyleKey, Set<String>> {
     val result = mutableMapOf<RegionStyleKey, MutableSet<String>>()
     val claimed = mutableSetOf<String>()
-    buckets.forEach { (slot, progress, codes) ->
-        val (been, total) = progress
-        if (total == 0) return@forEach
-        val band = when {
-            been == 0 -> RegionBand.NONE
-            been == total -> RegionBand.DONE
-            been * 2 >= total -> RegionBand.MOST
-            else -> RegionBand.SOME
+    regionGroups(mode, stats).forEach { group ->
+        group.codes.filter { claimed.add(it) }.forEach { code ->
+            val band = if (statuses[code]?.isBeen == true) RegionBand.BEEN else RegionBand.NOT_YET
+            result.getOrPut(RegionStyleKey(group.slot, band)) { mutableSetOf() }.add(code)
         }
-        val mine = codes.filter { claimed.add(it) }
-        if (mine.isNotEmpty()) result.getOrPut(RegionStyleKey(slot, band)) { mutableSetOf() }.addAll(mine)
     }
     return result
+}
+
+/** What the region card shows for the group [tapped] belongs to. */
+internal data class RegionContent(
+    val name: String,
+    val tapped: String,
+    val toGo: List<Place>,
+    val been: List<Place>,
+) {
+    val total: Int get() = toGo.size + been.size
+    val codes: Set<String> get() = (toGo + been).mapTo(mutableSetOf()) { it.code }
+}
+
+/**
+ * The card for a tap on [tapped], built from the live stats and statuses so that marking a
+ * country elsewhere shows on return. Null when nothing was tapped, the mode is off, or the
+ * place is in no group (open sea, outside every grouping, or not counted). Both lists are in
+ * the passport's A-Z order, uninhabited places last.
+ */
+internal fun regionContent(
+    tapped: String?,
+    mode: RegionMode,
+    stats: TravelStats,
+    statuses: Map<String, PlaceStatus>,
+    places: List<Place>,
+): RegionContent? {
+    if (tapped == null) return null
+    val group = regionGroups(mode, stats).firstOrNull { tapped in it.codes } ?: return null
+    val (been, toGo) = places.filter { it.code in group.codes }
+        .sortedWith(compareBy<Place> { it.uninhabited }.thenBy { it.sortKey })
+        .partition { statuses[it.code]?.isBeen == true }
+    return RegionContent(group.name, tapped, toGo = toGo, been = been)
 }
 
 /**

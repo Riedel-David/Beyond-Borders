@@ -179,9 +179,9 @@ internal fun VisaLegend(
  * The heatmap's legend: how to read the encoding, and how many of the groupings it
  * is currently painting are fully done.
  *
- * Each region is its own colour, so the swatches are one neutral hue at the four
+ * Each region is its own colour, so the two swatches are one neutral hue at the two
  * strengths the map uses (drawn over the land colour, as the map does) rather than
- * any region's colour: what they teach is "stronger = more visited".
+ * any region's colour: what they teach is "solid = been".
  *
  * No date line, unlike [VisaLegend] — this is derived entirely from [Place.region]
  * and the hand-curated informal sets already bundled with the app, not from a
@@ -196,30 +196,31 @@ internal fun RegionLegend(ramp: RegionRamp, land: Color, mode: RegionMode, stats
     }
     val done = totals.count { (been, total) -> been == total && total > 0 }
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            Row(Modifier.clip(MaterialTheme.shapes.extraSmall)) {
-                RegionBand.entries.forEach { band ->
+            listOf(
+                RegionBand.BEEN to R.string.map_region_legend_been,
+                RegionBand.NOT_YET to R.string.map_region_legend_not_yet,
+            ).forEach { (band, label) ->
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     Box(
                         Modifier
                             .size(width = 14.dp, height = 10.dp)
+                            .clip(MaterialTheme.shapes.extraSmall)
                             .background(
                                 ramp.legendHue
                                     .copy(alpha = RegionRamp.BAND_ALPHA.getValue(band))
                                     .compositeOver(land)
                             )
                     )
+                    Text(stringResource(label), style = MaterialTheme.typography.labelLarge)
                 }
             }
-            Text(
-                stringResource(
-                    if (mode == RegionMode.OFFICIAL) R.string.map_region_legend_official
-                    else R.string.map_region_legend_informal
-                ),
-                style = MaterialTheme.typography.labelLarge,
-            )
         }
         Text(
             stringResource(

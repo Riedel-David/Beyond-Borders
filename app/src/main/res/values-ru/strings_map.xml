@@ -38,11 +38,11 @@
     </plurals>
 
     <!-- Map: region legend and card -->
-    <string name="map_region_legend_official">Насыщеннее = больше посещено</string>
-    <string name="map_region_legend_informal">Насыщеннее = больше посещено</string>
+    <string name="map_region_legend_been">Посещено</string>
+    <string name="map_region_legend_not_yet">Ещё нет</string>
     <string name="map_region_done_official">Регионов пройдено: %1$d из %2$d</string>
     <string name="map_region_done_informal">Групп пройдено: %1$d из %2$d</string>
-    <string name="map_region_card_done">Пройдено: %1$d / %2$d</string>
+    <string name="map_region_card_count">%1$d из %2$d</string>
 
     <!-- Map: controls -->
     <string name="map_controls_hide">Скрыть элементы управления картой</string>

@@ -190,7 +190,7 @@ data class MapPalette(
     val labelHaloOnMarked: Color,
     /** The colours the visa lens paints with; see [VisaRamp]. */
     val visa: VisaRamp,
-    /** The colours the region heatmap paints with; see [RegionRamp]. */
+    /** The colours the region view paints with; see [RegionRamp]. */
     val region: RegionRamp,
 )
 
@@ -275,22 +275,22 @@ private fun visaRamp(dark: Boolean): VisaRamp = VisaRamp(
 )
 
 /**
- * The region heatmap's colours: each region gets its own hue, and how far along
- * the region is shows in how strong that hue is.
+ * The region view's colours: each region gets its own hue, and each country in it
+ * shows in how strong that hue is whether you have been there.
  *
  * The first version coloured by completion band alone (four colours), which left
  * almost every region the same "nothing yet" colour for anyone who had visited
  * little, so regions could not be told apart. Now identity is hue ([hues], one per
- * slot of [RegionSlots]) and progress is strength ([BAND_ALPHA]: a fill alpha over
- * the unvisited land colour, so the land shows through more the less is done).
+ * slot of [RegionSlots]) and "been" is strength ([BAND_ALPHA]: a fill alpha over
+ * the unvisited land colour, so the land shows through a country not yet travelled).
  * Strength rather than a lightness step because the layers are pre-built per
  * (slot, band) at style time and an alpha is the one thing that reads the same on
  * every [MapBase].
  *
  * What [RegionRampTest] holds: the full-strength fill of every slot clears 3:1
  * against land and ocean on every base in both themes; every pair of slots is at
- * least 25 CIE76 apart in Lab; each band step is visibly stronger than the one
- * before. What it does not hold, and cannot for eight categorical hues: every pair
+ * least 25 CIE76 apart in Lab; a been country is visibly stronger than one not yet
+ * been to. What it does not hold, and cannot for eight categorical hues: every pair
  * surviving dichromacy simulation. Hue is therefore never the only carrier of
  * meaning: the region's name is in the tap card and the legend does not rely on
  * telling two hues apart.
@@ -300,7 +300,7 @@ data class RegionRamp(
     val hues: List<Color>,
     /** A neutral stand-in hue for the legend's strength swatches. */
     val legendHue: Color,
-    /** The heatmap's own selection outline; see [VisaRamp.selectedOutline] for
+    /** The region view's own selection outline; see [VisaRamp.selectedOutline] for
      * why the fixed [MapPalette.selectedOutline] would not have done here either.
      * Black in light mode, white in dark; [selectedCasing] sits under it to carry
      * the fills it vanishes on. */
@@ -314,12 +314,10 @@ data class RegionRamp(
         hues[slot].copy(alpha = BAND_ALPHA.getValue(band))
 
     companion object {
-        /** Faint (nothing visited) up to full (done). */
+        /** Faint until the country has been travelled, solid after. */
         val BAND_ALPHA: Map<RegionBand, Float> = mapOf(
-            RegionBand.NONE to 0.30f,
-            RegionBand.SOME to 0.50f,
-            RegionBand.MOST to 0.75f,
-            RegionBand.DONE to 1.0f,
+            RegionBand.NOT_YET to 0.30f,
+            RegionBand.BEEN to 1.0f,
         )
     }
 }

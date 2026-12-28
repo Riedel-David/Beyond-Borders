@@ -35,11 +35,11 @@
     </plurals>
 
     <!-- Map: region legend and card -->
-    <string name="map_region_legend_official">Darker = more visited</string>
-    <string name="map_region_legend_informal">Darker = more visited</string>
+    <string name="map_region_legend_been">Been</string>
+    <string name="map_region_legend_not_yet">Not yet</string>
     <string name="map_region_done_official">%1$d of %2$d regions done</string>
     <string name="map_region_done_informal">%1$d of %2$d groupings done</string>
-    <string name="map_region_card_done">%1$d / %2$d done</string>
+    <string name="map_region_card_count">%1$d of %2$d</string>
 
     <!-- Map: controls -->
     <string name="map_controls_hide">Hide map controls</string>

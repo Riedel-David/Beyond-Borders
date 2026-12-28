@@ -142,63 +142,77 @@ class PlacesLogicTest {
     }
 
     @Test
-    fun `region bands bucket by completion, not by count`() {
-        assertEquals(emptyMap<RegionStyleKey, Set<String>>(), regionBandCodes(RegionMode.OFF, TravelStats.EMPTY))
+    fun `the region view paints each country by whether it has been travelled`() {
+        assertEquals(emptyMap<RegionStyleKey, Set<String>>(), regionBandCodes(RegionMode.OFF, TravelStats.EMPTY, emptyMap()))
 
-        val stats = computeStats(places, mapOf("DK" to PlaceStatus.VISITED, "FR" to PlaceStatus.VISITED))
-        val official = regionBandCodes(RegionMode.OFFICIAL, stats)
-        // Northern Europe is DK alone, fully done; Western Europe is FR alone, also
-        // done; Greenland, Réunion and Bouvet Island sit in regions of their own that
-        // are untouched. Each is keyed by its region's hue slot as well as its band.
-        assertEquals(
-            setOf("DK"),
-            official[RegionStyleKey(RegionSlots.forOfficial("Northern Europe"), RegionBand.DONE)],
-        )
-        assertEquals(
-            setOf("FR"),
-            official[RegionStyleKey(RegionSlots.forOfficial("Western Europe"), RegionBand.DONE)],
-        )
-        assertEquals(
-            setOf("GL", "RE", "BV"),
-            official.filterKeys { it.band == RegionBand.NONE }.values.flatten().toSet(),
-        )
-        assertTrue(official.keys.none { it.band == RegionBand.SOME || it.band == RegionBand.MOST })
-    }
-
-    @Test
-    fun `region bands split a half-done group into MOST, not SOME`() {
         val benelux = listOf(
             place("BE", "Belgium", region = "Western Europe"),
             place("NL", "Netherlands", region = "Western Europe"),
             place("LU", "Luxembourg", region = "Western Europe"),
         )
-        val statuses = mapOf("BE" to PlaceStatus.VISITED)
-        val stats = computeStats(benelux, statuses)
-        val informal = regionBandCodes(RegionMode.INFORMAL, stats)
-        // 1 of 3 Benelux countries: rounds down to SOME, not MOST.
-        assertEquals(setOf("BE", "NL", "LU"), informal[RegionStyleKey(RegionSlots.forInformal("Benelux"), RegionBand.SOME)])
-
-        val twoOfThree = computeStats(benelux, mapOf("BE" to PlaceStatus.VISITED, "NL" to PlaceStatus.VISITED))
-        val mostlyDone = regionBandCodes(RegionMode.INFORMAL, twoOfThree)
-        assertEquals(setOf("BE", "NL", "LU"), mostlyDone[RegionStyleKey(RegionSlots.forInformal("Benelux"), RegionBand.MOST)])
+        val statuses = mapOf("BE" to PlaceStatus.VISITED, "NL" to PlaceStatus.LIVED, "LU" to PlaceStatus.WISHLIST)
+        val informal = regionBandCodes(RegionMode.INFORMAL, computeStats(benelux, statuses), statuses)
+        val slot = RegionSlots.forInformal("Benelux")
+        assertEquals(setOf("BE", "NL"), informal[RegionStyleKey(slot, RegionBand.BEEN)])
+        assertEquals(setOf("LU"), informal[RegionStyleKey(slot, RegionBand.NOT_YET)])
     }
+
+    private val nordic = listOf(
+        place("NO", "Norway", region = "Northern Europe"),
+        place("SE", "Sweden", region = "Northern Europe"),
+        place("DK", "Denmark", region = "Northern Europe"),
+        place("FI", "Finland", region = "Northern Europe"),
+        place("IS", "Iceland", region = "Northern Europe"),
+    )
 
     @Test
     fun `an overlapping grouping is painted by the first one listed, once`() {
-        val nordic = listOf("NO", "SE", "DK", "FI", "IS").map { place(it, it, region = "Northern Europe") }
-        val stats = computeStats(nordic, mapOf("NO" to PlaceStatus.VISITED))
-        val informal = regionBandCodes(RegionMode.INFORMAL, stats)
+        val statuses = mapOf("NO" to PlaceStatus.VISITED)
+        val informal = regionBandCodes(RegionMode.INFORMAL, computeStats(nordic, statuses), statuses)
         // Scandinavia comes before the Nordics in INFORMAL_REGIONS, so it keeps NO, SE
-        // and DK (1 of 3: SOME) and the Nordics' own layer is left with FI and IS.
-        assertEquals(
-            setOf("NO", "SE", "DK"),
-            informal[RegionStyleKey(RegionSlots.forInformal("Scandinavia"), RegionBand.SOME)],
-        )
-        assertEquals(
-            setOf("FI", "IS"),
-            informal[RegionStyleKey(RegionSlots.forInformal("Nordics"), RegionBand.SOME)],
-        )
+        // and DK and the Nordics' own layer is left with FI and IS.
+        val scandinavia = RegionSlots.forInformal("Scandinavia")
+        assertEquals(setOf("NO"), informal[RegionStyleKey(scandinavia, RegionBand.BEEN)])
+        assertEquals(setOf("SE", "DK"), informal[RegionStyleKey(scandinavia, RegionBand.NOT_YET)])
+        assertEquals(setOf("FI", "IS"), informal[RegionStyleKey(RegionSlots.forInformal("Nordics"), RegionBand.NOT_YET)])
         assertEquals(nordic.size, informal.values.sumOf { it.size })
+    }
+
+    @Test
+    fun `a tap opens the grouping that painted the country - not the one with most visits`() {
+        // The Nordics sort first in the stats here, with more countries been to.
+        val statuses = mapOf("FI" to PlaceStatus.VISITED, "IS" to PlaceStatus.VISITED, "NO" to PlaceStatus.VISITED)
+        val stats = computeStats(nordic, statuses)
+        assertEquals("Scandinavia", regionContent("NO", RegionMode.INFORMAL, stats, statuses, nordic)?.name)
+        assertEquals("Nordics", regionContent("FI", RegionMode.INFORMAL, stats, statuses, nordic)?.name)
+    }
+
+    @Test
+    fun `the region card lists still to go and been in A-Z order and counts what it lists`() {
+        val statuses = mapOf("SE" to PlaceStatus.LIVED, "DK" to PlaceStatus.WISHLIST)
+        val card = regionContent("DK", RegionMode.OFFICIAL, computeStats(nordic, statuses), statuses, nordic)!!
+        assertEquals("Northern Europe", card.name)
+        assertEquals("DK", card.tapped)
+        assertEquals(listOf("DK", "FI", "IS", "NO"), card.toGo.map { it.code })
+        assertEquals(listOf("SE"), card.been.map { it.code })
+        assertEquals(5, card.total)
+        assertEquals(nordic.map { it.code }.toSet(), card.codes)
+    }
+
+    @Test
+    fun `the region card follows a status marked after the tap`() {
+        fun card(statuses: Map<String, PlaceStatus>) =
+            regionContent("NO", RegionMode.OFFICIAL, computeStats(nordic, statuses), statuses, nordic)!!
+        assertEquals(0, card(emptyMap()).been.size)
+        assertEquals(listOf("NO"), card(mapOf("NO" to PlaceStatus.VISITED)).been.map { it.code })
+    }
+
+    @Test
+    fun `there is no region card without a tap - a mode or a group`() {
+        val stats = computeStats(nordic, emptyMap())
+        assertNull(regionContent(null, RegionMode.OFFICIAL, stats, emptyMap(), nordic))
+        assertNull(regionContent("NO", RegionMode.OFF, stats, emptyMap(), nordic))
+        assertNull(regionContent("FR", RegionMode.INFORMAL, stats, emptyMap(), nordic))
     }
 
     @Test

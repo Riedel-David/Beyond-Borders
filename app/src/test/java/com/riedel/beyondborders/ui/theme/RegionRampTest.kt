@@ -172,7 +172,7 @@ class RegionRampTest {
             themes().forEach { dark ->
                 val palette = mapPalette(dark, MapColors.DEFAULT, base)
                 slots().forEach { slot ->
-                    val fill = shown(dark, slot, RegionBand.DONE, palette.unvisited.rgb())
+                    val fill = shown(dark, slot, RegionBand.BEEN, palette.unvisited.rgb())
                     listOf("land" to palette.unvisited.rgb(), "ocean" to palette.ocean.rgb()).forEach { (what, bg) ->
                         assertTrue(
                             "slot $slot vs $base $what in ${name(dark)}: ${"%.2f".format(contrast(fill, bg))}:1",
@@ -201,14 +201,14 @@ class RegionRampTest {
     }
 
     @Test
-    fun `stronger bands stand out more, every step visible, in every slot and base`() {
+    fun `been stands out visibly more than not yet, in every slot and base`() {
         MapBase.entries.forEach { base ->
             themes().forEach { dark ->
                 val land = mapPalette(dark, MapColors.DEFAULT, base).unvisited.rgb()
                 slots().forEach { slot ->
-                    val faint = shown(dark, slot, RegionBand.NONE, land)
+                    val faint = shown(dark, slot, RegionBand.NOT_YET, land)
                     assertTrue(
-                        "slot $slot NONE vs $base land in ${name(dark)}: ${"%.2f".format(contrast(faint, land))}:1",
+                        "slot $slot NOT_YET vs $base land in ${name(dark)}: ${"%.2f".format(contrast(faint, land))}:1",
                         contrast(faint, land) >= floorFaintAgainstLand,
                     )
                     RegionBand.entries.zipWithNext { less, more ->
