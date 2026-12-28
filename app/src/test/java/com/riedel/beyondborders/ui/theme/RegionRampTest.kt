@@ -18,9 +18,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The region heatmap gives each region its own hue and shows completion as how strong
- * that hue is, so the checks are: every region has a hue ([RegionSlots]), neighbours
- * never share one, the hues are tellable apart, and the strength steps are visible.
+ * The region view gives each region its own hue and shows each country as been or not yet
+ * by how strong that hue is, so the checks are: every region has a hue ([RegionSlots]),
+ * neighbours never share one, the hues are tellable apart, and the two strengths differ visibly.
  *
  * Deliberately not asserted: that all eight hues survive dichromacy simulation. Eight
  * categorical hues cannot all be kept apart for protanopes and deuteranopes (the old

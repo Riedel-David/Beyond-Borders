@@ -24,6 +24,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
@@ -62,19 +63,28 @@ internal fun RegionCard(
             modifier = modifier,
             backCollapses = backCollapses,
             header = {
+                val name = geoNameText(content.name).asString()
+                val count = stringResource(R.string.map_region_card_count, content.been.size, content.total)
+                // Spoken with the tapped country, which is only shown as a highlight further down:
+                // without it a second tap in the same region changes nothing to announce.
+                val tappedName = (content.toGo + content.been).firstOrNull { it.code == content.tapped }?.name
+                val spoken = listOfNotNull(tappedName, name, count).joinToString()
                 Column(
                     Modifier
                         .fillMaxWidth()
-                        .semantics { liveRegion = LiveRegionMode.Polite }
+                        .clearAndSetSemantics {
+                            liveRegion = LiveRegionMode.Polite
+                            contentDescription = spoken
+                        }
                         .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 12.dp),
                 ) {
                     Text(
-                        geoNameText(content.name).asString(),
+                        name,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                     )
                     Text(
-                        stringResource(R.string.map_region_card_count, content.been.size, content.total),
+                        count,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

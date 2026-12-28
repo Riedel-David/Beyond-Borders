@@ -6,7 +6,7 @@ REISEKARTE
 • Länder-Tracker mit 252 Orten auf einer Weltkarte: antippen, Orte als Besucht, Gelebt oder Wunsch markieren
 • Länderkarte hochwischen: Status, Visa-Antwort, Hinweise, Reisefakten
 • Schnell eintragen: 15 meistbesuchte Länder abhaken
-• Regionen-Heatmap: wo noch am meisten offen ist
+• Regionenansicht: welche Länder besucht sind und welche noch fehlen
 
 VISA-LENS
 • Sieh, wohin dein Pass dich bringt (fast 200 Pässe)

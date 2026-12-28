@@ -210,8 +210,10 @@ fun MapScreen(
     // is still open, and up to date, after a jump to the passport list and back.
     var regionTapped by rememberSaveable { mutableStateOf<String?>(null) }
     var regionTappedMode by rememberSaveable { mutableStateOf(RegionMode.OFF) }
-    val regionShown = remember(regionTapped, regionMode, stats, statuses, places) {
-        regionContent(regionTapped, regionMode, stats, statuses, places)
+    // A tap made in the other mode shows nothing, already in the frame where the mode changes: the
+    // card fading out keeps the region it had instead of switching to the new mode's.
+    val regionShown = remember(regionTapped, regionTappedMode, regionMode, stats, statuses, places) {
+        regionContent(regionTapped.takeIf { regionTappedMode == regionMode }, regionMode, stats, statuses, places)
     }
 
     val focusManager = LocalFocusManager.current

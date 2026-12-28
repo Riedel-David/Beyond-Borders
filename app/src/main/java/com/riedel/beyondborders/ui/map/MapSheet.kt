@@ -136,8 +136,6 @@ internal fun SelectedPlaceCard(
     modifier: Modifier = Modifier,
 ) {
     val flag = rememberPlaceFlag(place.code)
-    // Heights come from the configuration, never from a measured size: a gate on a measured
-    // height can only open after the thing it gates has been composed.
     // One scroll position for both bodies, so a drag that started on the collapsed one and runs on
     // after the card has opened scrolls what is now on show.
     val bodyScroll = rememberScrollState()
