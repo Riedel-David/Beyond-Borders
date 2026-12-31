@@ -173,7 +173,7 @@ internal object PlacesMapStyle {
         // The region view, one layer per hue slot and band (been or not yet), above the visa lens
         // and below the borders — the two lenses never carry a filter at once, so
         // layer order between them is cosmetic, but a fixed spot keeps it simple.
-        for (slot in 0 until RegionSlots.COUNT) {
+        for (slot in 0..RegionSlots.UNGROUPED) {
             RegionBand.entries.forEach { band ->
                 builder = builder.withLayer(
                     FillLayer(regionLayerId(slot, band), SOURCE_ID)

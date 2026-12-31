@@ -311,7 +311,7 @@ data class RegionRamp(
 ) {
     /** The fill for [slot] at [band]'s strength, translucent over the land. */
     fun colorFor(slot: Int, band: RegionBand): Color =
-        hues[slot].copy(alpha = BAND_ALPHA.getValue(band))
+        (if (slot == RegionSlots.UNGROUPED) legendHue else hues[slot]).copy(alpha = BAND_ALPHA.getValue(band))
 
     companion object {
         /** Faint until the country has been travelled, solid after. */
@@ -331,6 +331,10 @@ data class RegionRamp(
  */
 object RegionSlots {
     const val COUNT = 8
+
+    /** Not a hue: a travelled country that no group claims, drawn in the legend's neutral
+     * so that it does not read as never visited. */
+    const val UNGROUPED = COUNT
 
     val official: Map<String, Int> = mapOf(
         "Eastern Africa" to 0, "Northern Africa" to 1, "Western Africa" to 2,

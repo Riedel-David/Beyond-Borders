@@ -130,6 +130,9 @@ internal fun regionGroups(mode: RegionMode, stats: TravelStats): List<RegionGrou
  * Sorts every place of the region view into its layer: its group's hue slot
  * ([RegionSlots]), and whether it has been travelled.
  *
+ * A travelled place that no group claims goes to [RegionSlots.UNGROUPED]; one not yet
+ * travelled stays plain land.
+ *
  * Returns an empty map when the mode is off, which the map reads the same way it
  * reads an empty visa-band map: paint nothing.
  */
@@ -144,6 +147,12 @@ internal fun regionBandCodes(
         group.codes.filter { claimed.add(it) }.forEach { code ->
             val band = if (statuses[code]?.isBeen == true) RegionBand.BEEN else RegionBand.NOT_YET
             result.getOrPut(RegionStyleKey(group.slot, band)) { mutableSetOf() }.add(code)
+        }
+    }
+    if (mode != RegionMode.OFF) {
+        val ungrouped = statuses.filterValues { it.isBeen }.keys - claimed
+        if (ungrouped.isNotEmpty()) {
+            result[RegionStyleKey(RegionSlots.UNGROUPED, RegionBand.BEEN)] = ungrouped.toMutableSet()
         }
     }
     return result

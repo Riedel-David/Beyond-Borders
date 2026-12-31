@@ -179,6 +179,17 @@ class PlacesLogicTest {
     }
 
     @Test
+    fun `a travelled country outside every grouping is still painted as been`() {
+        val places = nordic + place("FR", "France", region = "Western Europe") +
+            place("MC", "Monaco", region = "Western Europe")
+        val statuses = mapOf("FR" to PlaceStatus.VISITED, "MC" to PlaceStatus.WISHLIST)
+        val informal = regionBandCodes(RegionMode.INFORMAL, computeStats(places, statuses), statuses)
+        assertEquals(setOf("FR"), informal[RegionStyleKey(RegionSlots.UNGROUPED, RegionBand.BEEN)])
+        assertEquals(null, informal[RegionStyleKey(RegionSlots.UNGROUPED, RegionBand.NOT_YET)])
+        assertEquals(emptyMap<RegionStyleKey, Set<String>>(), regionBandCodes(RegionMode.OFF, TravelStats.EMPTY, statuses))
+    }
+
+    @Test
     fun `a tap opens the grouping that painted the country - not the one with most visits`() {
         // The Nordics sort first in the stats here, with more countries been to.
         val statuses = mapOf("FI" to PlaceStatus.VISITED, "IS" to PlaceStatus.VISITED, "NO" to PlaceStatus.VISITED)
