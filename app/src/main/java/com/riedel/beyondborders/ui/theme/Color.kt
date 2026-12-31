@@ -292,13 +292,14 @@ private fun visaRamp(dark: Boolean): VisaRamp = VisaRamp(
  * least 25 CIE76 apart in Lab; a been country is visibly stronger than one not yet
  * been to. What it does not hold, and cannot for eight categorical hues: every pair
  * surviving dichromacy simulation. Hue is therefore never the only carrier of
- * meaning: the region's name is in the tap card and the legend does not rely on
+ * meaning: a grouped country's name is in the tap card and the legend does not rely on
  * telling two hues apart.
  */
 data class RegionRamp(
     /** One full-strength colour per [RegionSlots] slot. */
     val hues: List<Color>,
-    /** A neutral stand-in hue for the legend's strength swatches. */
+    /** The neutral hue of the legend's strength swatches, and the map fill of a travelled
+     * country that no group claims ([RegionSlots.UNGROUPED]). */
     val legendHue: Color,
     /** The region view's own selection outline; see [VisaRamp.selectedOutline] for
      * why the fixed [MapPalette.selectedOutline] would not have done here either.

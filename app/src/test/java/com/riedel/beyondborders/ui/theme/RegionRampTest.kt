@@ -185,6 +185,19 @@ class RegionRampTest {
     }
 
     @Test
+    fun `the grey of an ungrouped country clears 3 to 1 against land and ocean`() {
+        MapBase.entries.forEach { base ->
+            themes().forEach { dark ->
+                val palette = mapPalette(dark, MapColors.DEFAULT, base)
+                val fill = palette.region.colorFor(RegionSlots.UNGROUPED, RegionBand.BEEN).rgb()
+                listOf("land" to palette.unvisited.rgb(), "ocean" to palette.ocean.rgb()).forEach { (what, bg) ->
+                    assertTrue("grey vs $base $what in ${name(dark)}", contrast(fill, bg) >= floorAgainstBackground)
+                }
+            }
+        }
+    }
+
+    @Test
     fun `no two slot colours are closer than the Lab distance floor`() {
         themes().forEach { dark ->
             val hues = ramp(dark).hues.map { it.rgb() }

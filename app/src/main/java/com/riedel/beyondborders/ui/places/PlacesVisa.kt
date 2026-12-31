@@ -131,7 +131,7 @@ internal fun regionGroups(mode: RegionMode, stats: TravelStats): List<RegionGrou
  * ([RegionSlots]), and whether it has been travelled.
  *
  * A travelled place that no group claims goes to [RegionSlots.UNGROUPED]; one not yet
- * travelled stays plain land.
+ * travelled stays plain land. That includes places the counting setting leaves out.
  *
  * Returns an empty map when the mode is off, which the map reads the same way it
  * reads an empty visa-band map: paint nothing.
