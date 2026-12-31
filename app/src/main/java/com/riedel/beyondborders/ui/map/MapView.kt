@@ -7,15 +7,7 @@ import android.graphics.RectF
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.filled.Place
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -27,11 +19,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.riedel.beyondborders.R
@@ -43,12 +32,8 @@ import com.riedel.beyondborders.data.place.Place
 import com.riedel.beyondborders.data.place.PlaceStatus
 import com.riedel.beyondborders.data.place.foldForSearch
 import com.riedel.beyondborders.data.visa.VisaBand
-import com.riedel.beyondborders.ui.asString
 import com.riedel.beyondborders.ui.places.MapCamera
-import com.riedel.beyondborders.ui.places.RegionMode
 import com.riedel.beyondborders.ui.places.RegionStyleKey
-import com.riedel.beyondborders.ui.places.TravelStats
-import com.riedel.beyondborders.ui.places.geoNameText
 import com.riedel.beyondborders.ui.theme.MapPalette
 import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraPosition
@@ -89,31 +74,6 @@ private fun MapCamera.toCameraPosition(): CameraPosition = CameraPosition.Builde
  * around the finger.
  */
 private const val TAP_SLOP_DP = 16f
-
-/** Which region/grouping a tapped place belongs to, in the mode that was active. */
-internal data class RegionTapInfo(
-    val place: Place,
-    val name: String,
-    val been: Int,
-    val total: Int,
-    val codes: Set<String>,
-)
-
-internal fun regionInfoFor(
-    code: String,
-    mode: RegionMode,
-    stats: TravelStats,
-    placeOf: (String) -> Place?,
-): RegionTapInfo? {
-    val place = placeOf(code) ?: return null
-    return when (mode) {
-        RegionMode.OFF -> null
-        RegionMode.OFFICIAL -> stats.regions.firstOrNull { code in it.codes }
-            ?.let { RegionTapInfo(place, it.region, it.been, it.total, it.codes) }
-        RegionMode.INFORMAL -> stats.informalRegions.firstOrNull { code in it.codes }
-            ?.let { RegionTapInfo(place, it.name, it.been, it.total, it.codes) }
-    }
-}
 
 private const val SNAPSHOT_SETTLE_MS = 1200L
 
@@ -656,42 +616,6 @@ internal fun PlacesMapView(
             controller.applySelection(selectedCode, lens, regionActive, regionOutline)
         },
     )
-}
-
-/**
- * What a tap opens in region mode, in place of [SelectedPlaceCard].
- *
- * The heatmap is answering "how done is this region", not "mark this place" —
- * so a tap here has nothing to toggle, only the region's name and completion
- * for the place that was tapped.
- */
-@Composable
-internal fun RegionInfoCard(info: RegionTapInfo, modifier: Modifier = Modifier) {
-    Card(
-        modifier = modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        ),
-    ) {
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-            Text(
-                info.place.name,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-            )
-            Text(
-                geoNameText(info.name).asString(),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                stringResource(R.string.map_region_card_done, info.been, info.total),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(top = 8.dp),
-            )
-        }
-    }
 }
 
 /**

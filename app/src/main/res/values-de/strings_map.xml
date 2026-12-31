@@ -36,11 +36,11 @@
     </plurals>
 
     <!-- Map: region legend and card -->
-    <string name="map_region_legend_official">Dunkler = mehr besucht</string>
-    <string name="map_region_legend_informal">Dunkler = mehr besucht</string>
+    <string name="map_region_legend_been">Besucht</string>
+    <string name="map_region_legend_not_yet">Noch nicht</string>
     <string name="map_region_done_official">%1$d von %2$d Regionen abgeschlossen</string>
     <string name="map_region_done_informal">%1$d von %2$d Gruppen abgeschlossen</string>
-    <string name="map_region_card_done">%1$d / %2$d fertig</string>
+    <string name="map_region_card_count">%1$d von %2$d</string>
 
     <!-- Map: controls -->
     <string name="map_controls_hide">Kartensteuerung ausblenden</string>

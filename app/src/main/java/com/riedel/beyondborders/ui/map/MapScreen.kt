@@ -90,6 +90,7 @@ import com.riedel.beyondborders.ui.places.homeCamera
 import com.riedel.beyondborders.ui.places.shouldCentreOnHome
 import com.riedel.beyondborders.ui.places.shouldFlyToSelection
 import com.riedel.beyondborders.ui.places.RegionMode
+import com.riedel.beyondborders.ui.places.regionContent
 import com.riedel.beyondborders.ui.places.combinedBandCounts
 import com.riedel.beyondborders.ui.places.nextRegionMode
 import com.riedel.beyondborders.ui.theme.LocalMapPalette
@@ -205,7 +206,15 @@ fun MapScreen(
     // A tap in region mode is asking "which region is this", not "mark this
     // place" — the two questions don't share a card, so this stays local state
     // rather than [PlacesViewModel.selectedCode], which the passport also reads.
-    var regionInfo by remember { mutableStateOf<RegionTapInfo?>(null) }
+    // Only what was tapped is kept, and the card is derived from live state: saveable, so it
+    // is still open, and up to date, after a jump to the passport list and back.
+    var regionTapped by rememberSaveable { mutableStateOf<String?>(null) }
+    var regionTappedMode by rememberSaveable { mutableStateOf(RegionMode.OFF) }
+    // A tap made in the other mode shows nothing, already in the frame where the mode changes: the
+    // card fading out keeps the region it had instead of switching to the new mode's.
+    val regionShown = remember(regionTapped, regionTappedMode, regionMode, stats, statuses, places) {
+        regionContent(regionTapped.takeIf { regionTappedMode == regionMode }, regionMode, stats, statuses, places)
+    }
 
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
@@ -231,7 +240,8 @@ fun MapScreen(
         collapseControls()
         val liveMode = viewModel.regionMode.value
         if (liveMode != RegionMode.OFF) {
-            regionInfo = code?.let { regionInfoFor(it, liveMode, viewModel.stats.value, viewModel::placeOf) }
+            regionTapped = code
+            regionTappedMode = liveMode
         } else {
             viewModel.select(code)
         }
@@ -249,9 +259,9 @@ fun MapScreen(
 
     // Declared in order of priority: the last enabled handler wins, so the open panel
     // closes first, then the selection or region card.
-    BackHandler(enabled = selectedCode != null || regionInfo != null) {
+    BackHandler(enabled = selectedCode != null || regionShown != null) {
         viewModel.select(null)
-        regionInfo = null
+        regionTapped = null
     }
     BackHandler(enabled = controlsExpanded) { collapseControls() }
 
@@ -351,7 +361,8 @@ fun MapScreen(
     // Keyed on the mode itself, not just on/off: OFFICIAL <-> INFORMAL keeps
     // regionActive true, and the old card and outline described the other mode.
     LaunchedEffect(regionMode) {
-        regionInfo = null
+        // This also runs when the screen is composed again, which must not drop the card.
+        if (regionTappedMode != regionMode) regionTapped = null
         if (regionActive) viewModel.select(null)
     }
     // LaunchedEffect(regionMode) only fires on a change, so a place picked in the
@@ -392,7 +403,7 @@ fun MapScreen(
             regionBands = regionBands,
             regionActive = regionActive,
             selectedCode = selectedCode,
-            regionOutline = regionInfo?.codes.orEmpty(),
+            regionOutline = regionShown?.codes.orEmpty(),
             places = places,
             onTap = ::tap,
             initialCamera = viewModel.mapCamera,
@@ -689,24 +700,28 @@ fun MapScreen(
         // is first selected the card could compose with nothing in it — and an empty
         // surfaceContainerHigh card is a light grey box, which is exactly what showed
         // up on the device for a frame before the name appeared.
-        var lastRegionInfo by remember { mutableStateOf(regionInfo) }
-        if (regionInfo != null) lastRegionInfo = regionInfo
+        var lastRegion by remember { mutableStateOf(regionShown) }
+        if (regionShown != null) lastRegion = regionShown
         var lastSelected by remember { mutableStateOf(selected) }
         if (selected != null) lastSelected = selected
 
         AnimatedVisibility(
-            visible = regionActive && regionInfo != null,
+            visible = regionActive && regionShown != null,
             enter = Motion.cardEnter(cardSlidePx),
             exit = Motion.cardExit(cardSlidePx),
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(contentPadding)
-                // The share FAB sits at BottomEnd over this same row; without a
-                // matching end inset this card's fillMaxWidth() runs full-width
-                // straight under it.
-                .padding(start = 12.dp, top = 12.dp, end = 88.dp, bottom = 12.dp),
+                .padding(contentPadding),
         ) {
-            (regionInfo ?: lastRegionInfo)?.let { info -> RegionInfoCard(info = info) }
+            (regionShown ?: lastRegion)?.let { content ->
+                RegionCard(
+                    content = content,
+                    // The open controls panel closes first, as it does for the card itself.
+                    backCollapses = !controlsExpanded,
+                    onShowInList = { onShowInList(it, PassportMode.TRAVEL) },
+                    onDismiss = { regionTapped = null },
+                )
+            }
         }
         AnimatedVisibility(
             visible = !regionActive && selected != null,
@@ -760,12 +775,11 @@ fun MapScreen(
             }
         }
 
-        // The region card reserves an end inset for this button. The selection banner is
-        // full-width, so the share button is hidden while a place is selected and only
-        // fades back in after the banner has finished fading out (delay = the banner's
+        // Both bottom cards are full-width, so the share button is hidden while one is open
+        // and only fades back in after the card has finished fading out (delay = the card's
         // 140 ms exit).
         AnimatedVisibility(
-            visible = selected == null,
+            visible = selected == null && !(regionActive && regionShown != null),
             enter = fadeIn(tween(120, delayMillis = 140)) +
                 slideInVertically(tween(Motion.DurationShort, delayMillis = 140, easing = Motion.Easing)) { cardSlidePx },
             exit = Motion.cardExit(cardSlidePx),

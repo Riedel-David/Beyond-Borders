@@ -54,11 +54,11 @@ internal object PlacesMapStyle {
     private const val LABEL_FONT = "Noto Sans Regular"
 
     /**
-     * The region heatmap's fills, one per (hue slot, completion band).
+     * The region view's fills, one per (hue slot, been or not yet).
      *
      * Same trick as [visaLayerId]: a fixed, small layer set regardless of how many
      * regions or named groupings exist, because MapLibre bakes a layer's colour in
-     * at style-build time. Toggling the heatmap on, or switching between official
+     * at style-build time. Toggling the region view on, or switching between official
      * and informal groupings, is then only ever a setFilter call.
      */
     fun regionLayerId(slot: Int, band: RegionBand): String =
@@ -170,10 +170,10 @@ internal object PlacesMapStyle {
                 .withFilter(noPlaces())
         )
 
-        // The region heatmap, one layer per hue slot and band, above the visa lens
+        // The region view, one layer per hue slot and band (been or not yet), above the visa lens
         // and below the borders — the two lenses never carry a filter at once, so
         // layer order between them is cosmetic, but a fixed spot keeps it simple.
-        for (slot in 0 until RegionSlots.COUNT) {
+        for (slot in 0..RegionSlots.UNGROUPED) {
             RegionBand.entries.forEach { band ->
                 builder = builder.withLayer(
                     FillLayer(regionLayerId(slot, band), SOURCE_ID)

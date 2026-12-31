@@ -1,0 +1,5 @@
+- Region view shows where you have been: visited countries are solid in their region's colour, the others faint.
+- Swipe up the region card to see which countries are still to go and which you have been to.
+- Redesigned stats card with progress to your next rank.
+- Medals now have a metal rim for each level.
+- Tidier passport list.

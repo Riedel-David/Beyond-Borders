@@ -1,0 +1,5 @@
+- Die Regionenansicht zeigt, wo du warst: besuchte Länder sind kräftig in der Farbe ihrer Region, die anderen blass.
+- Wische die Regionskarte nach oben, um offene und besuchte Länder zu sehen.
+- Neu gestaltete Statistikkarte mit Fortschritt zum nächsten Rang.
+- Medaillen haben je Stufe einen eigenen Metallrand.
+- Übersichtlichere Passliste.

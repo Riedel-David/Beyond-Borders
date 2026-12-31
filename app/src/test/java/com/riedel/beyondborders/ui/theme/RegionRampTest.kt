@@ -18,9 +18,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The region heatmap gives each region its own hue and shows completion as how strong
- * that hue is, so the checks are: every region has a hue ([RegionSlots]), neighbours
- * never share one, the hues are tellable apart, and the strength steps are visible.
+ * The region view gives each region its own hue and shows each country as been or not yet
+ * by how strong that hue is, so the checks are: every region has a hue ([RegionSlots]),
+ * neighbours never share one, the hues are tellable apart, and the two strengths differ visibly.
  *
  * Deliberately not asserted: that all eight hues survive dichromacy simulation. Eight
  * categorical hues cannot all be kept apart for protanopes and deuteranopes (the old
@@ -172,13 +172,26 @@ class RegionRampTest {
             themes().forEach { dark ->
                 val palette = mapPalette(dark, MapColors.DEFAULT, base)
                 slots().forEach { slot ->
-                    val fill = shown(dark, slot, RegionBand.DONE, palette.unvisited.rgb())
+                    val fill = shown(dark, slot, RegionBand.BEEN, palette.unvisited.rgb())
                     listOf("land" to palette.unvisited.rgb(), "ocean" to palette.ocean.rgb()).forEach { (what, bg) ->
                         assertTrue(
                             "slot $slot vs $base $what in ${name(dark)}: ${"%.2f".format(contrast(fill, bg))}:1",
                             contrast(fill, bg) >= floorAgainstBackground,
                         )
                     }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `the grey of an ungrouped country clears 3 to 1 against land and ocean`() {
+        MapBase.entries.forEach { base ->
+            themes().forEach { dark ->
+                val palette = mapPalette(dark, MapColors.DEFAULT, base)
+                val fill = palette.region.colorFor(RegionSlots.UNGROUPED, RegionBand.BEEN).rgb()
+                listOf("land" to palette.unvisited.rgb(), "ocean" to palette.ocean.rgb()).forEach { (what, bg) ->
+                    assertTrue("grey vs $base $what in ${name(dark)}", contrast(fill, bg) >= floorAgainstBackground)
                 }
             }
         }
@@ -201,14 +214,14 @@ class RegionRampTest {
     }
 
     @Test
-    fun `stronger bands stand out more, every step visible, in every slot and base`() {
+    fun `been stands out visibly more than not yet, in every slot and base`() {
         MapBase.entries.forEach { base ->
             themes().forEach { dark ->
                 val land = mapPalette(dark, MapColors.DEFAULT, base).unvisited.rgb()
                 slots().forEach { slot ->
-                    val faint = shown(dark, slot, RegionBand.NONE, land)
+                    val faint = shown(dark, slot, RegionBand.NOT_YET, land)
                     assertTrue(
-                        "slot $slot NONE vs $base land in ${name(dark)}: ${"%.2f".format(contrast(faint, land))}:1",
+                        "slot $slot NOT_YET vs $base land in ${name(dark)}: ${"%.2f".format(contrast(faint, land))}:1",
                         contrast(faint, land) >= floorFaintAgainstLand,
                     )
                     RegionBand.entries.zipWithNext { less, more ->

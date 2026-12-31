@@ -6,7 +6,7 @@ TRAVEL MAP
 • Country tracker for 252 places on a world map: tap a place, mark it Been, Lived or Want
 • Swipe a country card up for status, visa answer, advisories and trip facts
 • Quick add: tick the 15 most visited countries
-• Region heatmap: where most is left to see
+• Region view: which countries you have been to and which are still to go
 
 VISA LENS
 • See where your passport goes, from almost 200 passports

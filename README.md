@@ -35,7 +35,7 @@ so a cascade is not a bug that was fixed, it is a thing the code cannot express.
 ## Features
 
 - **Travel map**: 252 places, tap to select, Been / Lived / Want, a visa lens and a
-  region-completion heatmap.
+  region view that shows which countries you have been to.
 - **Passport list and stats**: search, filters, one-tap Been / Lived / Want pills on every row, a
   stats screen with per-continent bars, your least-covered continent, the next milestone and
   achievement badges.

@@ -286,11 +286,11 @@ class PlacesViewModel(
             noDataCodes(places, visa, secondVisa, lens)
         }.stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
 
-    /** Which place codes the map's region heatmap should paint in each band,
+    /** Which place codes the map's region view should paint in each layer,
      * empty while the mode is off. Computed here for the same reason [visaBands]
      * is: panning the map should not re-bucket every region on every frame. */
     val regionBands: StateFlow<Map<RegionStyleKey, Set<String>>> =
-        combine(stats, _regionMode) { stats, mode -> regionBandCodes(mode, stats) }
+        combine(stats, statuses, _regionMode) { stats, statuses, mode -> regionBandCodes(mode, stats, statuses) }
             .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
 
     /** The rows the visa list should render, already filtered and ordered, stamped with the filters

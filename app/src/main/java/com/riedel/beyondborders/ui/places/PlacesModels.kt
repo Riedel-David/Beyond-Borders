@@ -19,17 +19,14 @@ enum class Grouping { CONTINENT, REGION, ALPHABETICAL }
 enum class RegionMode { OFF, OFFICIAL, INFORMAL }
 
 /**
- * A region's own completion, bucketed for the map heatmap.
+ * Whether a country in the region view has been travelled: faint until it has, solid after.
  *
- * Four bands rather than a continuous shade for the same reason the visa lens is
- * four bands and not a gradient: MapLibre bakes a layer's colour in at style-build
- * time, so painting has to be "one pre-built layer per discrete value plus a
- * setFilter", and that only stays cheap if the number of values stays small and
- * fixed regardless of how many regions exist.
+ * A discrete value because MapLibre bakes a layer's colour in at style-build time, so painting
+ * has to be "one pre-built layer per value plus a setFilter".
  */
-enum class RegionBand { NONE, SOME, MOST, DONE }
+enum class RegionBand { NOT_YET, BEEN }
 
-/** One pre-built heatmap layer: a hue slot (which region) at a band (how done). */
+/** One pre-built region layer: a hue slot (which region) at a band (been or not). */
 data class RegionStyleKey(val slot: Int, val band: RegionBand)
 
 /** Off -> Informal -> Official -> Off, one tap at a time: the named groupings people
